@@ -17,7 +17,6 @@ import {
   Zap,
 } from "lucide-react";
 
-import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
 import { StreakHeatmap, StreakMilestoneProgress } from "@/components/streak-card";
 import { useApp } from "@/context/app-context";
@@ -364,21 +363,13 @@ export default function Profile() {
       .toUpperCase() || "V";
   const notifications = buildNotifications(userTasks, userEvents);
 
-  function handleNavigate(id) {
-    if (id === "profile") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    navigate(id === "home" ? "/dashboard" : "/" + id);
-  }
-
   function handleLogout() {
     logout();
     navigate("/");
   }
 
   return (
-    <AppShell active="profile" onNavigate={handleNavigate}>
+    <>
       <header className="flex items-start justify-between gap-4">
         <div className="pt-0.5">
           <p className="text-[0.64rem] font-semibold uppercase tracking-[0.28em] text-[#C6A45E]">
@@ -537,6 +528,6 @@ export default function Profile() {
         notifications={notifications}
       />
 
-    </AppShell>
+    </>
   );
 }

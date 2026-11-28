@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
-import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import {
@@ -19,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
+import { usePageAdd } from "@/context/shell-context";
 import { dayDiff, todayISO } from "@/lib/date";
 import { computeStreak } from "@/lib/gamification";
 import { buildNotifications } from "@/lib/notifications";
@@ -191,13 +191,14 @@ export default function Quests() {
   const { currentUser, userTasks, userEvents, toggleTaskComplete, deleteTask } = useApp();
   const navigate = useNavigate();
 
-  const [activeNav, setActiveNav] = useState("quests");
   const [filter, setFilter] = useState("all");
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  usePageAdd({ addLabel: "Add quest", onAdd: () => setAddOpen(true) });
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -217,28 +218,6 @@ export default function Quests() {
 
   const notifications = buildNotifications(userTasks, userEvents);
 
-  function handleNavigate(id) {
-    if (id === "home") {
-      navigate("/dashboard");
-      return;
-    }
-
-    if (id === "quests") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      setActiveNav("quests");
-      return;
-    }
-
-    if (id === "events") {
-      navigate("/events");
-      return;
-    }
-
-    if (id === "profile") {
-      navigate("/profile");
-    }
-  }
-
   function openEdit(task) {
     setEditTask(task);
     setEditOpen(true);
@@ -249,12 +228,7 @@ export default function Quests() {
   const activeFilter = FILTERS.find((item) => item.value === filter);
 
   return (
-    <AppShell
-      active={activeNav}
-      onNavigate={handleNavigate}
-      onAdd={() => setAddOpen(true)}
-      addLabel="Add quest"
-    >
+    <>
       <header className="flex items-center gap-3">
         <button
           type="button"
@@ -386,6 +360,6 @@ export default function Quests() {
           </div>
         </DialogContent>
       </Dialog>
-    </AppShell>
+    </>
   );
 }

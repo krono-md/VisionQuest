@@ -1,7 +1,8 @@
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 
+import AppLayout from "@/components/app-layout";
 import { AppProvider } from "@/context/app-context";
 import ScrollToTop from "@/components/scroll-to-top";
 
@@ -14,21 +15,19 @@ import Events from "@/pages/events";
 import Profile from "@/pages/profile";
 
 function AppRoutes() {
-  const location = useLocation();
-
   return (
-    <div key={location.pathname} className="vq-page">
-      <Routes location={location}>
-        <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+    <Routes>
+      <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/quests" element={<Quests />} />
         <Route path="/events" element={<Events />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </div>
+      </Route>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

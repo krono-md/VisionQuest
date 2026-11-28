@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Briefcase, Calendar, Home, Plus, User, X } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -18,6 +19,7 @@ export default function AppShell({
   addActions = [],
   children,
 }) {
+  const { pathname } = useLocation();
   const [playNavIntro] = useState(() => !hasPlayedNavIntro);
   const [addMenuPhase, setAddMenuPhase] = useState("closed");
   const addButtonRef = useRef(null);
@@ -43,6 +45,12 @@ export default function AppShell({
   useEffect(() => {
     hasPlayedNavIntro = true;
   }, []);
+
+  // The shell now survives navigation, so a menu opened on one module must not
+  // follow the user to the next one.
+  useEffect(() => {
+    setAddMenuPhase("closed");
+  }, [pathname]);
 
   useEffect(() => {
     const { body, documentElement } = document;
@@ -161,7 +169,7 @@ export default function AppShell({
         <div className="absolute inset-0 bg-noise opacity-[0.02]" />
       </div>
 
-      <main className="vq-rise-sm relative z-10 mx-auto w-full max-w-md px-5 pb-36 pt-7 sm:px-6 sm:pt-9">
+      <main className="relative z-10 mx-auto w-full max-w-md px-5 pb-36 pt-7 sm:px-6 sm:pt-9">
         {children}
       </main>
 

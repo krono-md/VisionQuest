@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
-import AppShell from "@/components/app-shell";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import {
@@ -19,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
+import { usePageAdd } from "@/context/shell-context";
 import { dayDiff, todayISO } from "@/lib/date";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -151,12 +151,13 @@ export default function Events() {
   const { currentUser, userTasks, userEvents, toggleEventItem, deleteEvent } = useApp();
   const navigate = useNavigate();
 
-  const [activeNav, setActiveNav] = useState("events");
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editEvent, setEditEvent] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  usePageAdd({ addLabel: "Add event", onAdd: () => setAddOpen(true) });
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -182,28 +183,6 @@ export default function Events() {
 
   const notifications = buildNotifications(userTasks, userEvents);
 
-  function handleNavigate(id) {
-    if (id === "home") {
-      navigate("/dashboard");
-      return;
-    }
-
-    if (id === "quests") {
-      navigate("/quests");
-      return;
-    }
-
-    if (id === "events") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      setActiveNav("events");
-      return;
-    }
-
-    if (id === "profile") {
-      navigate("/profile");
-    }
-  }
-
   function openEdit(event) {
     setEditEvent(event);
     setEditOpen(true);
@@ -212,12 +191,7 @@ export default function Events() {
   if (!currentUser) return <Navigate to="/login" replace />;
 
   return (
-    <AppShell
-      active={activeNav}
-      onNavigate={handleNavigate}
-      onAdd={() => setAddOpen(true)}
-      addLabel="Add event"
-    >
+    <>
       <header className="flex items-center gap-3">
         <button
           type="button"
@@ -317,6 +291,6 @@ export default function Events() {
           </div>
         </DialogContent>
       </Dialog>
-    </AppShell>
+    </>
   );
 }

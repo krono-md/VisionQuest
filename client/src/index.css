@@ -214,12 +214,14 @@
   }
 }
 
-@keyframes vq-page-in {
+@keyframes vq-module-in {
   from {
     opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -454,8 +456,8 @@
     );
   }
 
-  .vq-page {
-    animation: vq-page-in 240ms ease-out backwards;
+  .vq-module-in {
+    animation: vq-module-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .vq-rise {

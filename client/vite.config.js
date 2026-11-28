@@ -15,5 +15,10 @@ export default defineConfig({
     host: "0.0.0.0",
     strictPort: true,
     allowedHosts: [".trycloudflare.com"],
+    watch: {
+      // Ignore atomic-save scratch dirs (e.g. ".<file>.tmpdir") so the watcher
+      // never tries to lock a temp file that is deleted moments later.
+      ignored: ["**/.*.tmpdir", "**/.*.tmpdir/**"],
+    },
   },
 });

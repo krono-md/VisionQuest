@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Bell, CalendarPlus, Check, ListTodo } from "lucide-react";
 
-import AppShell from "@/components/app-shell";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import { StreakCard } from "@/components/streak-card";
 import { useApp } from "@/context/app-context";
+import { usePageAdd } from "@/context/shell-context";
 import { dayDiff, greeting, isoDaysAgo, todayISO } from "@/lib/date";
 import {
+  XP_PER_LEVEL,
   computeActivityStreak,
   completionCounts,
   levelFromXP,
   levelProgress,
+  xpToNextLevel,
 } from "@/lib/gamification";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -29,43 +31,127 @@ function isQuestDone(task, today) {
   return task.completedDates.includes(today);
 }
 
-function LevelRing({ level, progress }) {
+function LevelRing({ level, progress, xp }) {
+  const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const ringRef = useRef(null);
+
+  const open = hovered || pinned;
   const radius = 40;
   const circumference = 2 * Math.PI * radius;
   const shown = Math.max(Math.min(progress, 1), 0.03);
+  const xpIntoLevel = xp % XP_PER_LEVEL;
+  const percent = Math.round(progress * 100);
+  const remaining = xpToNextLevel(xp);
+
+  useEffect(() => {
+    if (!pinned) return undefined;
+
+    function handlePointerDown(event) {
+      if (ringRef.current?.contains(event.target)) return;
+      setPinned(false);
+      setHovered(false);
+    }
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setPinned(false);
+        setHovered(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [pinned]);
 
   return (
-    <div className="relative grid size-[5.5rem] shrink-0 place-items-center">
+    <div
+      ref={ringRef}
+      className="relative shrink-0"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setPinned((value) => !value)}
+        onFocus={() => setHovered(true)}
+        onBlur={() => setHovered(false)}
+        aria-expanded={open}
+        aria-controls="level-xp-progress"
+        aria-label={`Level ${level}: ${xpIntoLevel} of ${XP_PER_LEVEL} XP. ${remaining} XP to level ${level + 1}.`}
+        className="relative grid size-[5.5rem] cursor-pointer place-items-center rounded-full transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/60"
+      >
+        <div
+          aria-hidden
+          className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(214,150,24,0.38),transparent_68%)] blur-md"
+        />
+        <svg viewBox="0 0 96 96" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+          <circle
+            cx="48"
+            cy="48"
+            r={radius}
+            fill="none"
+            stroke="rgba(246,238,220,0.1)"
+            strokeWidth="4"
+          />
+          <circle
+            cx="48"
+            cy="48"
+            r={radius}
+            fill="none"
+            stroke="#E0AE3E"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - shown)}
+          />
+        </svg>
+        <div className="relative text-center">
+          <span className="block text-xl font-semibold leading-none text-[#F7EFDD]">{level}</span>
+          <span className="mt-1 block text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#E0AE3E]">
+            Level
+          </span>
+        </div>
+      </button>
+
       <div
-        aria-hidden
-        className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(214,150,24,0.38),transparent_68%)] blur-md"
-      />
-      <svg viewBox="0 0 96 96" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
-        <circle
-          cx="48"
-          cy="48"
-          r={radius}
-          fill="none"
-          stroke="rgba(246,238,220,0.1)"
-          strokeWidth="4"
+        id="level-xp-progress"
+        aria-hidden={!open}
+        className={cn(
+          "absolute right-0 top-full z-30 mt-2.5 w-[10.5rem] rounded-2xl border border-[#E9B84A]/30 bg-[#140F08]/95 px-3.5 py-3 text-left shadow-[0_18px_40px_-16px_rgba(0,0,0,0.95)] backdrop-blur-sm transition duration-150 ease-out",
+          open
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none translate-y-1 opacity-0"
+        )}
+      >
+        <span
+          aria-hidden
+          className="absolute -top-[5px] right-[2.1rem] size-2.5 rotate-45 rounded-[2px] border-l border-t border-[#E9B84A]/30 bg-[#140F08]"
         />
-        <circle
-          cx="48"
-          cy="48"
-          r={radius}
-          fill="none"
-          stroke="#E0AE3E"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - shown)}
-        />
-      </svg>
-      <div className="relative text-center">
-        <span className="block text-xl font-semibold leading-none text-[#F7EFDD]">{level}</span>
-        <span className="mt-1 block text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#E0AE3E]">
-          Level
-        </span>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[0.54rem] font-semibold uppercase tracking-[0.18em] text-[#C6A45E]">
+            Level {level}
+          </span>
+          <span className="text-[0.56rem] tabular-nums text-[#9A8F7B]">{percent}%</span>
+        </div>
+        <p className="mt-1.5 flex items-baseline gap-1 text-[0.95rem] font-semibold leading-none tabular-nums text-[#F7EFDD]">
+          {xpIntoLevel}
+          <span className="text-[0.66rem] font-medium tracking-[0.04em] text-[#9A8F7B]">
+            / {XP_PER_LEVEL} XP
+          </span>
+        </p>
+        <div className="mt-2 h-[5px] overflow-hidden rounded-full bg-white/[0.08]">
+          <div
+            className="h-full rounded-full bg-[linear-gradient(90deg,#C89519,#F7DA91)] shadow-[0_0_12px_rgba(233,184,74,0.55)] transition-[width] duration-500"
+            style={{ width: `${Math.max(percent, 2)}%` }}
+          />
+        </div>
+        <p className="mt-1.5 text-[0.66rem] leading-snug text-[#9A8F7B]">
+          {remaining} XP to level {level + 1}
+        </p>
       </div>
     </div>
   );
@@ -75,10 +161,27 @@ export default function Dashboard() {
   const { currentUser, userTasks, userEvents, toggleTaskComplete } = useApp();
   const navigate = useNavigate();
 
-  const [activeNav, setActiveNav] = useState("home");
   const [addOpen, setAddOpen] = useState(false);
   const [eventAddOpen, setEventAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  usePageAdd({
+    addLabel: "Add new",
+    addActions: [
+      {
+        id: "quest",
+        label: "New quest",
+        Icon: ListTodo,
+        onSelect: () => setAddOpen(true),
+      },
+      {
+        id: "event",
+        label: "New event",
+        Icon: CalendarPlus,
+        onSelect: () => setEventAddOpen(true),
+      },
+    ],
+  });
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -100,8 +203,9 @@ export default function Dashboard() {
     task.completedDates.some((date) => date >= weekStart && date <= today)
   ).length;
 
-  const level = levelFromXP(currentUser?.totalXP ?? 0);
-  const progress = levelProgress(currentUser?.totalXP ?? 0);
+  const totalXP = currentUser?.totalXP ?? 0;
+  const level = levelFromXP(totalXP);
+  const progress = levelProgress(totalXP);
   const activityCounts = completionCounts(userTasks);
   const streak = computeActivityStreak(userTasks);
 
@@ -123,52 +227,11 @@ export default function Dashboard() {
     return start ? dayDiff(today, start) <= 3 : false;
   });
   const notifications = buildNotifications(todaysQuests, upcomingEvents);
-  const quickAddActions = [
-    {
-      id: "quest",
-      label: "New quest",
-      Icon: ListTodo,
-      onSelect: () => setAddOpen(true),
-    },
-    {
-      id: "event",
-      label: "New event",
-      Icon: CalendarPlus,
-      onSelect: () => setEventAddOpen(true),
-    },
-  ];
-
-  function handleNavigate(id) {
-    if (id === "profile") {
-      navigate("/profile");
-      return;
-    }
-
-    if (id === "quests") {
-      navigate("/quests");
-      return;
-    }
-
-    if (id === "events") {
-      navigate("/events");
-      return;
-    }
-
-    setActiveNav(id);
-    if (id === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
 
   if (!currentUser) return <Navigate to="/login" replace />;
 
   return (
-    <AppShell
-      active={activeNav}
-      onNavigate={handleNavigate}
-      addLabel="Add new"
-      addActions={quickAddActions}
-    >
+    <>
       <header className="flex items-start justify-between gap-4">
         <h1 className="min-w-0">
           <span className="block text-[1.15rem] font-normal text-[#D6C9B2]">
@@ -197,12 +260,14 @@ export default function Dashboard() {
 
       <section
         aria-labelledby="week-heading"
-        className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/25 bg-[#0F0B06]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] sm:p-6"
+        className="relative mt-6 rounded-[1.75rem] border border-[#E9B84A]/25 bg-[#0F0B06]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] sm:p-6"
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(214,150,24,0.16),transparent_68%)]"
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.75rem]"
+        >
+          <div className="absolute -right-12 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(214,150,24,0.16),transparent_68%)]" />
+        </div>
 
         <div className="relative flex items-center justify-between gap-5">
           <div className="min-w-0">
@@ -221,7 +286,7 @@ export default function Dashboard() {
             <p className="mt-2 text-[0.85rem] text-[#9A8F7B]">quests completed</p>
           </div>
 
-          <LevelRing level={level} progress={progress} />
+          <LevelRing level={level} progress={progress} xp={totalXP} />
         </div>
       </section>
 
@@ -399,6 +464,6 @@ export default function Dashboard() {
       <QuestDialog open={addOpen} onOpenChange={setAddOpen} />
       <EventDialog open={eventAddOpen} onOpenChange={setEventAddOpen} />
 
-    </AppShell>
+    </>
   );
 }
