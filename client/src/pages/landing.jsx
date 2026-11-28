@@ -43,7 +43,7 @@ export default function Landing() {
 
   return (
     <div
-      className="relative min-h-svh overflow-x-hidden bg-[#0A0703] text-[#F6EEDC]"
+      className="vq-landing relative min-h-svh overflow-x-hidden bg-[#0A0703] text-[#F6EEDC]"
       style={{ colorScheme: "dark" }}
     >
       {/* Layered warmth: a top light, a faint floor bounce, a vignette, then grain. */}
@@ -78,7 +78,7 @@ export default function Landing() {
         />
 
         <div className="absolute left-1/2 top-[17.7%] w-[min(210vw,60rem)] -translate-x-1/2 -translate-y-1/2 opacity-[0.1]">
-          <DialBackdrop className="w-full text-[#E9B84A]" />
+          <DialBackdrop className="vq-dial-turn w-full text-[#E9B84A]" />
         </div>
 
         <div className="absolute inset-0 bg-noise opacity-[0.025]" />
@@ -86,37 +86,50 @@ export default function Landing() {
 
       <main className="relative z-10 mx-auto flex min-h-svh w-full max-w-md flex-col items-center px-6 pb-[clamp(2rem,7vh,4.5rem)] pt-[clamp(1.75rem,4.5vh,3rem)] text-center sm:max-w-lg">
         <div
-          className="shrink-0"
+          className="vq-emblem-in shrink-0"
           style={{
             width: "clamp(10rem, min(60vw, 29vh), 15rem)",
             height: "clamp(10rem, min(60vw, 29vh), 15rem)",
+            animationDelay: "40ms",
           }}
         >
           <Emblem
             className="size-full drop-shadow-[0_0_34px_rgba(240,177,1,0.26)]"
-            animated={false}
+            animated
             label="VisionQuest emblem"
           />
         </div>
 
-        <h1 className="mt-[clamp(1.1rem,4vh,2.5rem)]">
+        <h1
+          className="vq-rise mt-[clamp(1.1rem,4vh,2.5rem)]"
+          style={{ animationDelay: "120ms" }}
+        >
           <Wordmark
             className="block text-[clamp(2.9rem,15.2vw,4.5rem)] leading-none"
             glow={false}
           />
         </h1>
 
-        <p className="mt-[clamp(1.5rem,4.8vh,2.75rem)] text-[clamp(1.25rem,5.8vw,1.65rem)] leading-[1.38] text-[#F3E9D4]">
+        <p
+          className="vq-rise mt-[clamp(1.5rem,4.8vh,2.75rem)] text-[clamp(1.25rem,5.8vw,1.65rem)] leading-[1.38] text-[#F3E9D4]"
+          style={{ animationDelay: "200ms" }}
+        >
           See the big picture.
           <br />
           <span className="text-gold-gradient">Conquer the day.</span>
         </p>
 
-        <p className="mt-3 max-w-[20rem] text-[0.8rem] leading-relaxed text-[#B3A078] sm:text-sm">
+        <p
+          className="vq-rise mt-3 max-w-[20rem] text-[0.8rem] leading-relaxed text-[#B3A078] sm:text-sm"
+          style={{ animationDelay: "280ms" }}
+        >
           Turn tasks, habits, and events into quests.
         </p>
 
-        <div className="mt-auto w-full pt-[clamp(1.5rem,4.5vh,3rem)]">
+        <div
+          className="vq-rise mt-auto w-full pt-[clamp(1.5rem,4.5vh,3rem)]"
+          style={{ animationDelay: "360ms" }}
+        >
           <div
             aria-hidden
             className="mb-[clamp(1rem,2.5vh,1.5rem)] flex items-center justify-center gap-3 text-[#C69C3A]"
@@ -128,12 +141,12 @@ export default function Landing() {
 
           <Link
             to="/register"
-            className="group mx-auto flex h-[clamp(3.2rem,6.8vh,3.6rem)] w-[75vw] max-w-[18.5rem] items-center justify-center gap-2 rounded-full border border-[#F2D27C]/15 bg-gradient-to-b from-[#A5811D] to-[#7A5808] text-[clamp(1.02rem,2.3vh,1.15rem)] font-semibold text-[#120D02] shadow-[inset_0_1px_0_rgba(255,244,205,0.26),0_18px_40px_-18px_rgba(214,150,24,0.5)] transition-all duration-300 hover:from-[#B08A22] hover:to-[#856210] hover:shadow-[inset_0_1px_0_rgba(255,244,205,0.34),0_20px_46px_-16px_rgba(214,150,24,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703]"
+            className="group mx-auto flex h-[clamp(3.2rem,6.8vh,3.6rem)] w-[75vw] max-w-[18.5rem] items-center justify-center gap-2 rounded-full border border-[#F2D27C]/15 bg-gradient-to-b from-[#A5811D] to-[#7A5808] text-[clamp(1.02rem,2.3vh,1.15rem)] font-semibold text-[#120D02] shadow-[inset_0_1px_0_rgba(255,244,205,0.26),0_18px_40px_-18px_rgba(214,150,24,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:from-[#B08A22] hover:to-[#856210] hover:shadow-[inset_0_1px_0_rgba(255,244,205,0.34),0_20px_46px_-16px_rgba(214,150,24,0.6)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703]"
           >
             <span>Get Started</span>
             <ArrowRight
               aria-hidden="true"
-              className="size-[1.05em] transition-transform duration-300 group-hover:translate-x-0.5"
+              className="size-[1.05em] transition-transform duration-300 group-hover:translate-x-0.5 group-active:translate-x-1"
               strokeWidth={2.25}
             />
           </Link>
