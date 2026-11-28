@@ -17,9 +17,6 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
 
-  // The dashboard is not built yet, so an existing session must not bounce
-  // people away from the auth screens. Restore a /dashboard guard later.
-
   function updateField(setter, key) {
     return (event) => {
       setter(event.target.value);
@@ -67,7 +64,7 @@ export default function Login() {
     }
 
     toast.success("Welcome back!");
-    navigate("/");
+    navigate("/dashboard");
   }
 
   return (

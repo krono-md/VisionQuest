@@ -18,9 +18,6 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
 
-  // The dashboard is not built yet, so an existing session must not bounce
-  // people away from the auth screens. Restore a /dashboard guard later.
-
   function updateField(setter, key) {
     return (event) => {
       setter(event.target.value);
@@ -73,7 +70,7 @@ export default function Register() {
     }
 
     toast.success(`Welcome to VisionQuest, ${firstName.trim()}!`);
-    navigate("/");
+    navigate("/dashboard");
   }
 
   return (
