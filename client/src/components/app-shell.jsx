@@ -8,6 +8,8 @@ const NAV_ITEMS = [
   { id: "profile", label: "Profile", Icon: User },
 ];
 
+let hasPlayedNavIntro = false;
+
 export default function AppShell({
   active = "home",
   onNavigate,
@@ -16,7 +18,8 @@ export default function AppShell({
   addActions = [],
   children,
 }) {
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [playNavIntro] = useState(() => !hasPlayedNavIntro);
+  const [addMenuPhase, setAddMenuPhase] = useState("closed");
   const addButtonRef = useRef(null);
   const addMenuRef = useRef(null);
   const quickAddActions = (Array.isArray(addActions) ? addActions : []).filter(
@@ -24,11 +27,22 @@ export default function AppShell({
   );
   const hasMenu = quickAddActions.length > 1;
   const hasAdd = quickAddActions.length > 0 || typeof onAdd === "function";
+  const activeIndex = Math.max(
+    0,
+    NAV_ITEMS.findIndex((item) => item.id === active)
+  );
+  const addMenuOpen = addMenuPhase === "open";
+  const addMenuMounted = addMenuPhase !== "closed";
+  const addMenuClosing = addMenuPhase === "closing";
   const addButtonLabel = addMenuOpen
     ? "Close quick add"
     : hasMenu
       ? "Add new"
       : addLabel;
+
+  useEffect(() => {
+    hasPlayedNavIntro = true;
+  }, []);
 
   useEffect(() => {
     const { body, documentElement } = document;
@@ -48,6 +62,14 @@ export default function AppShell({
   }, []);
 
   useEffect(() => {
+    if (addMenuPhase !== "closing") return;
+
+    const timer = window.setTimeout(() => setAddMenuPhase("closed"), 170);
+
+    return () => window.clearTimeout(timer);
+  }, [addMenuPhase]);
+
+  useEffect(() => {
     if (!addMenuOpen) return;
 
     function handlePointerDown(event) {
@@ -58,11 +80,11 @@ export default function AppShell({
         return;
       }
 
-      setAddMenuOpen(false);
+      closeAddMenu();
     }
 
     function handleKeyDown(event) {
-      if (event.key === "Escape") setAddMenuOpen(false);
+      if (event.key === "Escape") closeAddMenu();
     }
 
     document.addEventListener("pointerdown", handlePointerDown);
@@ -74,9 +96,18 @@ export default function AppShell({
     };
   }, [addMenuOpen]);
 
+  function closeAddMenu() {
+    setAddMenuPhase((phase) => (phase === "open" ? "closing" : phase));
+    addButtonRef.current?.focus({ preventScroll: true });
+  }
+
   function handleAddClick() {
     if (hasMenu) {
-      setAddMenuOpen((open) => !open);
+      if (addMenuOpen) {
+        closeAddMenu();
+      } else {
+        setAddMenuPhase("open");
+      }
       return;
     }
 
@@ -89,7 +120,7 @@ export default function AppShell({
   }
 
   function chooseAddAction(action) {
-    setAddMenuOpen(false);
+    closeAddMenu();
     action.onSelect();
   }
 
@@ -130,7 +161,7 @@ export default function AppShell({
         <div className="absolute inset-0 bg-noise opacity-[0.02]" />
       </div>
 
-      <main className="relative z-10 mx-auto w-full max-w-md px-5 pb-36 pt-7 sm:px-6 sm:pt-9">
+      <main className="vq-rise-sm relative z-10 mx-auto w-full max-w-md px-5 pb-36 pt-7 sm:px-6 sm:pt-9">
         {children}
       </main>
 
@@ -139,31 +170,52 @@ export default function AppShell({
         className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-center gap-2.5">
-          <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#100D09]/90 p-1.5 shadow-[0_20px_45px_-20px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,244,205,0.05)] backdrop-blur-2xl">
-            {NAV_ITEMS.map(({ id, label, Icon }) => {
-              const isActive = active === id;
+          <div
+            className={`${playNavIntro ? "vq-nav-pill-in" : ""} flex items-center rounded-full border border-white/[0.08] bg-[#100D09]/90 p-1.5 shadow-[0_20px_45px_-20px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,244,205,0.05)] backdrop-blur-2xl`}
+          >
+            <div className="relative flex items-center gap-1">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute left-0 top-0 size-11 transition-transform duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{ transform: `translate3d(${activeIndex * 48}px, 0, 0)` }}
+              >
+                <span
+                  className={`${playNavIntro ? "vq-indicator-in" : ""} absolute inset-0 rounded-full bg-[#F6EEDC]/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_8px_18px_-12px_rgba(0,0,0,0.8)]`}
+                />
+              </span>
 
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onNavigate?.(id)}
-                  aria-label={label}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`grid size-11 place-items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 ${
-                    isActive
-                      ? "bg-[#F6EEDC]/10 text-[#F7EFDD] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
-                      : "text-[#857C6C] hover:bg-white/[0.04] hover:text-[#D8CDB6]"
-                  }`}
-                >
-                  <Icon className="size-[21px]" strokeWidth={1.75} />
-                </button>
-              );
-            })}
+              {NAV_ITEMS.map(({ id, label, Icon }) => {
+                const isActive = active === id;
+
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onNavigate?.(id)}
+                    aria-label={label}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`group relative z-10 grid size-11 place-items-center rounded-full transition-[transform,color] duration-300 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 ${
+                      isActive
+                        ? "text-[#F7EFDD]"
+                        : "text-[#857C6C] hover:text-[#D8CDB6]"
+                    }`}
+                  >
+                    <Icon
+                      className={`size-[21px] transition-transform duration-300 ease-out ${
+                        isActive
+                          ? "scale-105"
+                          : "group-hover:-translate-y-0.5 group-hover:scale-105"
+                      }`}
+                      strokeWidth={1.75}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {hasAdd && (
-            <div className="relative">
+            <div className={`${playNavIntro ? "vq-nav-add-in" : ""} relative`}>
               <button
                 ref={addButtonRef}
                 type="button"
@@ -171,28 +223,35 @@ export default function AppShell({
                 aria-label={addButtonLabel}
                 aria-expanded={hasMenu ? addMenuOpen : undefined}
                 aria-controls={hasMenu && addMenuOpen ? "quick-add-menu" : undefined}
-                className={`grid size-[3.25rem] shrink-0 place-items-center rounded-full border transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703] ${
+                data-open={addMenuOpen ? "true" : "false"}
+                className={`vq-add-orb grid size-[3.25rem] shrink-0 place-items-center rounded-full border transition-[transform,background-color,border-color,color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703] ${
                   addMenuOpen
                     ? "border-[#E9B84A]/45 bg-[#17110A] text-[#F2C75C] shadow-[0_0_30px_-8px_rgba(233,184,74,0.35)]"
                     : "border-white/10 bg-[#0E0B07] text-[#F4ECDD] shadow-[0_18px_36px_-12px_rgba(0,0,0,0.95)] hover:border-white/20 hover:text-white"
                 }`}
               >
                 {addMenuOpen ? (
-                  <X className="size-5" strokeWidth={1.8} />
+                  <X className="vq-icon-in size-5" strokeWidth={1.8} />
                 ) : (
-                  <Plus className="size-[22px]" strokeWidth={1.8} />
+                  <Plus
+                    className={`${playNavIntro || addMenuMounted ? "vq-icon-in" : ""} size-[22px]`}
+                    strokeWidth={1.8}
+                  />
                 )}
               </button>
 
-              {hasMenu && addMenuOpen && (
+              {hasMenu && addMenuMounted && (
                 <div
                   ref={addMenuRef}
                   id="quick-add-menu"
                   role="group"
                   aria-label="Quick add"
-                  className="absolute bottom-[calc(100%+0.85rem)] right-0 w-[min(17.5rem,calc(100vw-2rem))] origin-bottom-right animate-in fade-in-0 slide-in-from-bottom-3 zoom-in-95 rounded-[1.65rem] border border-white/[0.09] bg-[#14100B]/95 p-2.5 shadow-[0_28px_70px_-16px_rgba(0,0,0,0.98),inset_0_1px_0_rgba(255,244,205,0.06)] backdrop-blur-2xl duration-200"
+                  aria-hidden={addMenuClosing || undefined}
+                  className={`absolute bottom-[calc(100%+0.85rem)] right-0 w-[min(17.5rem,calc(100vw-2rem))] origin-bottom-right rounded-[1.65rem] border border-white/[0.09] bg-[#14100B]/95 p-2.5 shadow-[0_28px_70px_-16px_rgba(0,0,0,0.98),inset_0_1px_0_rgba(255,244,205,0.06)] backdrop-blur-2xl ${
+                    addMenuClosing ? "vq-menu-out pointer-events-none" : "vq-menu-in"
+                  }`}
                 >
-                  <div className="flex items-baseline justify-between px-2 pb-2.5 pt-1">
+                  <div className="vq-menu-header flex items-baseline justify-between px-2 pb-2.5 pt-1">
                     <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#9B8F7A]">
                       Quick add
                     </p>
@@ -200,7 +259,7 @@ export default function AppShell({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    {quickAddActions.map((action) => {
+                    {quickAddActions.map((action, index) => {
                       const { id, label, Icon } = action;
 
                       return (
@@ -208,9 +267,10 @@ export default function AppShell({
                           key={id}
                           type="button"
                           onClick={() => chooseAddAction(action)}
-                          className="group flex min-h-[5.7rem] flex-col items-center justify-center gap-2.5 rounded-[1.2rem] border border-white/[0.05] bg-white/[0.045] px-2 py-3 text-center transition-colors hover:border-[#E9B84A]/30 hover:bg-white/[0.065] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+                          style={{ animationDelay: `${70 + index * 55}ms` }}
+                          className="vq-menu-item group flex min-h-[5.7rem] flex-col items-center justify-center gap-2.5 rounded-[1.2rem] border border-white/[0.05] bg-white/[0.045] px-2 py-3 text-center transition-[transform,background-color,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#E9B84A]/30 hover:bg-white/[0.065] hover:shadow-[0_12px_26px_-18px_rgba(0,0,0,0.9)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
                         >
-                          <span className="grid size-10 place-items-center rounded-[0.9rem] bg-[#E9B84A]/10 text-[#E9C46A] transition-colors group-hover:bg-[#E9B84A]/15">
+                          <span className="grid size-10 place-items-center rounded-[0.9rem] bg-[#E9B84A]/10 text-[#E9C46A] transition-[transform,background-color] duration-300 group-hover:scale-105 group-hover:bg-[#E9B84A]/15">
                             <Icon className="size-[1.1rem]" strokeWidth={1.8} />
                           </span>
                           <span className="text-[0.73rem] font-semibold tracking-[-0.01em] text-[#F0E6D2]">
