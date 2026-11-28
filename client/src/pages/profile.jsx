@@ -79,11 +79,11 @@ function formatMemberSince(iso) {
 
 function Stat({ value, label }) {
   return (
-    <div className="rounded-[1.35rem] border border-[#E9B84A]/30 bg-[#0B0804]/50 px-2 py-5 text-center">
-      <p className="text-[1.75rem] font-semibold leading-none tracking-[-0.035em] text-[#F7EFDD]">
+    <div className="px-1 text-center">
+      <p className="text-[1.55rem] font-semibold leading-none tracking-[-0.035em] text-[#F7EFDD] tabular-nums">
         {value}
       </p>
-      <p className="mt-2 text-[0.76rem] leading-tight text-[#A99D88]">{label}</p>
+      <p className="mt-2 text-[0.68rem] leading-tight text-[#9D927E]">{label}</p>
     </div>
   );
 }
@@ -345,6 +345,7 @@ export default function Profile() {
 
   const level = levelFromXP(currentUser.totalXP ?? 0);
   const xp = (currentUser.totalXP ?? 0) % XP_PER_LEVEL;
+  const xpProgress = Math.min(100, Math.max(0, (xp / XP_PER_LEVEL) * 100));
   const completions = userTasks.reduce(
     (total, task) => total + (task.completedDates?.length ?? 0),
     0
@@ -378,7 +379,15 @@ export default function Profile() {
 
   return (
     <AppShell active="profile" onNavigate={handleNavigate}>
-      <header className="flex justify-end">
+      <header className="flex items-start justify-between gap-4">
+        <div className="pt-0.5">
+          <p className="text-[0.64rem] font-semibold uppercase tracking-[0.28em] text-[#C6A45E]">
+            Profile
+          </p>
+          <p className="mt-1.5 text-[0.8rem] leading-snug text-[#857C6C]">
+            A snapshot of your journey.
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
@@ -389,60 +398,80 @@ export default function Profile() {
         </button>
       </header>
 
-      <div className="mt-5 flex justify-center">
-        <div className="relative">
+      <div className="relative mt-6">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-3 h-40 w-60 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.18),transparent_70%)] blur-2xl"
+        />
+        <div className="relative z-10 flex justify-center">
+          <div className="relative">
+            <div
+              aria-hidden
+              className="absolute -inset-3 rounded-full border border-[#E9B84A]/15"
+            />
+            <div className="relative grid size-[6.9rem] place-items-center rounded-full border-2 border-[#E9B84A]/80 bg-[#0D0905] p-[3px] shadow-[0_0_46px_-8px_rgba(233,184,74,0.55)]">
+              <div className="grid size-full place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_20%,#3B2D1B,#17110A_58%,#090603)]">
+                {currentUser.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[2.25rem] font-semibold tracking-[-0.04em] text-[#E9B84A]">
+                    {initials}
+                  </span>
+                )}
+              </div>
+            </div>
+            <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E9B84A]/35 bg-[#171008] px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-[#EAC46C] shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
+              Level {level}
+            </span>
+          </div>
+        </div>
+
+        <section className="relative -mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/30 bg-[linear-gradient(180deg,rgba(31,22,10,0.94)_0%,rgba(12,9,5,0.94)_48%,rgba(10,7,3,0.96)_100%)] px-5 pb-5 pt-12 shadow-[0_26px_60px_-36px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,244,205,0.06)]">
           <div
             aria-hidden
-            className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.26),transparent_68%)] blur-2xl"
+            className="pointer-events-none absolute -right-14 -top-16 size-44 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.15),transparent_70%)] blur-2xl"
           />
-          <div className="relative grid size-[7.6rem] place-items-center rounded-full border-[3px] border-[#E9B84A] bg-[#0D0905] p-[3px] shadow-[0_0_40px_-10px_rgba(233,184,74,0.4)]">
-            <div className="grid size-full place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_20%,#3B2D1B,#17110A_58%,#090603)]">
-              {currentUser.avatar ? (
-                <img
-                  src={currentUser.avatar}
-                  alt=""
-                  className="size-full object-cover"
-                />
-              ) : (
-                <span className="text-[2.4rem] font-semibold tracking-[-0.04em] text-[#E9B84A]">
-                  {initials}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <section className="mt-2 rounded-[1.8rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words text-[1.7rem] font-semibold leading-tight tracking-[-0.035em] text-[#F7EFDD]">
+          <div className="relative text-center">
+            <h1 className="break-words px-2 text-[1.75rem] font-semibold leading-tight tracking-[-0.035em] text-[#F7EFDD]">
               {currentUser.name}
             </h1>
-            <p className="mt-1 break-all text-[0.88rem] leading-snug text-[#A99D88]">
+            <p className="mx-auto mt-1.5 max-w-[17rem] break-all text-[0.84rem] leading-snug text-[#A99D88]">
               {currentUser.email}
             </p>
-            <p className="mt-0.5 text-[0.78rem] text-[#8B8170]">
+            <p className="mt-1 text-[0.74rem] text-[#8B8170]">
               Member since {formatMemberSince(currentUser.createdAt)}
             </p>
+
+            <div className="mx-auto mt-4 w-full max-w-[15.5rem]">
+              <div className="flex items-center justify-between text-[0.62rem] font-medium uppercase tracking-[0.1em] text-[#8B8170]">
+                <span>Progress</span>
+                <span className="tabular-nums tracking-[0.04em] text-[#B8A98C]">
+                  {xp} / {XP_PER_LEVEL} XP
+                </span>
+              </div>
+              <div className="mt-2 h-[5px] overflow-hidden rounded-full bg-white/[0.06]">
+                <div
+                  className="h-full rounded-full bg-[linear-gradient(90deg,#C89519,#F7DA91)] shadow-[0_0_12px_rgba(233,184,74,0.55)] transition-[width] duration-500"
+                  style={{ width: xpProgress + "%" }}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="shrink-0 text-right">
-            <p className="text-[1.12rem] font-semibold uppercase tracking-[0.02em] text-[#F7EFDD]">
-              Level {level}
-            </p>
-            <p className="mt-1 text-[0.8rem] text-[#948A78]">
-              {xp} / {XP_PER_LEVEL} XP
-            </p>
+          <div className="relative mt-5 border-t border-white/[0.06] pt-4">
+            <div className="grid grid-cols-3 divide-x divide-white/[0.07]">
+              <Stat value={streak.current + "d"} label="Current streak" />
+              <Stat value={streak.longest + "d"} label="Best streak" />
+              <Stat value={completions} label="Completions" />
+            </div>
           </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-3 gap-2.5">
-          <Stat value={streak.current + "d"} label="Current streak" />
-          <Stat value={streak.longest + "d"} label="Best streak" />
-          <Stat value={completions} label="Completions" />
-        </div>
-      </section>
+        </section>
+      </div>
 
       <section className="mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
         <div className="flex items-start justify-between gap-4">
@@ -473,23 +502,29 @@ export default function Profile() {
         <StreakMilestoneProgress current={streak.current} />
       </section>
 
-      <section className="mt-7 overflow-hidden rounded-[2rem] border border-white/[0.06] bg-[#0C0905]/80 p-5 pb-9 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
-        <div className="flex items-center justify-between gap-3">
+      <section className="relative mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 pb-10 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-10 h-52 w-64 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.1),transparent_72%)] blur-2xl"
+        />
+        <div className="relative flex items-center justify-between gap-3">
           <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
             Badges
           </h2>
-          <p className="rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#8F8574]">
+          <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#9D927E]">
             <span className="text-[#E9C46A]">{badgeCount}</span> of {BADGES.length}
           </p>
         </div>
-        <BadgeHoneycomb earned={earned} />
+        <div className="relative">
+          <BadgeHoneycomb earned={earned} />
+        </div>
       </section>
 
       <div className="mt-6 flex justify-center">
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-xs font-medium text-[#8F8574] transition-colors hover:bg-white/[0.03] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.07] px-4 text-xs font-medium text-[#8F8574] transition-colors hover:border-[#E9A28C]/25 hover:bg-[#E9A28C]/[0.05] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
         >
           <LogOut className="size-3.5" />
           Log out
