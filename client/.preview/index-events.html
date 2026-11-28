@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VisionQuest events preview</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const user = {
+        id: "demo",
+        name: "Vision Quest",
+        email: "demo@visionquest.app",
+        password: "demo123",
+        totalXP: 60,
+        unlockedBadges: ["first-task", "streak-3", "first-event"],
+        createdAt: new Date().toISOString(),
+      };
+      const items = (entries) => entries.map(([text, done], index) => ({
+        id: "item-" + index,
+        text,
+        done,
+      }));
+      const events = [
+        {
+          id: "hiking",
+          userId: "demo",
+          title: "Mt. Fuji Hiking",
+          eventType: "Trip",
+          description: "",
+          startDate: "2027-01-01",
+          endDate: "2027-01-31",
+          items: items([
+            ["Plan the hike", true],
+            ["Pack things", false],
+            ["Prepare mentally", false],
+          ]),
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "cny",
+          userId: "demo",
+          title: "Chinese New Year",
+          eventType: "Other",
+          description: "",
+          startDate: "2027-02-06",
+          endDate: null,
+          items: items([
+            ["Prep", true],
+            ["Buy gifts", false],
+            ["Prepare", false],
+          ]),
+          createdAt: new Date().toISOString(),
+        },
+      ];
+      localStorage.setItem(
+        "visionquest-data",
+        JSON.stringify({ users: [user], sessionId: "demo", tasks: [], events })
+      );
+    </script>
+    <script type="module" src="/app-events.js"></script>
+  </body>
+</html>

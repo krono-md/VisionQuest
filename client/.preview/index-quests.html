@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VisionQuest quests preview</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const toISO = (date) => {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+      };
+      const daysAgo = (n) => {
+        const d = new Date();
+        d.setDate(d.getDate() - n);
+        return toISO(d);
+      };
+      const user = {
+        id: "demo",
+        name: "Vision Quest",
+        email: "demo@visionquest.app",
+        password: "demo123",
+        totalXP: 60,
+        unlockedBadges: ["first-task", "streak-3", "first-event"],
+        createdAt: new Date().toISOString(),
+      };
+      const makeTask = (id, title, description, frequency, completedDates, extra) => ({
+        id,
+        userId: "demo",
+        title,
+        description,
+        taskType: frequency === "daily" ? "habit" : "routine",
+        frequency,
+        dueDate: extra?.dueDate ?? null,
+        xpReward: frequency === "daily" ? 10 : frequency === "weekly" ? 25 : 20,
+        completedDates,
+        eventId: null,
+        createdAt: new Date().toISOString(),
+        ...extra,
+      });
+      const tasks = [
+        makeTask("water", "Drink 8 glasses of water", "Stay hydrated throughout the day.", "daily", [daysAgo(1), daysAgo(2), daysAgo(3)]),
+        makeTask("workout", "Morning run", "Jog every morning.", "daily", [daysAgo(1), daysAgo(2)]),
+        makeTask("reading", "Read 20 pages", "Read any book before going to bed.", "daily", [daysAgo(2)]),
+        makeTask("grocery", "Weekly grocery run", "Plan meals and buy food for the week.", "weekly", [daysAgo(6)]),
+        makeTask("proposal", "Submit project proposal", "Final check and email to the instructor.", "one-time", [], { dueDate: daysAgo(0) }),
+      ];
+      const events = [
+        {
+          id: "trip",
+          userId: "demo",
+          title: "Weekend trip to Tagaytay",
+          eventType: "Trip",
+          description: "",
+          startDate: daysAgo(-9),
+          endDate: null,
+          items: [],
+          createdAt: new Date().toISOString(),
+        },
+      ];
+      localStorage.setItem(
+        "visionquest-data",
+        JSON.stringify({ users: [user], sessionId: "demo", tasks, events })
+      );
+    </script>
+    <script type="module" src="/app-quests.js"></script>
+  </body>
+</html>

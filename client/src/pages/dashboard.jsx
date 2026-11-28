@@ -3,16 +3,13 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Bell, Check } from "lucide-react";
 
 import AppShell from "@/components/app-shell";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import NotificationsDialog from "@/components/notifications-dialog";
+import ProfileDialog from "@/components/profile-dialog";
+import QuestDialog from "@/components/quest-dialog";
 import { useApp } from "@/context/app-context";
 import { dayDiff, greeting, isoDaysAgo, todayISO } from "@/lib/date";
-import { DEFAULT_XP, levelFromXP, levelProgress } from "@/lib/gamification";
+import { levelFromXP, levelProgress } from "@/lib/gamification";
+import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 const FREQUENCY_LABEL = {
@@ -21,22 +18,9 @@ const FREQUENCY_LABEL = {
   "one-time": "One-time",
 };
 
-const FREQUENCY_OPTIONS = [
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-  { value: "one-time", label: "Once" },
-];
-
 function isQuestDone(task, today) {
   if (task.frequency === "one-time") return task.completedDates.length > 0;
   return task.completedDates.includes(today);
-}
-
-function relativeDayLabel(iso, today) {
-  const days = dayDiff(today, iso);
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return "In " + days + "d";
 }
 
 function LevelRing({ level, progress }) {
@@ -82,118 +66,11 @@ function LevelRing({ level, progress }) {
   );
 }
 
-function AddQuestDialog({ open, onOpenChange }) {
-  const { addTask } = useApp();
-  const [title, setTitle] = useState("");
-  const [frequency, setFrequency] = useState("daily");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (open) return;
-    setTitle("");
-    setFrequency("daily");
-    setError("");
-  }, [open]);
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    const cleanTitle = title.trim();
-
-    if (!cleanTitle) {
-      setError("Give your quest a name.");
-      return;
-    }
-
-    addTask({
-      title: cleanTitle,
-      taskType: frequency === "daily" ? "habit" : "routine",
-      frequency,
-      xpReward: DEFAULT_XP[frequency],
-    });
-    onOpenChange(false);
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-        <DialogHeader>
-          <DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-            New quest
-          </DialogTitle>
-          <DialogDescription className="text-sm text-[#958A77]">
-            One small step for today.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="mt-5 grid gap-4">
-          <div>
-            <label htmlFor="quest-title" className="sr-only">
-              Quest name
-            </label>
-            <input
-              id="quest-title"
-              type="text"
-              autoFocus
-              autoComplete="off"
-              maxLength={80}
-              value={title}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                setError("");
-              }}
-              placeholder="e.g. Walk for 20 minutes"
-              className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-[0.95rem] text-[#F6EEDC] outline-none transition-colors placeholder:text-[#6F6656] focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20"
-            />
-            {error && (
-              <p role="alert" className="mt-2 pl-1 text-xs text-[#E9A28C]">
-                {error}
-              </p>
-            )}
-          </div>
-
-          <fieldset>
-            <legend className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#8F8574]">
-              Repeat
-            </legend>
-            <div className="grid grid-cols-3 gap-2">
-              {FREQUENCY_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setFrequency(option.value)}
-                  aria-pressed={frequency === option.value}
-                  className={cn(
-                    "h-10 rounded-full border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50",
-                    frequency === option.value
-                      ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
-                      : "border-white/10 bg-white/[0.03] text-[#B9AD97] hover:border-white/20 hover:text-[#F0E6D2]"
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <button
-            type="submit"
-            className="mt-1 h-12 w-full rounded-full border border-[#F2D27C]/15 bg-gradient-to-b from-[#A5811D] to-[#7A5808] text-base font-semibold text-[#120D02] shadow-[inset_0_1px_0_rgba(255,244,205,0.26),0_18px_40px_-18px_rgba(214,150,24,0.5)] transition-all duration-300 hover:from-[#B08A22] hover:to-[#856210] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#100C07]"
-          >
-            Add quest
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function Dashboard() {
-  const { currentUser, userTasks, userEvents, toggleTaskComplete, logout } = useApp();
+  const { currentUser, userTasks, userEvents, toggleTaskComplete } = useApp();
   const navigate = useNavigate();
 
   const [activeNav, setActiveNav] = useState("home");
-  const [eventsExpanded, setEventsExpanded] = useState(false);
-  const [questsExpanded, setQuestsExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -232,26 +109,9 @@ export default function Dashboard() {
     return !task.dueDate || task.dueDate <= today;
   });
 
-  const visibleQuests = questsExpanded ? todaysQuests : todaysQuests.slice(0, 3);
-  const remainingQuests = todaysQuests.filter((task) => !isQuestDone(task, today)).length;
-  const nextEvent = upcomingEvents[0];
+  const visibleQuests = todaysQuests.slice(0, 3);
   const hasAlert = upcomingEvents.some((event) => dayDiff(today, event.startDate) <= 3);
-
-  const notifications = [];
-  if (remainingQuests > 0) {
-    notifications.push({
-      id: "quests",
-      title: remainingQuests + (remainingQuests === 1 ? " quest left today" : " quests left today"),
-      body: "A few small wins still on the board.",
-    });
-  }
-  if (nextEvent) {
-    notifications.push({
-      id: "event",
-      title: "Next up: " + nextEvent.title,
-      body: (nextEvent.eventType || "Event") + " · " + relativeDayLabel(nextEvent.startDate, today),
-    });
-  }
+  const notifications = buildNotifications(todaysQuests, upcomingEvents);
 
   function handleNavigate(id) {
     if (id === "profile") {
@@ -260,22 +120,20 @@ export default function Dashboard() {
       return;
     }
 
-    setActiveNav(id);
-    if (id === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    if (id === "quests") {
+      navigate("/quests");
       return;
     }
 
-    const section = document.getElementById(
-      id === "quests" ? "today-quests" : "upcoming-events"
-    );
-    section?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+    if (id === "events") {
+      navigate("/events");
+      return;
+    }
 
-  function handleLogout() {
-    setProfileOpen(false);
-    logout();
-    navigate("/");
+    setActiveNav(id);
+    if (id === "home") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   if (!currentUser) return <Navigate to="/login" replace />;
@@ -346,28 +204,19 @@ export default function Dashboard() {
           {upcomingEvents.length > 2 && (
             <button
               type="button"
-              onClick={() => setEventsExpanded((expanded) => !expanded)}
+              onClick={() => navigate("/events")}
               className="group inline-flex shrink-0 items-center gap-1.5 pb-0.5 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
             >
-              {eventsExpanded ? "Show less" : "See all"}
+              See all
               <ArrowRight
-                className={cn(
-                  "size-4 transition-transform duration-200 group-hover:translate-x-0.5",
-                  eventsExpanded && "rotate-90"
-                )}
+                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
                 strokeWidth={1.8}
               />
             </button>
           )}
         </div>
 
-        <div
-          className={cn(
-            eventsExpanded
-              ? "mt-4 grid grid-cols-2 gap-3"
-              : "no-scrollbar -mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6"
-          )}
-        >
+        <div className="no-scrollbar -mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6">
           {upcomingEvents.length === 0 ? (
             <div className="flex h-[10.5rem] w-full flex-col justify-end rounded-[1.5rem] border border-dashed border-[#E9B84A]/20 bg-[#0E0A06]/60 p-4">
               <p className="text-[1.02rem] font-semibold text-[#EDE3CF]">Nothing planned yet</p>
@@ -379,10 +228,7 @@ export default function Dashboard() {
             upcomingEvents.map((event) => (
               <article
                 key={event.id}
-                className={cn(
-                  "relative flex h-[10.5rem] flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[#0E0A06]/85 p-4",
-                  !eventsExpanded && "w-[42%] shrink-0 snap-start"
-                )}
+                className="relative flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[#0E0A06]/85 p-4"
               >
                 <span className="absolute left-4 top-4 rounded-full bg-[#E9B84A]/12 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E0B04A]">
                   {relativeDayLabel(event.startDate, today)}
@@ -407,15 +253,12 @@ export default function Dashboard() {
           {todaysQuests.length > 3 && (
             <button
               type="button"
-              onClick={() => setQuestsExpanded((expanded) => !expanded)}
+              onClick={() => navigate("/quests")}
               className="group inline-flex shrink-0 items-center gap-1.5 pb-0.5 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
             >
-              {questsExpanded ? "Show less" : "View all"}
+              View all
               <ArrowRight
-                className={cn(
-                  "size-4 transition-transform duration-200 group-hover:translate-x-0.5",
-                  questsExpanded && "rotate-90"
-                )}
+                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
                 strokeWidth={1.8}
               />
             </button>
@@ -489,93 +332,22 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-          <DialogHeader>
-            <DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-              Notifications
-            </DialogTitle>
-            <DialogDescription className="text-sm text-[#958A77]">
-              A quick look at what&apos;s next.
-            </DialogDescription>
-          </DialogHeader>
+      <NotificationsDialog
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        notifications={notifications}
+      />
 
-          <div className="mt-5 grid gap-2">
-            {notifications.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-[#E9B84A]/20 px-4 py-5 text-center text-sm text-[#958A77]">
-                You&apos;re all caught up.
-              </p>
-            ) : (
-              notifications.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-2xl border border-[#E9B84A]/15 bg-white/[0.02] px-4 py-3"
-                >
-                  <p className="text-sm font-medium text-[#F2E9D7]">{item.title}</p>
-                  <p className="mt-0.5 text-xs text-[#8F8574]">{item.body}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
+      <ProfileDialog
         open={profileOpen}
         onOpenChange={(open) => {
           setProfileOpen(open);
           if (!open) setActiveNav("home");
         }}
-      >
-        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-          <DialogHeader>
-            <DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-              Profile
-            </DialogTitle>
-            <DialogDescription className="text-sm text-[#958A77]">
-              Your quest log at a glance.
-            </DialogDescription>
-          </DialogHeader>
+      />
 
-          <div className="mt-5 flex items-center gap-3">
-            <div className="grid size-12 shrink-0 place-items-center rounded-full border border-[#E9B84A]/30 bg-[#E9B84A]/10 text-lg font-semibold text-[#E9B84A]">
-              {currentUser.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-[0.95rem] font-medium text-[#F6EEDC]">{currentUser.name}</p>
-              <p className="truncate text-xs text-[#8F8574]">{currentUser.email}</p>
-            </div>
-          </div>
+      <QuestDialog open={addOpen} onOpenChange={setAddOpen} />
 
-          <dl className="mt-5 grid grid-cols-3 gap-2">
-            {[
-              ["Level", level],
-              ["Total XP", currentUser.totalXP],
-              ["Badges", currentUser.unlockedBadges.length],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-white/10 bg-white/[0.02] px-3 py-3 text-center"
-              >
-                <dt className="text-[0.62rem] uppercase tracking-[0.12em] text-[#8F8574]">
-                  {label}
-                </dt>
-                <dd className="mt-1 text-[1.05rem] font-semibold text-[#F2E9D7]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-5 h-11 w-full rounded-full border border-[#E9B84A]/20 text-sm font-medium text-[#D9CDB6] transition-colors hover:border-[#E9B84A]/40 hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
-          >
-            Log out
-          </button>
-        </DialogContent>
-      </Dialog>
-
-      <AddQuestDialog open={addOpen} onOpenChange={setAddOpen} />
     </AppShell>
   );
 }
