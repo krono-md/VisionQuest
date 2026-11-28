@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
 import { dayDiff, todayISO } from "@/lib/date";
+import { computeStreak } from "@/lib/gamification";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +66,7 @@ function dueLabel(iso, today) {
 
 function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
   const due = task.frequency === "one-time" ? dueLabel(task.dueDate, today) : null;
+  const streak = computeStreak(task.completedDates ?? [], task.frequency);
 
   return (
     <article
@@ -113,6 +115,16 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
             <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[0.7rem] font-medium text-[#D6C9B2]">
               {FREQUENCY_LABEL[task.frequency] || "Daily"}
             </span>
+            {streak.current > 1 && (
+              <span
+                title={`${streak.current}-${task.frequency === "weekly" ? "week" : "day"} streak on this quest`}
+                className="inline-flex items-center gap-1 rounded-full bg-[#E9B84A]/10 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E9C46A]"
+              >
+                <Flame className="size-3" fill="currentColor" strokeWidth={0} aria-hidden />
+                {streak.current}
+                {task.frequency === "weekly" ? "w" : "d"} streak
+              </span>
+            )}
             <span
               className={cn(
                 "rounded-full px-2.5 py-1 text-[0.7rem] font-semibold",
@@ -307,7 +319,7 @@ export default function Quests() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-full border border-[#E9B84A]/35 bg-[#E9B84A]/10 px-5 text-xs font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/55 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+            className="vq-gold-button mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-xs font-semibold"
           >
             Add a quest
           </button>

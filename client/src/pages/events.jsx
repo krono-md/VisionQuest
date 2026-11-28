@@ -251,7 +251,7 @@ export default function Events() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-full border border-[#E9B84A]/35 bg-[#E9B84A]/10 px-5 text-xs font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/55 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+            className="vq-gold-button mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-xs font-semibold"
           >
             Plan an event
           </button>

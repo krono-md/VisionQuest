@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { todayISO, isoDaysAgo, isoDaysFromNow } from "@/lib/date";
 import {
   DEFAULT_XP,
+  computeActivityStreak,
   computeStreak,
   earnedBadgeIds,
   badgeById,
@@ -282,6 +283,9 @@ export function AppProvider({ children }) {
     const task = data.tasks.find((t) => t.id === taskId);
     if (!task) return;
 
+    const activityBefore = computeActivityStreak(
+      data.tasks.filter((t) => t.userId === task.userId)
+    ).current;
     const today = todayISO();
     const alreadyDone =
       task.frequency === "one-time"
@@ -299,8 +303,18 @@ export function AppProvider({ children }) {
       toast(`Marked as not done (−${task.xpReward} XP)`);
     } else {
       const { current } = computeStreak(completedDates, task.frequency);
+      const activityAfter = computeActivityStreak(
+        next.tasks.filter((t) => t.userId === task.userId)
+      ).current;
+      const extended = activityAfter > activityBefore;
+
       toast.success(`+${task.xpReward} XP earned!`, {
-        description: current > 1 ? `${current}-day streak on “${task.title}”` : `“${task.title}” completed`,
+        description:
+          extended && activityAfter > 1
+            ? `Your ${activityAfter}-day streak is alive. Keep it going.`
+            : current > 1
+              ? `${current}-day streak on “${task.title}”`
+              : `“${task.title}” completed`,
       });
     }
   }

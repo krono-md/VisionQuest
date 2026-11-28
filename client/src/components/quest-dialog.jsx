@@ -165,7 +165,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
 
           <button
             type="submit"
-            className="mt-1 h-12 w-full rounded-full border border-[#F2D27C]/15 bg-gradient-to-b from-[#A5811D] to-[#7A5808] text-base font-semibold text-[#120D02] shadow-[inset_0_1px_0_rgba(255,244,205,0.26),0_18px_40px_-18px_rgba(214,150,24,0.5)] transition-all duration-300 hover:from-[#B08A22] hover:to-[#856210] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#100C07]"
+            className="vq-gold-button mt-1 h-12 w-full rounded-full text-base font-semibold"
           >
             {task ? "Save changes" : "Add quest"}
           </button>

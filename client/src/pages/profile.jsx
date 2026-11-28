@@ -19,11 +19,14 @@ import {
 
 import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
+import { StreakHeatmap, StreakMilestoneProgress } from "@/components/streak-card";
 import { useApp } from "@/context/app-context";
+import { todayISO } from "@/lib/date";
 import {
   BADGES,
   XP_PER_LEVEL,
-  computeStreak,
+  computeActivityStreak,
+  completionCounts,
   levelFromXP,
 } from "@/lib/gamification";
 import { buildNotifications } from "@/lib/notifications";
@@ -346,11 +349,8 @@ export default function Profile() {
     (total, task) => total + (task.completedDates?.length ?? 0),
     0
   );
-  const bestStreak = userTasks.reduce(
-    (best, task) =>
-      Math.max(best, computeStreak(task.completedDates ?? [], task.frequency).longest),
-    0
-  );
+  const activityCounts = completionCounts(userTasks);
+  const streak = computeActivityStreak(userTasks);
   const earned = new Set(currentUser.unlockedBadges ?? []);
   const badgeCount = BADGES.filter((badge) => earned.has(badge.id)).length;
   const initials =
@@ -438,10 +438,39 @@ export default function Profile() {
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-2.5">
-          <Stat value={bestStreak + "d"} label="Best streak" />
+          <Stat value={streak.current + "d"} label="Current streak" />
+          <Stat value={streak.longest + "d"} label="Best streak" />
           <Stat value={completions} label="Completions" />
-          <Stat value={badgeCount + "/" + BADGES.length} label="Badges" />
         </div>
+      </section>
+
+      <section className="mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
+              Streak
+            </h2>
+            <p className="mt-1 text-[0.78rem] leading-snug text-[#8B8170]">
+              Show up any day to keep the flame alive.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/10 px-3 py-1.5">
+            <Flame
+              className="vq-flame size-4 text-[#F1B842]"
+              fill="currentColor"
+              stroke="#3A2505"
+              strokeWidth={1.2}
+              aria-hidden
+            />
+            <span className="text-[0.92rem] font-semibold text-[#F5ECDA]">{streak.current}</span>
+            <span className="text-[0.66rem] text-[#A99D88]">
+              {streak.current === 1 ? "day" : "days"}
+            </span>
+          </div>
+        </div>
+
+        <StreakHeatmap counts={activityCounts} today={todayISO()} />
+        <StreakMilestoneProgress current={streak.current} />
       </section>
 
       <section className="mt-7 overflow-hidden rounded-[2rem] border border-white/[0.06] bg-[#0C0905]/80 p-5 pb-9 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">

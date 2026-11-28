@@ -6,9 +6,15 @@ import AppShell from "@/components/app-shell";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
+import { StreakCard } from "@/components/streak-card";
 import { useApp } from "@/context/app-context";
 import { dayDiff, greeting, isoDaysAgo, todayISO } from "@/lib/date";
-import { levelFromXP, levelProgress } from "@/lib/gamification";
+import {
+  computeActivityStreak,
+  completionCounts,
+  levelFromXP,
+  levelProgress,
+} from "@/lib/gamification";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -96,6 +102,8 @@ export default function Dashboard() {
 
   const level = levelFromXP(currentUser?.totalXP ?? 0);
   const progress = levelProgress(currentUser?.totalXP ?? 0);
+  const activityCounts = completionCounts(userTasks);
+  const streak = computeActivityStreak(userTasks);
 
   const upcomingEvents = [...userEvents]
     .filter((event) => {
@@ -189,7 +197,7 @@ export default function Dashboard() {
 
       <section
         aria-labelledby="week-heading"
-        className="relative mt-8 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/25 bg-[#0F0B06]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] sm:p-6"
+        className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/25 bg-[#0F0B06]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] sm:p-6"
       >
         <div
           aria-hidden
@@ -216,6 +224,8 @@ export default function Dashboard() {
           <LevelRing level={level} progress={progress} />
         </div>
       </section>
+
+      <StreakCard counts={activityCounts} streak={streak} today={today} />
 
       <section id="upcoming-events" className="mt-9 scroll-mt-6">
         <div className="flex items-end justify-between gap-4">
@@ -314,7 +324,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="mt-4 inline-flex h-11 items-center justify-center rounded-full border border-[#E9B84A]/35 bg-[#E9B84A]/10 px-5 text-xs font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/55 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+                className="vq-gold-button mt-4 inline-flex h-11 items-center justify-center rounded-full px-5 text-xs font-semibold"
               >
                 Add a quest
               </button>

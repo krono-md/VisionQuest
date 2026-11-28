@@ -74,6 +74,56 @@ export function computeStreak(completedDates = [], frequency = "daily") {
   return { current, longest: Math.max(longest, current) };
 }
 
+export const STREAK_MILESTONES = [
+  { days: 3, name: "Warming Up" },
+  { days: 7, name: "Week Warrior" },
+  { days: 14, name: "On Fire" },
+  { days: 30, name: "Unstoppable" },
+  { days: 60, name: "Inferno" },
+  { days: 100, name: "Century" },
+];
+
+export function completionCounts(tasks = []) {
+  const counts = {};
+
+  tasks.forEach((task) => {
+    (task.completedDates ?? []).forEach((date) => {
+      counts[date] = (counts[date] ?? 0) + 1;
+    });
+  });
+
+  return counts;
+}
+
+export function computeActivityStreak(tasks = []) {
+  return computeStreak(Object.keys(completionCounts(tasks)), "daily");
+}
+
+export function nextStreakMilestone(current = 0) {
+  const next = STREAK_MILESTONES.find((milestone) => milestone.days > current) ?? null;
+
+  if (!next) {
+    return {
+      next: null,
+      remaining: 0,
+      progress: 1,
+      previous: STREAK_MILESTONES[STREAK_MILESTONES.length - 1].days,
+    };
+  }
+
+  const previous =
+    [...STREAK_MILESTONES]
+      .reverse()
+      .find((milestone) => milestone.days <= current)?.days ?? 0;
+
+  return {
+    next,
+    remaining: next.days - current,
+    progress: (current - previous) / (next.days - previous),
+    previous,
+  };
+}
+
 export const BADGES = [
   { id: "first-task", name: "First Step", description: "Complete your first task" },
   { id: "streak-3", name: "Warming Up", description: "Reach a 3-day streak" },
@@ -96,10 +146,7 @@ function totalCompletions(tasks) {
 }
 
 function bestStreak(tasks) {
-  return tasks.reduce((max, t) => {
-    const { longest } = computeStreak(t.completedDates ?? [], t.frequency);
-    return Math.max(max, longest);
-  }, 0);
+  return computeActivityStreak(tasks).longest;
 }
 
 export function earnedBadgeIds({ user, tasks, events }) {

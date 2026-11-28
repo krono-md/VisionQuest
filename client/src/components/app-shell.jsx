@@ -224,11 +224,7 @@ export default function AppShell({
                 aria-expanded={hasMenu ? addMenuOpen : undefined}
                 aria-controls={hasMenu && addMenuOpen ? "quick-add-menu" : undefined}
                 data-open={addMenuOpen ? "true" : "false"}
-                className={`vq-add-orb grid size-[3.25rem] shrink-0 place-items-center rounded-full border transition-[transform,background-color,border-color,color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703] ${
-                  addMenuOpen
-                    ? "border-[#E9B84A]/45 bg-[#17110A] text-[#F2C75C] shadow-[0_0_30px_-8px_rgba(233,184,74,0.35)]"
-                    : "border-white/10 bg-[#0E0B07] text-[#F4ECDD] shadow-[0_18px_36px_-12px_rgba(0,0,0,0.95)] hover:border-white/20 hover:text-white"
-                }`}
+                className="vq-add-orb vq-gold-orb grid size-[3.25rem] shrink-0 place-items-center rounded-full transition-[transform,box-shadow,filter] duration-300 ease-out hover:-translate-y-0.5 active:scale-90 focus-visible:outline-none"
               >
                 {addMenuOpen ? (
                   <X className="vq-icon-in size-5" strokeWidth={1.8} />
