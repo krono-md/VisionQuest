@@ -294,8 +294,6 @@
 }
 
 @layer components {
-  /* Chrome paints its own blue/yellow autofill background over light inputs.
-     An inset shadow keeps the pill palette intact. */
   .vq-pill-input:-webkit-autofill,
   .vq-pill-input:-webkit-autofill:hover {
     -webkit-box-shadow: 0 0 0 1000px #e7e4dd inset !important;
@@ -319,24 +317,21 @@
 }
 
 @layer utilities {
-  /* Hide scrollbars while keeping horizontal scrolling (mobile tab filters) */
   .no-scrollbar {
     scrollbar-width: none;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  /* Respect iPhone home-indicator area for fixed bottom bars */
+
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* Warm film-grain texture used on the cinematic landing page */
   .bg-noise {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   }
 
-  /* Two-tone gold wordmark fill */
   .text-gold-gradient {
     background-image: linear-gradient(
       180deg,
@@ -357,7 +352,6 @@
     color: transparent;
   }
 
-  /* Hairline gold divider */
   .gold-rule {
     height: 1px;
     background: linear-gradient(
@@ -368,7 +362,6 @@
     );
   }
 
-  /* ── Motion ───────────────────────────────────────────────────────── */
   .vq-page {
     animation: vq-page-in 240ms ease-out backwards;
   }
@@ -414,13 +407,11 @@
     animation-delay: 340ms;
   }
 
-  /* Validation messages should appear immediately, not wait in the stagger. */
   .vq-stagger > *[role="alert"] {
     animation: none;
   }
 }
 
-/* Keep motion available by default, but honor the OS-level preference. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

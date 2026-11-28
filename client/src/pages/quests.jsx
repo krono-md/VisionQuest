@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
-import { todayISO } from "@/lib/date";
+import { dayDiff, todayISO } from "@/lib/date";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +42,30 @@ function isQuestDone(task, today) {
   return task.completedDates.includes(today);
 }
 
-function QuestCard({ task, done, onToggle, onEdit, onDelete }) {
+function dueLabel(iso, today) {
+  if (!iso) return null;
+  const days = dayDiff(today, iso);
+  if (days < 0) return { text: "Overdue", overdue: true };
+  if (days === 0) return { text: "Due today", overdue: false };
+  if (days === 1) return { text: "Due tomorrow", overdue: false };
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return null;
+  const date = new Date(year, month - 1, day);
+  return {
+    text:
+      "Due " +
+      date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: year === new Date().getFullYear() ? undefined : "numeric",
+      }),
+    overdue: false,
+  };
+}
+
+function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
+  const due = task.frequency === "one-time" ? dueLabel(task.dueDate, today) : null;
+
   return (
     <article
       className={cn(
@@ -100,6 +123,18 @@ function QuestCard({ task, done, onToggle, onEdit, onDelete }) {
             >
               +{task.xpReward}XP
             </span>
+            {due && (
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[0.7rem] font-medium",
+                  due.overdue && !done
+                    ? "bg-[#E9A28C]/10 text-[#E9A28C]"
+                    : "bg-white/[0.04] text-[#A99D88]"
+                )}
+              >
+                {due.text}
+              </span>
+            )}
           </div>
         </div>
 
@@ -108,7 +143,7 @@ function QuestCard({ task, done, onToggle, onEdit, onDelete }) {
             <button
               type="button"
               aria-label={"Options for " + task.title}
-              className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+              className="-mr-1 -mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>
@@ -239,7 +274,7 @@ export default function Quests() {
             onClick={() => setFilter(item.value)}
             aria-pressed={filter === item.value}
             className={cn(
-              "h-10 rounded-full text-[0.72rem] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 sm:text-[0.8rem]",
+              "h-11 rounded-full text-[0.72rem] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 sm:text-[0.8rem]",
               filter === item.value
                 ? "bg-[#2B251B] text-[#F7EFDD] shadow-[inset_0_1px_0_rgba(255,244,205,0.07)]"
                 : "text-[#CFC2AA] hover:text-[#F7EFDD]"
@@ -261,9 +296,16 @@ export default function Quests() {
           </p>
           <p className="mt-1 text-xs text-[#8B8170]">
             {filter === "all"
-              ? "Tap + to add your first quest."
+              ? "Add one to start building momentum."
               : "Try another filter, or add a new quest."}
           </p>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-full border border-[#E9B84A]/35 bg-[#E9B84A]/10 px-5 text-xs font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/55 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+          >
+            Add a quest
+          </button>
         </div>
       ) : (
         <div className="mt-5 grid gap-3.5">
@@ -272,6 +314,7 @@ export default function Quests() {
               key={task.id}
               task={task}
               done={isQuestDone(task, today)}
+              today={today}
               onToggle={() => toggleTaskComplete(task.id)}
               onEdit={openEdit}
               onDelete={setDeleteTarget}

@@ -1,5 +1,3 @@
-// Date helpers — all dates are stored as local "YYYY-MM-DD" strings
-
 export function toISO(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -21,19 +19,17 @@ export function isoDaysFromNow(days) {
   return isoDaysAgo(-days);
 }
 
-// Whole days from `fromISO` to `toISO` (positive when toISO is later)
 export function dayDiff(fromISO, toISO) {
   const from = new Date(`${fromISO}T12:00:00`);
   const to = new Date(`${toISO}T12:00:00`);
   return Math.round((to - from) / 86400000);
 }
 
-// ISO week key like "2026-W46" (used for weekly task streaks)
 export function weekKey(iso) {
   const d = new Date(`${iso}T12:00:00`);
   const target = new Date(d);
-  const dayNr = (d.getDay() + 6) % 7; // Mon=0 .. Sun=6
-  target.setDate(target.getDate() - dayNr + 3); // this week's Thursday
+  const dayNr = (d.getDay() + 6) % 7;
+  target.setDate(target.getDate() - dayNr + 3);
 
   const firstThursday = new Date(target.getFullYear(), 0, 4);
   const firstDayNr = (firstThursday.getDay() + 6) % 7;

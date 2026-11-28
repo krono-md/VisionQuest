@@ -19,6 +19,13 @@ import {
 import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useApp } from "@/context/app-context";
 import {
   BADGES,
@@ -67,33 +74,42 @@ function Stat({ value, label }) {
   );
 }
 
-function BadgeHex({ badge, earned }) {
+function BadgeHex({ badge, earned, onSelect }) {
   const Icon = BADGE_ICONS[badge.id] ?? Award;
-  const label = badge.name + (earned ? " — earned" : " — locked");
 
   return (
-    <div
-      role="img"
-      aria-label={label}
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-haspopup="dialog"
+      aria-label={
+        badge.name +
+        (earned ? ", earned. " : ", locked. ") +
+        badge.description
+      }
       title={badge.name + ": " + badge.description}
-      style={{ clipPath: HEX_CLIP }}
-      className={cn(
-        "grid h-[5.2rem] w-[4.55rem] shrink-0 place-items-center transition-colors",
-        earned
-          ? "bg-[linear-gradient(180deg,#F3CE72_0%,#DDAE39_100%)] text-[#201502]"
-          : "bg-[linear-gradient(180deg,#D5D1C8_0%,#BDB8AE_100%)] text-[#777064]"
-      )}
+      className="group shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0905]"
     >
-      <Icon
+      <span
         aria-hidden
-        className={cn("size-6", earned ? "opacity-90" : "opacity-65")}
-        strokeWidth={1.8}
-      />
-    </div>
+        style={{ clipPath: HEX_CLIP }}
+        className={cn(
+          "grid h-[5.2rem] w-[4.55rem] place-items-center transition-transform duration-200 group-hover:-translate-y-0.5",
+          earned
+            ? "bg-[linear-gradient(180deg,#F3CE72_0%,#DDAE39_100%)] text-[#201502]"
+            : "bg-[linear-gradient(180deg,#D5D1C8_0%,#BDB8AE_100%)] text-[#777064]"
+        )}
+      >
+        <Icon
+          className={cn("size-6", earned ? "opacity-90" : "opacity-65")}
+          strokeWidth={1.8}
+        />
+      </span>
+    </button>
   );
 }
 
-function BadgeHoneycomb({ earned }) {
+function BadgeHoneycomb({ earned, onSelectBadge }) {
   const rows = [];
   for (let index = 0; index < BADGES.length; ) {
     const size = rows.length % 2 === 0 ? 3 : 2;
@@ -112,7 +128,12 @@ function BadgeHoneycomb({ earned }) {
           )}
         >
           {row.map((badge) => (
-            <BadgeHex key={badge.id} badge={badge} earned={earned.has(badge.id)} />
+            <BadgeHex
+              key={badge.id}
+              badge={badge}
+              earned={earned.has(badge.id)}
+              onSelect={() => onSelectBadge(badge)}
+            />
           ))}
         </div>
       ))}
@@ -126,6 +147,7 @@ export default function Profile() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [selectedBadge, setSelectedBadge] = useState(null);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -159,6 +181,10 @@ export default function Profile() {
       .join("")
       .toUpperCase() || "V";
   const notifications = buildNotifications(userTasks, userEvents);
+  const selectedEarned = selectedBadge ? earned.has(selectedBadge.id) : false;
+  const SelectedIcon = selectedBadge
+    ? BADGE_ICONS[selectedBadge.id] ?? Award
+    : Award;
 
   function handleNavigate(id) {
     if (id === "profile") {
@@ -213,10 +239,10 @@ export default function Profile() {
       <section className="mt-2 rounded-[1.8rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-[1.7rem] font-semibold leading-tight tracking-[-0.035em] text-[#F7EFDD]">
+            <h1 className="break-words text-[1.7rem] font-semibold leading-tight tracking-[-0.035em] text-[#F7EFDD]">
               {currentUser.name}
             </h1>
-            <p className="mt-1 truncate text-[0.88rem] text-[#A99D88]">
+            <p className="mt-1 break-all text-[0.88rem] leading-snug text-[#A99D88]">
               {currentUser.email}
             </p>
             <p className="mt-0.5 text-[0.78rem] text-[#8B8170]">
@@ -245,19 +271,67 @@ export default function Profile() {
         <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-[#F3EBD9]">
           Badges
         </h2>
-        <BadgeHoneycomb earned={earned} />
+        <BadgeHoneycomb earned={earned} onSelectBadge={setSelectedBadge} />
       </section>
 
       <div className="mt-6 flex justify-center">
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#8F8574] transition-colors hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
+          className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-xs font-medium text-[#8F8574] transition-colors hover:bg-white/[0.03] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
         >
           <LogOut className="size-3.5" />
           Log out
         </button>
       </div>
+
+      <Dialog
+        open={Boolean(selectedBadge)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedBadge(null);
+        }}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
+          {selectedBadge && (
+            <>
+              <div className="flex items-center gap-4">
+                <span
+                  aria-hidden
+                  style={{ clipPath: HEX_CLIP }}
+                  className={cn(
+                    "grid h-[5.8rem] w-[5.1rem] shrink-0 place-items-center",
+                    selectedEarned
+                      ? "bg-[linear-gradient(180deg,#F3CE72_0%,#DDAE39_100%)] text-[#201502]"
+                      : "bg-[linear-gradient(180deg,#D5D1C8_0%,#BDB8AE_100%)] text-[#777064]"
+                  )}
+                >
+                  <SelectedIcon className="size-8" strokeWidth={1.7} />
+                </span>
+
+                <DialogHeader className="min-w-0 flex-1 pr-5 text-left">
+                  <DialogTitle className="text-[1.2rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
+                    {selectedBadge.name}
+                  </DialogTitle>
+                  <DialogDescription className="text-sm leading-relaxed text-[#958A77]">
+                    {selectedBadge.description}
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
+
+              <p
+                className={cn(
+                  "mt-5 inline-flex w-fit items-center rounded-full px-3 py-1 text-[0.72rem] font-semibold",
+                  selectedEarned
+                    ? "bg-[#E9B84A]/12 text-[#E9C46A]"
+                    : "bg-white/[0.04] text-[#8B8170]"
+                )}
+              >
+                {selectedEarned ? "Earned" : "Not earned yet"}
+              </p>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <NotificationsDialog
         open={notificationsOpen}

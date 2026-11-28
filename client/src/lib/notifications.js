@@ -21,8 +21,11 @@ export function buildNotifications(tasks, events) {
   }).length;
 
   const nextEvent = [...events]
-    .filter((event) => event.startDate && event.startDate >= today)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+    .filter((event) => {
+      const end = event.endDate || event.startDate;
+      return Boolean(end && end >= today);
+    })
+    .sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""))[0];
 
   const notifications = [];
   if (remainingQuests > 0) {
@@ -41,7 +44,9 @@ export function buildNotifications(tasks, events) {
       body:
         (nextEvent.eventType || "Event") +
         " · " +
-        relativeDayLabel(nextEvent.startDate, today),
+        ((nextEvent.startDate || nextEvent.endDate) < today
+          ? "Happening now"
+          : relativeDayLabel(nextEvent.startDate || nextEvent.endDate, today)),
     });
   }
 

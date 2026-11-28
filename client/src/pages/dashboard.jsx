@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Bell, Check } from "lucide-react";
 
 import AppShell from "@/components/app-shell";
@@ -25,7 +25,6 @@ function isQuestDone(task, today) {
 function LevelRing({ level, progress }) {
   const radius = 40;
   const circumference = 2 * Math.PI * radius;
-  // Keep a sliver of gold visible at zero so the ring still reads as a ring.
   const shown = Math.max(Math.min(progress, 1), 0.03);
 
   return (
@@ -85,8 +84,6 @@ export default function Dashboard() {
   const weekStart = isoDaysAgo((new Date().getDay() + 6) % 7);
   const firstName = currentUser?.name?.trim().split(/\s+/)[0] || "there";
 
-  // A weekly response ratio: how many of this week's quests have been
-  // touched at least once. One-time quests only count when due this week.
   const weekQuests = userTasks.filter((task) => {
     if (task.frequency === "daily" || task.frequency === "weekly") return true;
     return Boolean(task.dueDate && task.dueDate >= weekStart && task.dueDate <= today);
@@ -99,8 +96,11 @@ export default function Dashboard() {
   const progress = levelProgress(currentUser?.totalXP ?? 0);
 
   const upcomingEvents = [...userEvents]
-    .filter((event) => event.startDate && event.startDate >= today)
-    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    .filter((event) => {
+      const end = event.endDate || event.startDate;
+      return Boolean(end && end >= today);
+    })
+    .sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""));
 
   const todaysQuests = userTasks.filter((task) => {
     if (task.frequency === "daily" || task.frequency === "weekly") return true;
@@ -108,7 +108,10 @@ export default function Dashboard() {
   });
 
   const visibleQuests = todaysQuests.slice(0, 3);
-  const hasAlert = upcomingEvents.some((event) => dayDiff(today, event.startDate) <= 3);
+  const hasAlert = upcomingEvents.some((event) => {
+    const start = event.startDate || event.endDate;
+    return start ? dayDiff(today, start) <= 3 : false;
+  });
   const notifications = buildNotifications(todaysQuests, upcomingEvents);
 
   function handleNavigate(id) {
@@ -202,7 +205,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => navigate("/events")}
-              className="group inline-flex shrink-0 items-center gap-1.5 pb-0.5 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+              className="group -my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
             >
               See all
               <ArrowRight
@@ -215,29 +218,49 @@ export default function Dashboard() {
 
         <div className="no-scrollbar -mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6">
           {upcomingEvents.length === 0 ? (
-            <div className="flex h-[10.5rem] w-full flex-col justify-end rounded-[1.5rem] border border-dashed border-[#E9B84A]/20 bg-[#0E0A06]/60 p-4">
+            <Link
+              to="/events"
+              className="group flex h-[10.5rem] w-full flex-col justify-end rounded-[1.5rem] border border-dashed border-[#E9B84A]/20 bg-[#0E0A06]/60 p-4 transition-colors hover:border-[#E9B84A]/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+            >
               <p className="text-[1.02rem] font-semibold text-[#EDE3CF]">Nothing planned yet</p>
               <p className="mt-1 text-[0.78rem] text-[#948A78]">
                 Trips, exams, and birthdays will show up here.
               </p>
-            </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-[0.72rem] font-medium text-[#C9A85B]">
+                Plan something
+                <ArrowRight
+                  className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  strokeWidth={1.9}
+                />
+              </span>
+            </Link>
           ) : (
-            upcomingEvents.map((event) => (
-              <article
-                key={event.id}
-                className="relative flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[#0E0A06]/85 p-4"
-              >
-                <span className="absolute left-4 top-4 rounded-full bg-[#E9B84A]/12 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E0B04A]">
-                  {relativeDayLabel(event.startDate, today)}
-                </span>
-                <h3 className="line-clamp-2 text-[1.02rem] font-semibold leading-snug text-[#F6EEDC]">
-                  {event.title}
-                </h3>
-                <p className="mt-0.5 truncate text-[0.78rem] text-[#948A78]">
-                  {event.eventType || "Your event"}
-                </p>
-              </article>
-            ))
+            upcomingEvents.map((event) => {
+              const start = event.startDate || event.endDate;
+              const label =
+                start && start < today
+                  ? "Ongoing"
+                  : relativeDayLabel(start, today);
+
+              return (
+                <Link
+                  key={event.id}
+                  to="/events"
+                  aria-label={"View events: " + event.title}
+                  className="relative flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[#0E0A06]/85 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+                >
+                  <span className="absolute left-4 top-4 rounded-full bg-[#E9B84A]/12 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E0B04A]">
+                    {label}
+                  </span>
+                  <h3 className="line-clamp-2 text-[1.02rem] font-semibold leading-snug text-[#F6EEDC]">
+                    {event.title}
+                  </h3>
+                  <p className="mt-0.5 truncate text-[0.78rem] text-[#948A78]">
+                    {event.eventType || "Your event"}
+                  </p>
+                </Link>
+              );
+            })
           )}
         </div>
       </section>
@@ -251,7 +274,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => navigate("/quests")}
-              className="group inline-flex shrink-0 items-center gap-1.5 pb-0.5 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+              className="group -my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
             >
               View all
               <ArrowRight
@@ -266,7 +289,14 @@ export default function Dashboard() {
           {todaysQuests.length === 0 ? (
             <div className="px-5 py-9 text-center">
               <p className="text-sm font-medium text-[#D8CDB6]">No quests for today</p>
-              <p className="mt-1 text-xs text-[#8B8170]">Tap + to add your first quest.</p>
+              <p className="mt-1 text-xs text-[#8B8170]">Add one to start building momentum.</p>
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="mt-4 inline-flex h-11 items-center justify-center rounded-full border border-[#E9B84A]/35 bg-[#E9B84A]/10 px-5 text-xs font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/55 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+              >
+                Add a quest
+              </button>
             </div>
           ) : (
             <ul className="divide-y divide-[#E9B84A]/12">

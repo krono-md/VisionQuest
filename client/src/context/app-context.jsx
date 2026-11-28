@@ -1,6 +1,3 @@
-// App state — frontend-only demo: users, tasks, events, and gamification
-// are all persisted to localStorage. Swapping this for the Express API
-// happens in Milestone 4.
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -61,8 +58,6 @@ function starterTasks(userId) {
   ];
 }
 
-// Demo account pre-filled with a few days of history so the dashboard
-// shows streaks, XP, and badges right away.
 function demoUser() {
   const id = uid();
   const water = makeTask(id, {
@@ -146,7 +141,6 @@ function loadInitialData() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch {
-    // corrupted data → start fresh
   }
   return { users: [], sessionId: null, tasks: [], events: [] };
 }
@@ -158,7 +152,6 @@ export function AppProvider({ children }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [data]);
 
-  // Apply any newly earned badges to the user and toast about them.
   function syncBadges(next) {
     const user = next.users.find((u) => u.id === next.sessionId);
     if (!user) return next;
@@ -173,7 +166,7 @@ export function AppProvider({ children }) {
     setTimeout(() => {
       fresh.forEach((id) => {
         const b = badgeById(id);
-        toast.success(`Badge unlocked: ${b.icon} ${b.name}`, { description: b.description });
+        toast.success("Badge unlocked", { description: `${b.name} — ${b.description}` });
       });
     }, 100);
 
@@ -193,8 +186,6 @@ export function AppProvider({ children }) {
       ),
     };
   }
-
-  // --- Auth ----------------------------------------------------------------
 
   function register({ name, email, password }) {
     const emailNorm = email.trim().toLowerCase();
@@ -254,13 +245,10 @@ export function AppProvider({ children }) {
     setData({ ...data, sessionId: null });
   }
 
-  // Wipes everything (accounts, tasks, events) — useful during demos/testing.
   function resetAllData() {
     localStorage.removeItem(STORAGE_KEY);
     setData({ users: [], sessionId: null, tasks: [], events: [] });
   }
-
-  // --- Tasks ---------------------------------------------------------------
 
   function addTask(input) {
     const user = currentUser;
@@ -290,14 +278,11 @@ export function AppProvider({ children }) {
     toast("Task deleted");
   }
 
-  // Complete / un-complete a task for today. XP is adjusted accordingly and
-  // badges are re-evaluated.
   function toggleTaskComplete(taskId) {
     const task = data.tasks.find((t) => t.id === taskId);
     if (!task) return;
 
     const today = todayISO();
-    // One-time tasks count as done once ever; recurring tasks are per-day.
     const alreadyDone =
       task.frequency === "one-time"
         ? task.completedDates.length > 0
@@ -315,12 +300,10 @@ export function AppProvider({ children }) {
     } else {
       const { current } = computeStreak(completedDates, task.frequency);
       toast.success(`+${task.xpReward} XP earned!`, {
-        description: current > 1 ? `🔥 ${current}-day streak on “${task.title}”` : `“${task.title}” completed`,
+        description: current > 1 ? `${current}-day streak on “${task.title}”` : `“${task.title}” completed`,
       });
     }
   }
-
-  // --- Events --------------------------------------------------------------
 
   function addEvent(input) {
     const user = currentUser;
@@ -379,8 +362,6 @@ export function AppProvider({ children }) {
       ),
     }));
   }
-
-  // --- Derived values --------------------------------------------------------
 
   const currentUser = useMemo(
     () => data.users.find((u) => u.id === data.sessionId) ?? null,

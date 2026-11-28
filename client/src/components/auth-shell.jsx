@@ -2,12 +2,9 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
-/**
- * Always-dark frame shared by the login and register screens.
- * It uses the landing page's warm palette, but keeps the auth pages quieter:
- * one soft light behind the form, a vignette, and grain.
- */
-export default function AuthShell({ title, subtitle, children }) {
+export default function AuthShell({ title, pageTitle, subtitle, children }) {
+  const resolvedPageTitle = pageTitle ?? title;
+
   useEffect(() => {
     const { body, documentElement } = document;
     const prevBody = body.style.backgroundColor;
@@ -18,7 +15,7 @@ export default function AuthShell({ title, subtitle, children }) {
     body.style.backgroundColor = "#0A0703";
     documentElement.style.backgroundColor = "#0A0703";
     documentElement.style.colorScheme = "dark";
-    document.title = `${title} · VisionQuest`;
+    document.title = `${resolvedPageTitle} · VisionQuest`;
 
     return () => {
       body.style.backgroundColor = prevBody;
@@ -26,7 +23,7 @@ export default function AuthShell({ title, subtitle, children }) {
       documentElement.style.colorScheme = prevScheme;
       document.title = prevTitle;
     };
-  }, [title]);
+  }, [resolvedPageTitle]);
 
   return (
     <div

@@ -76,6 +76,7 @@ export default function Register() {
   return (
     <AuthShell
       title="Conquest"
+      pageTitle="Create account"
       subtitle="Create an account and start conquering your day."
     >
       <form onSubmit={handleSubmit} noValidate className="vq-stagger grid gap-3">

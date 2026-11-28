@@ -8,11 +8,6 @@ const NAV_ITEMS = [
   { id: "profile", label: "Profile", Icon: User },
 ];
 
-/**
- * Always-dark app frame shared by the signed-in screens.
- * It follows the landing and auth pages: warm near-black, a single soft
- * light source, a vignette, and a whisper of grain.
- */
 export default function AppShell({ active = "home", onNavigate, onAdd, addLabel = "Add a quest", children }) {
   useEffect(() => {
     const { body, documentElement } = document;

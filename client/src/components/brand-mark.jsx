@@ -1,12 +1,5 @@
 import { useId } from "react";
 
-/**
- * The VisionQuest emblem: a compass dial wrapped around an eye.
- * "See the big picture" (the eye) + "conquer the day" (the compass).
- *
- * Everything is drawn in SVG so it stays crisp at any size and inherits
- * the warm gold palette from the landing page.
- */
 export function Emblem({ className = "", animated = true, label }) {
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9]/g, "");
@@ -15,7 +8,6 @@ export function Emblem({ className = "", animated = true, label }) {
   const core = `vq-core-${uid}`;
   const glow = `vq-glow-${uid}`;
 
-  // 72 minute-marks around the dial; every 6th is a longer cardinal tick.
   const ticks = Array.from({ length: 72 }, (_, i) => i);
 
   return (
@@ -62,7 +54,6 @@ export function Emblem({ className = "", animated = true, label }) {
         </filter>
       </defs>
 
-      {/* Compass dial */}
       <circle cx="120" cy="120" r="112" stroke={`url(#${gold})`} strokeOpacity="0.22" />
       <circle cx="120" cy="120" r="104" stroke={`url(#${gold})`} strokeOpacity="0.6" />
       <circle
@@ -75,7 +66,6 @@ export function Emblem({ className = "", animated = true, label }) {
         strokeLinecap="round"
       />
 
-      {/* Minute marks */}
       <g stroke={`url(#${gold})`}>
         {ticks.map((i) => {
           const major = i % 6 === 0;
@@ -94,7 +84,6 @@ export function Emblem({ className = "", animated = true, label }) {
         })}
       </g>
 
-      {/* Eye */}
       <g filter={`url(#${glow})`}>
         <path
           d="M34 120C56 85 87 68 120 68s64 17 86 52c-22 35-53 52-86 52s-64-17-86-52Z"
@@ -110,7 +99,6 @@ export function Emblem({ className = "", animated = true, label }) {
         />
       </g>
 
-      {/* Iris + compass rose */}
       <circle
         cx="120"
         cy="120"
@@ -143,15 +131,12 @@ export function Emblem({ className = "", animated = true, label }) {
         />
       </g>
 
-      {/* Pupil */}
       <circle cx="120" cy="120" r="4.4" fill="#FFF3C9" />
       <circle cx="120" cy="120" r="1.9" fill="#241703" />
 
-      {/* Eye corners */}
       <circle cx="34" cy="120" r="2" fill={`url(#${gold})`} />
       <circle cx="206" cy="120" r="2" fill={`url(#${gold})`} />
 
-      {/* Glint along the upper lid */}
       <path
         d="M84 93C98 84 111 81 124 82"
         stroke="#FFF7DB"
@@ -163,11 +148,6 @@ export function Emblem({ className = "", animated = true, label }) {
   );
 }
 
-/**
- * Two-tone wordmark: "Vision" in champagne, "Quest" in deeper gold.
- * `tone="auto"` adapts to the app's light/dark theme instead of the
- * always-dark landing palette.
- */
 export function Wordmark({ className = "", tone = "gold", glow = true }) {
   const auto = tone === "auto";
 

@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
+import { dayDiff, todayISO } from "@/lib/date";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,21 @@ function formatShortDate(iso) {
   return new Date(year, month - 1, day).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    year: year === new Date().getFullYear() ? undefined : "numeric",
   });
+}
+
+function eventTiming(event, today) {
+  if (!event.startDate) return null;
+  const end = event.endDate || event.startDate;
+  if (end < today) return "Past";
+  if (event.startDate > today) {
+    const days = dayDiff(today, event.startDate);
+    if (days === 1) return "Tomorrow";
+    if (days <= 7) return "In " + days + " days";
+    return null;
+  }
+  return "Happening now";
 }
 
 function formatEventDates(event) {
@@ -40,7 +55,9 @@ function formatEventDates(event) {
   return start;
 }
 
-function EventCard({ event, onToggleItem, onEdit, onDelete }) {
+function EventCard({ event, today, onToggleItem, onEdit, onDelete }) {
+  const timing = eventTiming(event, today);
+
   return (
     <article className="rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-colors hover:border-[#E9B84A]/60">
       <div className="flex items-start justify-between gap-3">
@@ -50,6 +67,7 @@ function EventCard({ event, onToggleItem, onEdit, onDelete }) {
           </h2>
           <p className="mt-1 text-[0.92rem] font-medium text-[#A99D88]">
             {formatEventDates(event)}
+            {timing && <span className="text-[#C9A85B]"> · {timing}</span>}
           </p>
         </div>
 
@@ -58,7 +76,7 @@ function EventCard({ event, onToggleItem, onEdit, onDelete }) {
             <button
               type="button"
               aria-label={"Options for " + event.title}
-              className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+              className="-mr-1 -mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>
@@ -96,7 +114,7 @@ function EventCard({ event, onToggleItem, onEdit, onDelete }) {
               onClick={() => onToggleItem(event.id, item.id)}
               aria-pressed={item.done}
               aria-label={(item.done ? "Mark as not done: " : "Complete: ") + item.text}
-              className="flex w-full items-center gap-2.5 rounded-lg py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/35"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/35"
             >
               <span
                 aria-hidden
@@ -111,7 +129,7 @@ function EventCard({ event, onToggleItem, onEdit, onDelete }) {
               </span>
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate text-[0.95rem] leading-snug",
+                  "min-w-0 flex-1 break-words text-[0.95rem] leading-snug",
                   item.done
                     ? "text-[#8A8170] line-through decoration-[#8A8170]/50"
                     : "text-[#F2E9D7]"
@@ -148,10 +166,18 @@ export default function Events() {
     };
   }, []);
 
+  const today = todayISO();
+
   const events = [...userEvents].sort((a, b) => {
-    const aDate = a.startDate || "9999-12-31";
-    const bDate = b.startDate || "9999-12-31";
-    return aDate.localeCompare(bDate);
+    const aEnd = a.endDate || a.startDate || "9999-12-31";
+    const bEnd = b.endDate || b.startDate || "9999-12-31";
+    const aPast = aEnd < today;
+    const bPast = bEnd < today;
+    if (aPast !== bPast) return aPast ? 1 : -1;
+    if (aPast) return bEnd.localeCompare(aEnd);
+    const aStart = a.startDate || "9999-12-31";
+    const bStart = b.startDate || "9999-12-31";
+    return aStart.localeCompare(bStart);
   });
 
   const notifications = buildNotifications(userTasks, userEvents);
@@ -222,6 +248,13 @@ export default function Events() {
           <p className="mt-1 text-xs text-[#8B8170]">
             Trips, exams, and birthdays will show up here.
           </p>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-full border border-[#E9B84A]/35 bg-[#E9B84A]/10 px-5 text-xs font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/55 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+          >
+            Plan an event
+          </button>
         </div>
       ) : (
         <div className="mt-8 grid gap-4">
@@ -229,6 +262,7 @@ export default function Events() {
             <EventCard
               key={event.id}
               event={event}
+              today={today}
               onToggleItem={toggleEventItem}
               onEdit={openEdit}
               onDelete={setDeleteTarget}

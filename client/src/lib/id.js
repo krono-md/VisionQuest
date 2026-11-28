@@ -1,4 +1,3 @@
-// Unique id generator shared by context and components
 export function uid() {
   return (
     crypto?.randomUUID?.() ??

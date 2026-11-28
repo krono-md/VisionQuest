@@ -13,10 +13,6 @@ import Quests from "@/pages/quests";
 import Events from "@/pages/events";
 import Profile from "@/pages/profile";
 
-/**
- * Remount each route inside a soft fade so navigation never snaps.
- * Inner pages handle their own staggered entrance.
- */
 function AppRoutes() {
   const location = useLocation();
 
@@ -38,7 +34,7 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" disableTransitionOnChange>
       <AppProvider>
         <ScrollToTop />
         <AppRoutes />

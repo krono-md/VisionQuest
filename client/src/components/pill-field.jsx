@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-/**
- * Large light pill input used on the auth screens.
- *
- * The visible label is the placeholder, matching the reference. A visually
- * hidden label keeps the field accessible.
- */
 export function PillField({
   id,
   label,

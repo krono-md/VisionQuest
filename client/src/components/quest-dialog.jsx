@@ -18,14 +18,12 @@ const FREQUENCY_OPTIONS = [
   { value: "one-time", label: "Once" },
 ];
 
-/**
- * Create or edit a quest. Pass `task` to switch the dialog into edit mode.
- */
 export default function QuestDialog({ open, onOpenChange, task = null }) {
   const { addTask, updateTask } = useApp();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [frequency, setFrequency] = useState("daily");
+  const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -33,6 +31,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
     setTitle(task?.title ?? "");
     setDescription(task?.description ?? "");
     setFrequency(task?.frequency ?? "daily");
+    setDueDate(task?.dueDate ?? "");
     setError("");
   }, [open, task]);
 
@@ -49,6 +48,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
       title: cleanTitle,
       description: description.trim(),
       frequency,
+      dueDate: frequency === "one-time" ? dueDate || null : null,
       xpReward: DEFAULT_XP[frequency],
     };
 
@@ -130,7 +130,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
                   onClick={() => setFrequency(option.value)}
                   aria-pressed={frequency === option.value}
                   className={cn(
-                    "h-10 rounded-full border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50",
+                    "h-11 rounded-full border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50",
                     frequency === option.value
                       ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
                       : "border-white/10 bg-white/[0.03] text-[#B9AD97] hover:border-white/20 hover:text-[#F0E6D2]"
@@ -141,6 +141,27 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
               ))}
             </div>
           </fieldset>
+
+          {frequency === "one-time" && (
+            <div>
+              <label
+                htmlFor="quest-due-date"
+                className="mb-2 block text-[0.68rem] font-medium uppercase tracking-[0.14em] text-[#8F8574]"
+              >
+                Due date{" "}
+                <span className="normal-case tracking-normal text-[#6F6656]">
+                  (optional)
+                </span>
+              </label>
+              <input
+                id="quest-due-date"
+                type="date"
+                value={dueDate}
+                onChange={(event) => setDueDate(event.target.value)}
+                className="h-11 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-[0.82rem] text-[#F6EEDC] outline-none transition-colors focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20 [color-scheme:dark]"
+              />
+            </div>
+          )}
 
           <button
             type="submit"

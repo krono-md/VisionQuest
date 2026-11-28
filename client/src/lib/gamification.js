@@ -1,9 +1,7 @@
-// Gamification rules — XP, levels, streaks, and badges
 import { todayISO, isoDaysAgo, dayDiff, weekKey } from "./date.js";
 
 export const XP_PER_LEVEL = 100;
 
-// Default XP reward per task frequency (proposal: tasks earn XP)
 export const DEFAULT_XP = {
   daily: 10,
   weekly: 25,
@@ -26,7 +24,6 @@ export function levelFromXP(xp) {
   return Math.floor((xp ?? 0) / XP_PER_LEVEL) + 1;
 }
 
-// 0..1 progress toward the next level
 export function levelProgress(xp) {
   return ((xp ?? 0) % XP_PER_LEVEL) / XP_PER_LEVEL;
 }
@@ -34,8 +31,6 @@ export function levelProgress(xp) {
 export function xpToNextLevel(xp) {
   return XP_PER_LEVEL - ((xp ?? 0) % XP_PER_LEVEL);
 }
-
-// --- Streaks ---------------------------------------------------------------
 
 function keysFor(dates, frequency) {
   const unique = [...new Set(dates)].sort();
@@ -49,12 +44,6 @@ function gapOk(prevKey, key, frequency) {
   return dayDiff(prevKey, key) === 1;
 }
 
-/**
- * Streak for a task. Daily/habit tasks count consecutive days;
- * weekly tasks count consecutive weeks with at least one completion.
- * The current streak only counts when the latest completion is today
- * or yesterday (this week / last week for weekly tasks).
- */
 export function computeStreak(completedDates = [], frequency = "daily") {
   if (!completedDates.length) return { current: 0, longest: 0 };
 
@@ -85,19 +74,17 @@ export function computeStreak(completedDates = [], frequency = "daily") {
   return { current, longest: Math.max(longest, current) };
 }
 
-// --- Badges ----------------------------------------------------------------
-
 export const BADGES = [
-  { id: "first-task", name: "First Step", icon: "🚀", description: "Complete your first task" },
-  { id: "streak-3", name: "Warming Up", icon: "🔥", description: "Reach a 3-day streak" },
-  { id: "streak-7", name: "Week Warrior", icon: "⚡", description: "Reach a 7-day streak" },
-  { id: "streak-30", name: "Unstoppable", icon: "🏆", description: "Reach a 30-day streak" },
-  { id: "level-5", name: "Adventurer", icon: "🧭", description: "Reach level 5" },
-  { id: "level-10", name: "Legend", icon: "👑", description: "Reach level 10" },
-  { id: "tasks-10", name: "Task Machine", icon: "🛠️", description: "Complete 10 tasks" },
-  { id: "tasks-50", name: "Taskmaster", icon: "🎯", description: "Complete 50 tasks" },
-  { id: "first-event", name: "Planner", icon: "📅", description: "Create your first event" },
-  { id: "event-ready", name: "Event Ready", icon: "✅", description: "Finish an event checklist" },
+  { id: "first-task", name: "First Step", description: "Complete your first task" },
+  { id: "streak-3", name: "Warming Up", description: "Reach a 3-day streak" },
+  { id: "streak-7", name: "Week Warrior", description: "Reach a 7-day streak" },
+  { id: "streak-30", name: "Unstoppable", description: "Reach a 30-day streak" },
+  { id: "level-5", name: "Adventurer", description: "Reach level 5" },
+  { id: "level-10", name: "Legend", description: "Reach level 10" },
+  { id: "tasks-10", name: "Task Machine", description: "Complete 10 tasks" },
+  { id: "tasks-50", name: "Taskmaster", description: "Complete 50 tasks" },
+  { id: "first-event", name: "Planner", description: "Create your first event" },
+  { id: "event-ready", name: "Event Ready", description: "Finish an event checklist" },
 ];
 
 export function badgeById(id) {
@@ -115,10 +102,6 @@ function bestStreak(tasks) {
   }, 0);
 }
 
-/**
- * Evaluate every badge condition against the current user, tasks, and events.
- * Returns the ids of badges the user now qualifies for.
- */
 export function earnedBadgeIds({ user, tasks, events }) {
   const earned = new Set();
   const completions = totalCompletions(tasks);

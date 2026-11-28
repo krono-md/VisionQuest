@@ -4,10 +4,6 @@ import { ArrowRight } from "lucide-react";
 
 import { Emblem, Wordmark } from "@/components/brand-mark";
 
-/**
- * A faint compass dial used as a background watermark. It echoes the emblem
- * without competing with it: circles and ticks only, no fills.
- */
 function DialBackdrop({ className = "" }) {
   return (
     <svg viewBox="0 0 800 800" fill="none" aria-hidden="true" className={className}>
@@ -28,7 +24,6 @@ function DialBackdrop({ className = "" }) {
 }
 
 export default function Landing() {
-  // Keep overscroll/browser chrome warm-dark while this page is mounted.
   useEffect(() => {
     const { body, documentElement } = document;
     const prevBody = body.style.backgroundColor;
@@ -46,7 +41,7 @@ export default function Landing() {
       className="vq-landing relative min-h-svh overflow-x-hidden bg-[#0A0703] text-[#F6EEDC]"
       style={{ colorScheme: "dark" }}
     >
-      {/* Layered warmth: a top light, a faint floor bounce, a vignette, then grain. */}
+
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className="absolute inset-0"

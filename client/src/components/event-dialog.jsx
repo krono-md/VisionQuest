@@ -192,7 +192,7 @@ export default function EventDialog({ open, onOpenChange, event = null }) {
               <button
                 type="button"
                 onClick={addItem}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#E0B04A] transition-colors hover:text-[#F2C75C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+                className="-my-2 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[#E0B04A] transition-colors hover:text-[#F2C75C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
               >
                 <Plus className="size-3.5" />
                 Add item
@@ -207,14 +207,19 @@ export default function EventDialog({ open, onOpenChange, event = null }) {
                     onClick={() => updateItem(item.id, { done: !item.done })}
                     aria-pressed={item.done}
                     aria-label={(item.done ? "Mark as not done: " : "Mark as done: ") + (item.text || "item")}
-                    className={cn(
-                      "grid size-5 shrink-0 place-items-center rounded-[0.35rem] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
-                      item.done
-                        ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
-                        : "border-[#6D6454] bg-[#0B0804]"
-                    )}
+                    className="grid size-10 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
                   >
-                    {item.done && <Check className="size-3" strokeWidth={3} />}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-5 place-items-center rounded-[0.35rem] border transition-colors",
+                        item.done
+                          ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
+                          : "border-[#6D6454] bg-[#0B0804]"
+                      )}
+                    >
+                      {item.done && <Check className="size-3" strokeWidth={3} />}
+                    </span>
                   </button>
                   <input
                     type="text"
@@ -223,13 +228,13 @@ export default function EventDialog({ open, onOpenChange, event = null }) {
                     onChange={(inputEvent) => updateItem(item.id, { text: inputEvent.target.value })}
                     placeholder="Checklist item"
                     aria-label="Checklist item"
-                    className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-[0.84rem] text-[#F6EEDC] outline-none transition-colors placeholder:text-[#6F6656] focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20"
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-[0.84rem] text-[#F6EEDC] outline-none transition-colors placeholder:text-[#6F6656] focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20"
                   />
                   <button
                     type="button"
                     onClick={() => removeItem(item.id)}
                     aria-label="Remove checklist item"
-                    className="grid size-7 shrink-0 place-items-center rounded-full text-[#8F8574] transition-colors hover:bg-white/[0.05] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-[#8F8574] transition-colors hover:bg-white/[0.05] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
                   >
                     <X className="size-3.5" />
                   </button>

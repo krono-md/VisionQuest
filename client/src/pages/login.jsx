@@ -70,6 +70,7 @@ export default function Login() {
   return (
     <AuthShell
       title="Conquest"
+      pageTitle="Log in"
       subtitle="Log in and continue conquering your day."
     >
       <form onSubmit={handleSubmit} noValidate className="vq-stagger grid gap-3">
