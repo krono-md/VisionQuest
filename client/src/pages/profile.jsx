@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { Popover as PopoverPrimitive } from "radix-ui";
 import {
   Award,
   Bell,
@@ -18,14 +19,6 @@ import {
 
 import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
-import QuestDialog from "@/components/quest-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useApp } from "@/context/app-context";
 import {
   BADGES,
@@ -52,6 +45,24 @@ const BADGE_ICONS = {
 const HEX_CLIP =
   "polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)";
 
+function useWideBadgePreview() {
+  const [wide, setWide] = useState(() =>
+    typeof window === "undefined"
+      ? true
+      : window.matchMedia("(min-width: 768px)").matches
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return wide;
+}
+
 function formatMemberSince(iso) {
   if (!iso) return "recently";
   const date = new Date(iso);
@@ -74,42 +85,208 @@ function Stat({ value, label }) {
   );
 }
 
-function BadgeHex({ badge, earned, onSelect }) {
+function BadgeGlyph({ badge, earned, className, iconClassName }) {
   const Icon = BADGE_ICONS[badge.id] ?? Award;
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-haspopup="dialog"
-      aria-label={
-        badge.name +
-        (earned ? ", earned. " : ", locked. ") +
-        badge.description
-      }
-      title={badge.name + ": " + badge.description}
-      className="group shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0905]"
+    <span
+      aria-hidden
+      style={{ clipPath: HEX_CLIP }}
+      className={cn(
+        "relative block shrink-0",
+        earned ? "bg-[#F7D98B]" : "bg-[#E9B84A]/15",
+        className
+      )}
     >
       <span
-        aria-hidden
         style={{ clipPath: HEX_CLIP }}
         className={cn(
-          "grid h-[5.2rem] w-[4.55rem] place-items-center transition-transform duration-200 group-hover:-translate-y-0.5",
+          "absolute inset-[1.5px] grid place-items-center",
           earned
-            ? "bg-[linear-gradient(180deg,#F3CE72_0%,#DDAE39_100%)] text-[#201502]"
-            : "bg-[linear-gradient(180deg,#D5D1C8_0%,#BDB8AE_100%)] text-[#777064]"
+            ? "bg-[linear-gradient(180deg,#F2C95F_0%,#C89415_100%)] text-[#201502]"
+            : "bg-[linear-gradient(180deg,#211B12_0%,#0F0B06_100%)] text-[#8A7F6B]"
         )}
       >
         <Icon
-          className={cn("size-6", earned ? "opacity-90" : "opacity-65")}
+          className={cn(iconClassName, earned ? "opacity-90" : "opacity-80")}
           strokeWidth={1.8}
         />
       </span>
-    </button>
+    </span>
   );
 }
 
-function BadgeHoneycomb({ earned, onSelectBadge }) {
+function BadgeHex({
+  badge,
+  earned,
+  open,
+  side,
+  onShow,
+  onHide,
+  onScheduleHide,
+  onCancelHide,
+  onToggle,
+}) {
+  const triggerRef = useRef(null);
+
+  return (
+    <PopoverPrimitive.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onHide();
+      }}
+    >
+      <PopoverPrimitive.Anchor asChild>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={onToggle}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") onShow();
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") onScheduleHide();
+          }}
+          onFocus={onShow}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              onScheduleHide();
+            }
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={
+            badge.name +
+            (earned ? ", earned. " : ", locked. ") +
+            badge.description
+          }
+          className="group shrink-0 rounded-[1.2rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0905]"
+        >
+          <BadgeGlyph
+            badge={badge}
+            earned={earned}
+            className="h-[5rem] w-[4.4rem] transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] group-active:scale-100"
+            iconClassName="size-6"
+          />
+        </button>
+      </PopoverPrimitive.Anchor>
+
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          side={side}
+          align="center"
+          sideOffset={10}
+          collisionPadding={12}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => {
+            if (triggerRef.current?.contains(event.target)) {
+              event.preventDefault();
+            }
+          }}
+          onPointerEnter={onCancelHide}
+          onPointerLeave={onScheduleHide}
+          aria-label={
+            badge.name +
+            ". " +
+            badge.description +
+            ". " +
+            (earned ? "Earned." : "Not earned yet.")
+          }
+          className="z-50 w-[15rem] max-w-[calc(100vw-1.5rem)] rounded-[1.15rem] border border-[#E9B84A]/25 bg-[#3A2C18]/60 p-3 text-[#F6EEDC] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.04] ring-inset backdrop-blur-2xl duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        >
+          <div className="flex items-start gap-3">
+            <BadgeGlyph
+              badge={badge}
+              earned={earned}
+              className="h-[3.4rem] w-[3rem]"
+              iconClassName="size-[1.1rem]"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[0.82rem] font-semibold leading-tight tracking-[-0.01em] text-[#F7EFDD]">
+                {badge.name}
+              </p>
+              <p className="mt-1 text-[0.72rem] leading-snug text-[#A99D88]">
+                {badge.description}
+              </p>
+              <span
+                className={cn(
+                  "mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.62rem] font-semibold",
+                  earned
+                    ? "bg-[#E9B84A]/12 text-[#E9C46A]"
+                    : "bg-white/[0.05] text-[#B2A58F]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-1 rounded-full",
+                    earned ? "bg-[#E9C46A]" : "bg-[#8A7F6B]"
+                  )}
+                />
+                {earned ? "Earned" : "Not earned yet"}
+              </span>
+            </div>
+          </div>
+          <PopoverPrimitive.Arrow
+            className="fill-[#3A2C18]/80"
+            width={11}
+            height={5}
+          />
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  );
+}
+
+function BadgeHoneycomb({ earned }) {
+  const [preview, setPreview] = useState(null);
+  const closeTimer = useRef(null);
+  const side = useWideBadgePreview() ? "right" : "top";
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    []
+  );
+
+  function cancelClose() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }
+
+  function showPreview(badge) {
+    cancelClose();
+    setPreview((current) =>
+      current?.id === badge.id ? current : { id: badge.id, pinned: false }
+    );
+  }
+
+  function hidePreview(badge) {
+    cancelClose();
+    setPreview((current) =>
+      current?.id === badge.id ? null : current
+    );
+  }
+
+  function scheduleClose() {
+    cancelClose();
+    closeTimer.current = setTimeout(() => {
+      setPreview((current) => (current?.pinned ? current : null));
+    }, 160);
+  }
+
+  function togglePreview(badge) {
+    cancelClose();
+    setPreview((current) => {
+      if (current?.id === badge.id) {
+        return current.pinned ? null : { id: badge.id, pinned: true };
+      }
+      return { id: badge.id, pinned: true };
+    });
+  }
+
   const rows = [];
   for (let index = 0; index < BADGES.length; ) {
     const size = rows.length % 2 === 0 ? 3 : 2;
@@ -118,13 +295,13 @@ function BadgeHoneycomb({ earned, onSelectBadge }) {
   }
 
   return (
-    <div className="mt-6 flex flex-col items-center">
+    <div className="mt-7 flex flex-col items-center">
       {rows.map((row, rowIndex) => (
         <div
           key={rowIndex}
           className={cn(
-            "flex items-center justify-center gap-1.5",
-            rowIndex > 0 && "-mt-[1.15rem]"
+            "flex items-center justify-center gap-2.5",
+            rowIndex > 0 && "-mt-2"
           )}
         >
           {row.map((badge) => (
@@ -132,7 +309,13 @@ function BadgeHoneycomb({ earned, onSelectBadge }) {
               key={badge.id}
               badge={badge}
               earned={earned.has(badge.id)}
-              onSelect={() => onSelectBadge(badge)}
+              open={preview?.id === badge.id}
+              side={side}
+              onShow={() => showPreview(badge)}
+              onHide={() => hidePreview(badge)}
+              onScheduleHide={scheduleClose}
+              onCancelHide={cancelClose}
+              onToggle={() => togglePreview(badge)}
             />
           ))}
         </div>
@@ -145,9 +328,7 @@ export default function Profile() {
   const { currentUser, userTasks, userEvents, logout } = useApp();
   const navigate = useNavigate();
 
-  const [addOpen, setAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [selectedBadge, setSelectedBadge] = useState(null);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -181,10 +362,6 @@ export default function Profile() {
       .join("")
       .toUpperCase() || "V";
   const notifications = buildNotifications(userTasks, userEvents);
-  const selectedEarned = selectedBadge ? earned.has(selectedBadge.id) : false;
-  const SelectedIcon = selectedBadge
-    ? BADGE_ICONS[selectedBadge.id] ?? Award
-    : Award;
 
   function handleNavigate(id) {
     if (id === "profile") {
@@ -200,7 +377,7 @@ export default function Profile() {
   }
 
   return (
-    <AppShell active="profile" onNavigate={handleNavigate} onAdd={() => setAddOpen(true)}>
+    <AppShell active="profile" onNavigate={handleNavigate}>
       <header className="flex justify-end">
         <button
           type="button"
@@ -267,11 +444,16 @@ export default function Profile() {
         </div>
       </section>
 
-      <section className="mt-6 rounded-[1.8rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-8">
-        <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-[#F3EBD9]">
-          Badges
-        </h2>
-        <BadgeHoneycomb earned={earned} onSelectBadge={setSelectedBadge} />
+      <section className="mt-7 overflow-hidden rounded-[2rem] border border-white/[0.06] bg-[#0C0905]/80 p-5 pb-9 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
+            Badges
+          </h2>
+          <p className="rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#8F8574]">
+            <span className="text-[#E9C46A]">{badgeCount}</span> of {BADGES.length}
+          </p>
+        </div>
+        <BadgeHoneycomb earned={earned} />
       </section>
 
       <div className="mt-6 flex justify-center">
@@ -285,61 +467,12 @@ export default function Profile() {
         </button>
       </div>
 
-      <Dialog
-        open={Boolean(selectedBadge)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedBadge(null);
-        }}
-      >
-        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-          {selectedBadge && (
-            <>
-              <div className="flex items-center gap-4">
-                <span
-                  aria-hidden
-                  style={{ clipPath: HEX_CLIP }}
-                  className={cn(
-                    "grid h-[5.8rem] w-[5.1rem] shrink-0 place-items-center",
-                    selectedEarned
-                      ? "bg-[linear-gradient(180deg,#F3CE72_0%,#DDAE39_100%)] text-[#201502]"
-                      : "bg-[linear-gradient(180deg,#D5D1C8_0%,#BDB8AE_100%)] text-[#777064]"
-                  )}
-                >
-                  <SelectedIcon className="size-8" strokeWidth={1.7} />
-                </span>
-
-                <DialogHeader className="min-w-0 flex-1 pr-5 text-left">
-                  <DialogTitle className="text-[1.2rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-                    {selectedBadge.name}
-                  </DialogTitle>
-                  <DialogDescription className="text-sm leading-relaxed text-[#958A77]">
-                    {selectedBadge.description}
-                  </DialogDescription>
-                </DialogHeader>
-              </div>
-
-              <p
-                className={cn(
-                  "mt-5 inline-flex w-fit items-center rounded-full px-3 py-1 text-[0.72rem] font-semibold",
-                  selectedEarned
-                    ? "bg-[#E9B84A]/12 text-[#E9C46A]"
-                    : "bg-white/[0.04] text-[#8B8170]"
-                )}
-              >
-                {selectedEarned ? "Earned" : "Not earned yet"}
-              </p>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
       <NotificationsDialog
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         notifications={notifications}
       />
 
-      <QuestDialog open={addOpen} onOpenChange={setAddOpen} />
     </AppShell>
   );
 }

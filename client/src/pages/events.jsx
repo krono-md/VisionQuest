@@ -216,7 +216,7 @@ export default function Events() {
       active={activeNav}
       onNavigate={handleNavigate}
       onAdd={() => setAddOpen(true)}
-      addLabel="Add an event"
+      addLabel="Add event"
     >
       <header className="flex items-center gap-3">
         <button

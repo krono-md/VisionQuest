@@ -237,7 +237,12 @@ export default function Quests() {
   const activeFilter = FILTERS.find((item) => item.value === filter);
 
   return (
-    <AppShell active={activeNav} onNavigate={handleNavigate} onAdd={() => setAddOpen(true)}>
+    <AppShell
+      active={activeNav}
+      onNavigate={handleNavigate}
+      onAdd={() => setAddOpen(true)}
+      addLabel="Add quest"
+    >
       <header className="flex items-center gap-3">
         <button
           type="button"

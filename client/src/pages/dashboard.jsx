@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Bell, Check } from "lucide-react";
+import { ArrowRight, Bell, CalendarPlus, Check, ListTodo } from "lucide-react";
 
 import AppShell from "@/components/app-shell";
+import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import { useApp } from "@/context/app-context";
@@ -70,6 +71,7 @@ export default function Dashboard() {
 
   const [activeNav, setActiveNav] = useState("home");
   const [addOpen, setAddOpen] = useState(false);
+  const [eventAddOpen, setEventAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
@@ -113,6 +115,20 @@ export default function Dashboard() {
     return start ? dayDiff(today, start) <= 3 : false;
   });
   const notifications = buildNotifications(todaysQuests, upcomingEvents);
+  const quickAddActions = [
+    {
+      id: "quest",
+      label: "New quest",
+      Icon: ListTodo,
+      onSelect: () => setAddOpen(true),
+    },
+    {
+      id: "event",
+      label: "New event",
+      Icon: CalendarPlus,
+      onSelect: () => setEventAddOpen(true),
+    },
+  ];
 
   function handleNavigate(id) {
     if (id === "profile") {
@@ -139,7 +155,12 @@ export default function Dashboard() {
   if (!currentUser) return <Navigate to="/login" replace />;
 
   return (
-    <AppShell active={activeNav} onNavigate={handleNavigate} onAdd={() => setAddOpen(true)}>
+    <AppShell
+      active={activeNav}
+      onNavigate={handleNavigate}
+      addLabel="Add new"
+      addActions={quickAddActions}
+    >
       <header className="flex items-start justify-between gap-4">
         <h1 className="min-w-0">
           <span className="block text-[1.15rem] font-normal text-[#D6C9B2]">
@@ -366,6 +387,7 @@ export default function Dashboard() {
       />
 
       <QuestDialog open={addOpen} onOpenChange={setAddOpen} />
+      <EventDialog open={eventAddOpen} onOpenChange={setEventAddOpen} />
 
     </AppShell>
   );
