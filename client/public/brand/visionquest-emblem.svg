@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none" role="img">
+  <title>VisionQuest emblem</title>
+  <defs>
+    <linearGradient id="vq-gold" x1="40" y1="24" x2="200" y2="216" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF3C9"/>
+      <stop offset="0.36" stop-color="#F7CD52"/>
+      <stop offset="0.7" stop-color="#E3A008"/>
+      <stop offset="1" stop-color="#A96B00"/>
+    </linearGradient>
+    <radialGradient id="vq-iris" cx="0.5" cy="0.42" r="0.62">
+      <stop stop-color="#FFEDB0"/>
+      <stop offset="0.48" stop-color="#F0B101"/>
+      <stop offset="1" stop-color="#8C5600"/>
+    </radialGradient>
+    <radialGradient id="vq-core" cx="0.5" cy="0.45" r="0.6">
+      <stop stop-color="#2B1C02"/>
+      <stop offset="1" stop-color="#0A0602"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Compass dial -->
+  <circle cx="120" cy="120" r="112" stroke="url(#vq-gold)" stroke-opacity="0.22"/>
+  <circle cx="120" cy="120" r="104" stroke="url(#vq-gold)" stroke-opacity="0.6"/>
+  <circle cx="120" cy="120" r="92" stroke="url(#vq-gold)" stroke-opacity="0.16" stroke-dasharray="1.5 7" stroke-linecap="round"/>
+
+  <!-- Minute marks (12 major, 60 minor) -->
+  <path d="M120 16L120 27M172 29.93L166.5 39.46M210.07 68L200.54 73.5M224 120L213 120M210.07 172L200.54 166.5M172 210.07L166.5 200.54M120 224L120 213M68 210.07L73.5 200.54M29.93 172L39.46 166.5M16 120L27 120M29.93 68L39.46 73.5M68 29.93L73.5 39.46" stroke="url(#vq-gold)" stroke-width="1.7" stroke-opacity="0.85"/>
+  <path d="M128.76 19.88L128.37 24.37M137.45 21.03L136.67 25.46M146.01 22.92L144.85 27.27M154.37 25.56L152.83 29.79M162.47 28.92L160.57 32.99M177.64 37.68L175.06 41.36M184.6 43.01L181.71 46.46M191.06 48.94L187.88 52.12M196.99 55.4L193.54 58.29M202.32 62.36L198.64 64.94M211.08 77.53L207.01 79.43M214.44 85.63L210.21 87.17M217.08 93.99L212.73 95.15M218.97 102.55L214.54 103.33M220.12 111.24L215.63 111.63M220.12 128.76L215.63 128.37M218.97 137.45L214.54 136.67M217.08 146.01L212.73 144.85M214.44 154.37L210.21 152.83M211.08 162.47L207.01 160.57M202.32 177.64L198.64 175.06M196.99 184.6L193.54 181.71M191.06 191.06L187.88 187.88M184.6 196.99L181.71 193.54M177.64 202.32L175.06 198.64M162.47 211.08L160.57 207.01M154.37 214.44L152.83 210.21M146.01 217.08L144.85 212.73M137.45 218.97L136.67 214.54M128.76 220.12L128.37 215.63M111.24 220.12L111.63 215.63M102.55 218.97L103.33 214.54M93.99 217.08L95.15 212.73M85.63 214.44L87.17 210.21M77.53 211.08L79.43 207.01M62.36 202.32L64.94 198.64M55.4 196.99L58.29 193.54M48.94 191.06L52.12 187.88M43.01 184.6L46.46 181.71M37.68 177.64L41.36 175.06M28.92 162.47L32.99 160.57M25.56 154.37L29.79 152.83M22.92 146.01L27.27 144.85M21.03 137.45L25.46 136.67M19.88 128.76L24.37 128.37M19.88 111.24L24.37 111.63M21.03 102.55L25.46 103.33M22.92 93.99L27.27 95.15M25.56 85.63L29.79 87.17M28.92 77.53L32.99 79.43M37.68 62.36L41.36 64.94M43.01 55.4L46.46 58.29M48.94 48.94L52.12 52.12M55.4 43.01L58.29 46.46M62.36 37.68L64.94 41.36M77.53 28.92L79.43 32.99M85.63 25.56L87.17 29.79M93.99 22.92L95.15 27.27M102.55 21.03L103.33 25.46M111.24 19.88L111.63 24.37" stroke="url(#vq-gold)" stroke-width="0.8" stroke-opacity="0.4"/>
+
+  <!-- Eye -->
+  <path d="M34 120C56 85 87 68 120 68s64 17 86 52c-22 35-53 52-86 52s-64-17-86-52Z" stroke="url(#vq-gold)" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M50 120C69 93 94 80 120 80s51 13 70 40c-19 27-44 40-70 40s-51-13-70-40Z" stroke="url(#vq-gold)" stroke-opacity="0.32" stroke-width="0.9"/>
+
+  <!-- Iris + compass rose -->
+  <circle cx="120" cy="120" r="31" fill="url(#vq-core)" stroke="url(#vq-gold)" stroke-width="1.4"/>
+  <circle cx="120" cy="120" r="25.5" stroke="url(#vq-gold)" stroke-opacity="0.28" stroke-width="0.8"/>
+  <path d="M120 91 127 113 149 120 127 127 120 149 113 127 91 120 113 113Z" fill="url(#vq-iris)"/>
+  <path d="M120 101 124.5 115.5 139 120 124.5 124.5 120 139 115.5 124.5 101 120 115.5 115.5Z" fill="#150D00" fill-opacity="0.55"/>
+
+  <!-- Pupil -->
+  <circle cx="120" cy="120" r="4.4" fill="#FFF3C9"/>
+  <circle cx="120" cy="120" r="1.9" fill="#241703"/>
+
+  <!-- Eye corners -->
+  <circle cx="34" cy="120" r="2" fill="url(#vq-gold)"/>
+  <circle cx="206" cy="120" r="2" fill="url(#vq-gold)"/>
+
+  <!-- Glint along the upper lid -->
+  <path d="M84 93C98 84 111 81 124 82" stroke="#FFF7DB" stroke-opacity="0.45" stroke-width="1.1" stroke-linecap="round"/>
+</svg>

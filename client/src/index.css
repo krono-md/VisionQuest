@@ -1,0 +1,371 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-mono);
+  --animate-fade-in: fade-in 0.4s ease-out both;
+  --animate-fade-in-up: fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-glow-pulse: glow-pulse 7s ease-in-out infinite;
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-spin-slow: turn 48s linear infinite;
+  --animate-twinkle: twinkle 6s ease-in-out infinite;
+  --animate-marquee: marquee 34s linear infinite;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+}
+
+:root {
+  --background: oklch(0.988 0.006 82.7);
+  --foreground: oklch(0.25 0.049 82.7);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.25 0.049 82.7);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.25 0.049 82.7);
+  --primary: oklch(0.798 0.164 82.7);
+  --primary-foreground: oklch(0.1 0.033 82.7);
+  --secondary: oklch(0.955 0.016 82.7);
+  --secondary-foreground: oklch(0.25 0.082 82.7);
+  --muted: oklch(0.97 0.003 82.7);
+  --muted-foreground: oklch(0.52 0.033 82.7);
+  --accent: oklch(0.965 0.005 82.7);
+  --accent-foreground: oklch(0.25 0.049 82.7);
+  --destructive: oklch(0.584 0.239 28.5);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.925 0.008 82.7);
+  --input: oklch(0.925 0.008 82.7);
+  --ring: oklch(0.798 0.164 82.7 / 0.9);
+  --chart-1: oklch(0.25 0.164 82.7);
+  --chart-2: oklch(0.35 0.164 82.7);
+  --chart-3: oklch(0.55 0.164 82.7);
+  --chart-4: oklch(0.75 0.164 82.7);
+  --chart-5: oklch(0.85 0.13 82.7);
+  --sidebar: oklch(0.984 0.003 82.7);
+  --sidebar-foreground: oklch(0.25 0.049 82.7);
+  --sidebar-primary: oklch(0.798 0.164 82.7);
+  --sidebar-primary-foreground: oklch(0.25 0.033 82.7);
+  --sidebar-accent: oklch(0.965 0.005 82.7);
+  --sidebar-accent-foreground: oklch(0.25 0.049 82.7);
+  --sidebar-border: oklch(0.925 0.008 82.7);
+  --sidebar-ring: oklch(0.925 0.008 82.7);
+  --font-sans: "Inter Variable", sans-serif;
+  --font-heading: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --radius: 0.75rem;
+  --shadow-2xs: 0 1px 0 0 oklch(0.55 0.025 82.7 / 0.05);
+  --shadow-xs: 0 1px 2px 0 oklch(0.55 0.025 82.7 / 0.05);
+  --shadow-sm: 0 1px 3px 0 oklch(0.55 0.025 82.7 / 0.1), 0 1px 2px -1px oklch(0.55 0.025 82.7 / 0.1);
+  --shadow-md: 0 4px 6px -1px oklch(0.55 0.025 82.7 / 0.1), 0 2px 4px -2px oklch(0.55 0.025 82.7 / 0.1);
+  --shadow-lg: 0 10px 15px -3px oklch(0.55 0.025 82.7 / 0.1), 0 4px 6px -4px oklch(0.55 0.025 82.7 / 0.1);
+  --shadow-xl: 0 20px 25px -5px oklch(0 0 0 / 0.1), 0 8px 10px -6px oklch(0.55 0.025 82.7 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px oklch(0.55 0.025 82.7 / 0.15);
+}
+
+.dark {
+  --background: oklch(0.14 0.012 82.7);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.175 0.012 82.7);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.185 0.012 82.7);
+  --popover-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.798 0.164 82.7);
+  --primary-foreground: oklch(0.1 0.016 82.7);
+  --secondary: oklch(0.878 0.164 82.7 / 0.25);
+  --secondary-foreground: oklch(0.9 0.164 82.7);
+  --muted: oklch(0.24 0.011 82.7);
+  --muted-foreground: oklch(0.75 0.025 82.7);
+  --accent: oklch(0.38 0.016 82.7);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.69 0.2 23.9);
+  --destructive-foreground: oklch(0 0 0);
+  --border: oklch(0.285 0.011 82.7);
+  --input: oklch(0.285 0.011 82.7);
+  --ring: oklch(0.878 0.164 82.7);
+  --chart-1: oklch(0.35 0.164 82.7);
+  --chart-2: oklch(0.55 0.164 82.7);
+  --chart-3: oklch(0.75 0.164 82.7);
+  --chart-4: oklch(0.9 0.15 82.7);
+  --chart-5: oklch(0.99 0.11 82.7);
+  --sidebar: oklch(0.11 0.011 82.7);
+  --sidebar-foreground: oklch(0.98 0 0);
+  --sidebar-primary: oklch(1 0 0);
+  --sidebar-primary-foreground: oklch(0.2 0.011 82.7);
+  --sidebar-accent: oklch(0.24 0.011 82.7);
+  --sidebar-accent-foreground: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.28 0.011 82.7);
+  --sidebar-ring: oklch(0.878 0.164 82.7);
+  --shadow-2xs: 0 1px 3px 0 hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0 hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0 1px 3px 0 hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0 1px 3px 0 hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0 1px 3px 0 hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0 hsl(0 0% 0% / 0.25);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 30%, transparent);
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--muted-foreground) 25%, transparent);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
+  }
+}
+
+@layer components {
+  /* ── Auth pill fields ─────────────────────────────────────────────── */
+  .vq-pill-label {
+    pointer-events: none;
+    position: absolute;
+    left: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    color: #514b40;
+    transition:
+      top 0.18s ease,
+      transform 0.18s ease,
+      font-size 0.18s ease,
+      letter-spacing 0.18s ease,
+      color 0.18s ease;
+  }
+
+  /* Float the label when focused or filled — including browser autofill. */
+  .vq-pill-wrap input:focus + .vq-pill-label,
+  .vq-pill-wrap input:not(:placeholder-shown) + .vq-pill-label {
+    top: 0.65rem;
+    transform: translateY(0);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b6458;
+  }
+
+  .vq-pill-wrap:hover input:placeholder-shown:not([aria-invalid="true"]) + .vq-pill-label {
+    color: #3f392f;
+  }
+
+  .vq-pill-wrap input[aria-invalid="true"] + .vq-pill-label,
+  .vq-pill-wrap input[aria-invalid="true"]:focus + .vq-pill-label {
+    color: #9c523c;
+  }
+
+  /* Chrome paints its own blue/yellow autofill background over light inputs.
+     An inset shadow keeps the pill palette intact. */
+  .vq-pill-input:-webkit-autofill,
+  .vq-pill-input:-webkit-autofill:hover {
+    -webkit-box-shadow: 0 0 0 1000px #e9e7e2 inset !important;
+    box-shadow: 0 0 0 1000px #e9e7e2 inset !important;
+    -webkit-text-fill-color: #171310 !important;
+    caret-color: #171310;
+    transition: background-color 9999s ease-out 0s;
+  }
+
+  .vq-pill-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #f3f1ec inset !important;
+    box-shadow: 0 0 0 1000px #f3f1ec inset !important;
+  }
+
+  .vq-pill-input[aria-invalid="true"]:-webkit-autofill,
+  .vq-pill-input[aria-invalid="true"]:-webkit-autofill:hover,
+  .vq-pill-input[aria-invalid="true"]:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #f2e6e1 inset !important;
+    box-shadow: 0 0 0 1000px #f2e6e1 inset !important;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbars while keeping horizontal scrolling (mobile tab filters) */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Respect iPhone home-indicator area for fixed bottom bars */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Warm film-grain texture used on the cinematic landing page */
+  .bg-noise {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+
+  /* Two-tone gold wordmark fill */
+  .text-gold-gradient {
+    background-image: linear-gradient(
+      180deg,
+      #fff6da 0%,
+      #f8d97c 42%,
+      #f0b101 72%,
+      #c48700 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-champagne-gradient {
+    background-image: linear-gradient(180deg, #fffdf4 0%, #f7ecd2 55%, #e8d5a8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Hairline gold divider */
+  .gold-rule {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklch, var(--primary) 45%, transparent),
+      transparent
+    );
+  }
+}
+
+/* The landing page is intentionally always-dark and cinematic, so it opts out
+   of the app's motion unless the visitor prefers reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .vq-landing *,
+  .vq-landing *::before,
+  .vq-landing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
