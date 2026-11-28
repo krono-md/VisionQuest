@@ -4,7 +4,6 @@ import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide
 
 import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
-import ProfileDialog from "@/components/profile-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import {
   Dialog,
@@ -152,7 +151,6 @@ export default function Quests() {
   const [editTask, setEditTask] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -190,8 +188,7 @@ export default function Quests() {
     }
 
     if (id === "profile") {
-      setActiveNav("profile");
-      setProfileOpen(true);
+      navigate("/profile");
     }
   }
 
@@ -287,14 +284,6 @@ export default function Quests() {
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         notifications={notifications}
-      />
-
-      <ProfileDialog
-        open={profileOpen}
-        onOpenChange={(open) => {
-          setProfileOpen(open);
-          if (!open) setActiveNav("quests");
-        }}
       />
 
       <QuestDialog open={addOpen} onOpenChange={setAddOpen} />

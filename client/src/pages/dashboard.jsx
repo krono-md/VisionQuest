@@ -4,7 +4,6 @@ import { ArrowRight, Bell, Check } from "lucide-react";
 
 import AppShell from "@/components/app-shell";
 import NotificationsDialog from "@/components/notifications-dialog";
-import ProfileDialog from "@/components/profile-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import { useApp } from "@/context/app-context";
 import { dayDiff, greeting, isoDaysAgo, todayISO } from "@/lib/date";
@@ -73,7 +72,6 @@ export default function Dashboard() {
   const [activeNav, setActiveNav] = useState("home");
   const [addOpen, setAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -115,8 +113,7 @@ export default function Dashboard() {
 
   function handleNavigate(id) {
     if (id === "profile") {
-      setActiveNav("profile");
-      setProfileOpen(true);
+      navigate("/profile");
       return;
     }
 
@@ -336,14 +333,6 @@ export default function Dashboard() {
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         notifications={notifications}
-      />
-
-      <ProfileDialog
-        open={profileOpen}
-        onOpenChange={(open) => {
-          setProfileOpen(open);
-          if (!open) setActiveNav("home");
-        }}
       />
 
       <QuestDialog open={addOpen} onOpenChange={setAddOpen} />

@@ -5,7 +5,6 @@ import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide
 import AppShell from "@/components/app-shell";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
-import ProfileDialog from "@/components/profile-dialog";
 import {
   Dialog,
   DialogContent,
@@ -140,7 +139,6 @@ export default function Events() {
   const [editEvent, setEditEvent] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -176,8 +174,7 @@ export default function Events() {
     }
 
     if (id === "profile") {
-      setActiveNav("profile");
-      setProfileOpen(true);
+      navigate("/profile");
     }
   }
 
@@ -189,7 +186,12 @@ export default function Events() {
   if (!currentUser) return <Navigate to="/login" replace />;
 
   return (
-    <AppShell active={activeNav} onNavigate={handleNavigate} onAdd={() => setAddOpen(true)}>
+    <AppShell
+      active={activeNav}
+      onNavigate={handleNavigate}
+      onAdd={() => setAddOpen(true)}
+      addLabel="Add an event"
+    >
       <header className="flex items-center gap-3">
         <button
           type="button"
@@ -239,14 +241,6 @@ export default function Events() {
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         notifications={notifications}
-      />
-
-      <ProfileDialog
-        open={profileOpen}
-        onOpenChange={(open) => {
-          setProfileOpen(open);
-          if (!open) setActiveNav("events");
-        }}
       />
 
       <EventDialog open={addOpen} onOpenChange={setAddOpen} />

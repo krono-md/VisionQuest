@@ -13,7 +13,7 @@ const NAV_ITEMS = [
  * It follows the landing and auth pages: warm near-black, a single soft
  * light source, a vignette, and a whisper of grain.
  */
-export default function AppShell({ active = "home", onNavigate, onAdd, children }) {
+export default function AppShell({ active = "home", onNavigate, onAdd, addLabel = "Add a quest", children }) {
   useEffect(() => {
     const { body, documentElement } = document;
     const prevBody = body.style.backgroundColor;
@@ -104,7 +104,7 @@ export default function AppShell({ active = "home", onNavigate, onAdd, children 
             <button
               type="button"
               onClick={onAdd}
-              aria-label="Add a quest"
+              aria-label={addLabel}
               className="grid size-[3.15rem] shrink-0 place-items-center rounded-full border border-[#E9B84A]/60 bg-[#110C06] text-[#E9B84A] shadow-[0_0_26px_-6px_rgba(233,184,74,0.45),inset_0_1px_0_rgba(255,244,205,0.12)] transition-all duration-200 hover:border-[#E9B84A] hover:text-[#F3D07E] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703]"
             >
               <Plus className="size-6" strokeWidth={2} />

@@ -11,6 +11,7 @@ import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
 import Quests from "@/pages/quests";
 import Events from "@/pages/events";
+import Profile from "@/pages/profile";
 
 /**
  * Remount each route inside a soft fade so navigation never snaps.
@@ -28,6 +29,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/quests" element={<Quests />} />
         <Route path="/events" element={<Events />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
