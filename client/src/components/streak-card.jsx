@@ -1,4 +1,4 @@
-import { Flame, Trophy } from "lucide-react";
+import { ChevronRight, Flame, Trophy } from "lucide-react";
 
 import { nextStreakMilestone } from "@/lib/gamification";
 import { formatDateLong, isoDaysAgo, toISO } from "@/lib/date";
@@ -96,13 +96,13 @@ function StreakTrail({ counts, today }) {
   );
 }
 
-export function StreakCard({ counts, streak, today }) {
+export function StreakCard({ counts, streak, today, onOpen }) {
   const milestone = nextStreakMilestone(streak.current);
 
   return (
     <section
       aria-labelledby="streak-heading"
-      className="relative mt-3 overflow-hidden rounded-[1.6rem] border border-[#E9B84A]/25 bg-[linear-gradient(145deg,rgba(44,31,13,0.88),rgba(13,9,5,0.94)_58%)] p-3.5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)]"
+      className="group relative mt-3 overflow-hidden rounded-[1.6rem] border border-[#E9B84A]/25 bg-[linear-gradient(145deg,rgba(44,31,13,0.88),rgba(13,9,5,0.94)_58%)] p-3.5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] transition-colors hover:border-[#E9B84A]/40"
     >
       <div
         aria-hidden
@@ -152,18 +152,30 @@ export function StreakCard({ counts, streak, today }) {
         <StreakTrail counts={counts} today={today} />
       </div>
 
-      <div className="relative mt-3 flex items-center justify-end border-t border-white/[0.06] pt-2.5">
+      <div className="relative mt-3 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-2.5">
         {milestone.next ? (
-          <p className="text-right text-[0.65rem] font-semibold leading-snug text-[#C9A85B]">
+          <p className="text-left text-[0.65rem] font-semibold leading-snug text-[#C9A85B]">
             {milestone.remaining}d to {milestone.next.name}
           </p>
         ) : (
-          <p className="flex items-center gap-1 text-right text-[0.65rem] font-semibold text-[#E9C46A]">
+          <p className="flex items-center gap-1 text-left text-[0.65rem] font-semibold text-[#E9C46A]">
             <Trophy className="size-3" aria-hidden />
             Legend
           </p>
         )}
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.65rem] font-semibold text-[#8B8170] transition-colors group-hover:text-[#C9A85B]">
+          Details
+          <ChevronRight className="size-3" strokeWidth={2} aria-hidden />
+        </span>
       </div>
+
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        aria-label={`View streak details: ${streak.current} day${streak.current === 1 ? "" : "s"} current streak, ${streak.longest} day${streak.longest === 1 ? "" : "s"} best`}
+        className="absolute inset-0 z-20 rounded-[1.6rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E9B84A]/50"
+      />
     </section>
   );
 }

@@ -6,6 +6,7 @@ import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import { StreakCard } from "@/components/streak-card";
+import StreakDetailDialog from "@/components/streak-detail-dialog";
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
 import { greeting, isoDaysAgo, todayISO } from "@/lib/date";
@@ -208,6 +209,7 @@ export default function Dashboard() {
   const [addOpen, setAddOpen] = useState(false);
   const [eventAddOpen, setEventAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [streakOpen, setStreakOpen] = useState(false);
 
   usePageAdd({
     addLabel: "Add new",
@@ -332,7 +334,12 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <StreakCard counts={activityCounts} streak={streak} today={today} />
+      <StreakCard
+        counts={activityCounts}
+        streak={streak}
+        today={today}
+        onOpen={() => setStreakOpen(true)}
+      />
 
       <section id="upcoming-events" className="mt-9 scroll-mt-6">
         <div className="flex items-end justify-between gap-4">
@@ -495,6 +502,13 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+
+      <StreakDetailDialog
+        open={streakOpen}
+        onOpenChange={setStreakOpen}
+        counts={activityCounts}
+        streak={streak}
+      />
 
       <NotificationsDialog
         open={notificationsOpen}

@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Compass,
   Crown,
   Flame,
@@ -23,9 +24,8 @@ import AvatarDialog from "@/components/avatar-dialog";
 import EditProfileDialog from "@/components/edit-profile-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import SettingsDialog from "@/components/settings-dialog";
-import { StreakHeatmap, StreakMilestoneProgress } from "@/components/streak-card";
+import StreakDetailDialog from "@/components/streak-detail-dialog";
 import { useApp } from "@/context/app-context";
-import { todayISO } from "@/lib/date";
 import {
   BADGES,
   XP_PER_LEVEL,
@@ -301,6 +301,7 @@ export default function Profile() {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [streakOpen, setStreakOpen] = useState(false);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -441,6 +442,22 @@ export default function Profile() {
               <Stat value={streak.longest + "d"} label="Best streak" />
               <Stat value={completions} label="Completions" />
             </div>
+
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setStreakOpen(true)}
+                aria-haspopup="dialog"
+                className="group inline-flex min-h-8 items-center gap-0.5 rounded-full px-1.5 text-[0.65rem] font-semibold text-[#8B8170] transition-colors hover:text-[#E9C46A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/45"
+              >
+                Streak details
+                <ChevronRight
+                  className="size-3 transition-transform group-hover:translate-x-0.5"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -489,32 +506,6 @@ export default function Profile() {
         </button>
       </section>
 
-      <section className="mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
-              Streak
-            </h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/10 px-3 py-1.5">
-            <Flame
-              className="vq-flame size-4 text-[#F1B842]"
-              fill="currentColor"
-              stroke="#3A2505"
-              strokeWidth={1.2}
-              aria-hidden
-            />
-            <span className="text-[0.92rem] font-semibold text-[#F5ECDA]">{streak.current}</span>
-            <span className="text-[0.66rem] text-[#A99D88]">
-              {streak.current === 1 ? "day" : "days"}
-            </span>
-          </div>
-        </div>
-
-        <StreakHeatmap counts={activityCounts} today={todayISO()} />
-        <StreakMilestoneProgress current={streak.current} />
-      </section>
-
       <section className="relative mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 pb-10 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
         <div
           aria-hidden
@@ -537,6 +528,13 @@ export default function Profile() {
           <BadgeHoneycomb unlockedIds={unlocked} />
         </div>
       </section>
+
+      <StreakDetailDialog
+        open={streakOpen}
+        onOpenChange={setStreakOpen}
+        counts={activityCounts}
+        streak={streak}
+      />
 
       <AvatarDialog
         open={avatarOpen}
