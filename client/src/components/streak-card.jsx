@@ -28,7 +28,7 @@ function buildTrail(counts, days, today) {
   });
 }
 
-function buildWeeks(counts, today, weekCount = 5) {
+function buildWeeks(counts, today, weekCount = 4) {
   const current = new Date(`${today}T12:00:00`);
   const offset = (current.getDay() + 6) % 7;
   const start = new Date(current);
@@ -210,7 +210,7 @@ export function StreakHeatmap({ counts, today }) {
       </div>
 
       <p className="mt-3 text-[0.68rem] text-[#8B8170]">
-        {activeDays} active {activeDays === 1 ? "day" : "days"} in the last 5 weeks
+        {activeDays} active {activeDays === 1 ? "day" : "days"} in the last 4 weeks
       </p>
     </div>
   );

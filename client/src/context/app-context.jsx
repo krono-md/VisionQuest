@@ -337,6 +337,15 @@ export function AppProvider({ children }) {
     }
   }
 
+  function updateAvatar(avatar) {
+    const user = currentUser;
+    if (!user) return;
+    setData((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.id === user.id ? { ...u, avatar } : u)),
+    }));
+  }
+
   function addEvent(input) {
     const user = currentUser;
     if (!user) return;
@@ -419,6 +428,7 @@ export function AppProvider({ children }) {
     loginDemo,
     logout,
     resetAllData,
+    updateAvatar,
     addTask,
     updateTask,
     deleteTask,

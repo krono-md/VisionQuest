@@ -5,6 +5,7 @@ import {
   Award,
   Bell,
   CalendarDays,
+  Camera,
   CheckCircle2,
   Compass,
   Crown,
@@ -17,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import AvatarDialog from "@/components/avatar-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import { StreakHeatmap, StreakMilestoneProgress } from "@/components/streak-card";
 import { useApp } from "@/context/app-context";
@@ -336,6 +338,7 @@ export default function Profile() {
   const navigate = useNavigate();
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -412,8 +415,13 @@ export default function Profile() {
               aria-hidden
               className="absolute -inset-3 rounded-full border border-[#E9B84A]/15"
             />
-            <div className="relative grid size-[6.9rem] place-items-center rounded-full border-2 border-[#E9B84A]/80 bg-[#0D0905] p-[3px] shadow-[0_0_46px_-8px_rgba(233,184,74,0.55)]">
-              <div className="grid size-full place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_20%,#3B2D1B,#17110A_58%,#090603)]">
+            <button
+              type="button"
+              onClick={() => setAvatarOpen(true)}
+              aria-label="Change profile picture"
+              className="group relative grid size-[6.9rem] place-items-center rounded-full border-2 border-[#E9B84A]/80 bg-[#0D0905] p-[3px] shadow-[0_0_46px_-8px_rgba(233,184,74,0.55)] transition-colors hover:border-[#F3D488] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703]"
+            >
+              <span className="grid size-full place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_20%,#3B2D1B,#17110A_58%,#090603)]">
                 {currentUser.avatar ? (
                   <img
                     src={currentUser.avatar}
@@ -425,9 +433,15 @@ export default function Profile() {
                     {initials}
                   </span>
                 )}
-              </div>
-            </div>
-            <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E9B84A]/35 bg-[#171008] px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-[#EAC46C] shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
+              </span>
+              <span
+                aria-hidden
+                className="absolute right-0 top-0 grid size-7 place-items-center rounded-full border border-[#E9B84A]/45 bg-[#171008] text-[#EAC46C] shadow-[0_4px_10px_rgba(0,0,0,0.55)] transition-colors group-hover:border-[#E9B84A]/80 group-hover:bg-[#221606]"
+              >
+                <Camera className="size-3.5" strokeWidth={1.9} />
+              </span>
+            </button>
+            <span className="pointer-events-none absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E9B84A]/35 bg-[#171008] px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-[#EAC46C] shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
               Level {level}
             </span>
           </div>
@@ -530,6 +544,13 @@ export default function Profile() {
           Log out
         </button>
       </div>
+
+      <AvatarDialog
+        open={avatarOpen}
+        onOpenChange={setAvatarOpen}
+        user={currentUser}
+        initials={initials}
+      />
 
       <NotificationsDialog
         open={notificationsOpen}
