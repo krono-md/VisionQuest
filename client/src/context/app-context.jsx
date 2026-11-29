@@ -300,8 +300,31 @@ export function AppProvider({ children }) {
   }
 
   function deleteTask(taskId) {
+    const task = data.tasks.find((t) => t.id === taskId);
+    const taskIndex = data.tasks.findIndex((t) => t.id === taskId);
+
     setData((prev) => ({ ...prev, tasks: prev.tasks.filter((t) => t.id !== taskId) }));
-    notify({ title: "Quest deleted", icon: Trash2, tone: "neutral" });
+
+    if (!task) return;
+
+    notify({
+      title: "Quest deleted",
+      description: task.title,
+      icon: Trash2,
+      tone: "neutral",
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setData((prev) => {
+            if (prev.tasks.some((t) => t.id === task.id)) return prev;
+            const tasks = [...prev.tasks];
+            tasks.splice(Math.min(taskIndex, tasks.length), 0, task);
+            return { ...prev, tasks };
+          });
+        },
+      },
+    });
   }
 
   function toggleTaskComplete(taskId) {
@@ -445,8 +468,31 @@ export function AppProvider({ children }) {
   }
 
   function deleteEvent(eventId) {
+    const event = data.events.find((e) => e.id === eventId);
+    const eventIndex = data.events.findIndex((e) => e.id === eventId);
+
     setData((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== eventId) }));
-    notify({ title: "Event deleted", icon: Trash2, tone: "neutral" });
+
+    if (!event) return;
+
+    notify({
+      title: "Event deleted",
+      description: event.title,
+      icon: Trash2,
+      tone: "neutral",
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setData((prev) => {
+            if (prev.events.some((e) => e.id === event.id)) return prev;
+            const events = [...prev.events];
+            events.splice(Math.min(eventIndex, events.length), 0, event);
+            return { ...prev, events };
+          });
+        },
+      },
+    });
   }
 
   function addEventItem(eventId, text) {

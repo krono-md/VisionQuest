@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -58,14 +58,45 @@ function buildMonth(monthKey, counts, today) {
   return cells;
 }
 
-export default function StreakDetailDialog({ open, onOpenChange, counts, streak }) {
+export default function StreakDetailDialog({
+  open,
+  onOpenChange,
+  counts,
+  streak,
+  tasks = [],
+}) {
   const today = todayISO();
   const currentMonth = today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
+  const [selectedDay, setSelectedDay] = useState(today);
 
   useEffect(() => {
-    if (open) setMonth(currentMonth);
-  }, [open, currentMonth]);
+    if (!open) return;
+    setMonth(currentMonth);
+    setSelectedDay(today);
+  }, [open, currentMonth, today]);
+
+  const dayActivity = useMemo(() => {
+    const activity = {};
+
+    (Array.isArray(tasks) ? tasks : []).forEach((task) => {
+      const reward = task.xpReward ?? 0;
+
+      new Set(task.completedDates ?? []).forEach((iso) => {
+        if (!activity[iso]) activity[iso] = { count: 0, xp: 0, titles: [] };
+        activity[iso].count += 1;
+        activity[iso].xp += reward;
+        activity[iso].titles.push(task.title || "Quest");
+      });
+    });
+
+    return activity;
+  }, [tasks]);
+
+  function changeMonth(delta) {
+    setMonth((value) => shiftMonth(value, delta));
+    setSelectedDay(null);
+  }
 
   const cells = buildMonth(month, counts, today);
   const activeDays = cells.filter((day) => day && day.count > 0).length;
@@ -156,7 +187,7 @@ export default function StreakDetailDialog({ open, onOpenChange, counts, streak 
             <div className="flex items-center gap-0.5">
               <button
                 type="button"
-                onClick={() => setMonth((value) => shiftMonth(value, -1))}
+                onClick={() => changeMonth(-1)}
                 aria-label="Previous month"
                 className="grid size-8 place-items-center rounded-full text-[#8B8170] transition-colors hover:bg-white/[0.04] hover:text-[#F3EBD9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
               >
@@ -170,7 +201,7 @@ export default function StreakDetailDialog({ open, onOpenChange, counts, streak 
               </span>
               <button
                 type="button"
-                onClick={() => setMonth((value) => shiftMonth(value, 1))}
+                onClick={() => changeMonth(1)}
                 disabled={isCurrentMonth}
                 aria-label="Next month"
                 className="grid size-8 place-items-center rounded-full text-[#8B8170] transition-colors hover:bg-white/[0.04] hover:text-[#F3EBD9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 disabled:pointer-events-none disabled:opacity-30"
@@ -220,23 +251,62 @@ export default function StreakDetailDialog({ open, onOpenChange, counts, streak 
                 }
 
                 return (
-                  <span
+                  <button
                     key={day.iso}
-                    role="img"
+                    type="button"
+                    onClick={() => setSelectedDay(day.iso)}
+                    aria-pressed={selectedDay === day.iso}
                     aria-current={day.today ? "date" : undefined}
                     aria-label={label}
                     title={label}
                     className={cn(
-                      "grid aspect-square place-items-center rounded-[0.5rem] border text-[0.62rem] font-medium tabular-nums",
+                      "grid aspect-square cursor-pointer place-items-center rounded-[0.5rem] border text-[0.62rem] font-medium tabular-nums transition-[border-color,background-color,box-shadow] hover:border-[#E9B84A]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45",
                       DAY_CLASSES[Math.min(day.count, DAY_CLASSES.length - 1)],
-                      day.today && "ring-1 ring-[#F7DA91]/80 ring-offset-2 ring-offset-[#0A0704]"
+                      day.today && "ring-1 ring-[#F7DA91]/80 ring-offset-2 ring-offset-[#0A0704]",
+                      selectedDay === day.iso &&
+                        "border-[#F3D488] ring-2 ring-[#F3D488]/70 ring-offset-2 ring-offset-[#0A0704]"
                     )}
                   >
                     {day.day}
-                  </span>
+                  </button>
                 );
               })}
             </div>
+          </div>
+
+          <div
+            aria-live="polite"
+            className="mt-3 rounded-[1.15rem] border border-white/[0.06] bg-[#0A0704]/70 px-3.5 py-3"
+          >
+            {selectedDay ? (
+              <>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <p className="text-[0.72rem] font-semibold text-[#E8DDC8]">
+                    {formatDateLong(selectedDay)}
+                  </p>
+                  <p className="text-[0.68rem] font-medium text-[#C9A85B]">
+                    {dayActivity[selectedDay]?.count
+                      ? `${dayActivity[selectedDay].count} quest${
+                          dayActivity[selectedDay].count === 1 ? "" : "s"
+                        } completed${
+                          dayActivity[selectedDay].xp > 0
+                            ? ` · +${dayActivity[selectedDay].xp} XP`
+                            : ""
+                        }`
+                      : "A quiet day."}
+                  </p>
+                </div>
+                {dayActivity[selectedDay]?.titles?.length > 0 && (
+                  <p className="mt-1.5 line-clamp-2 text-[0.68rem] leading-relaxed text-[#8B8170]">
+                    {dayActivity[selectedDay].titles.join(" · ")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-[0.68rem] text-[#7E7463]">
+                Tap a day to see its quests.
+              </p>
+            )}
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2">

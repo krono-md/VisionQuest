@@ -10,3 +10,28 @@ export function isTaskDone(task, today = todayISO()) {
   }
   return completedDates.includes(today);
 }
+
+function urgencyRank(task, today) {
+  if (isTaskDone(task, today)) return 2;
+  if (
+    task.frequency === "one-time" &&
+    task.dueDate &&
+    task.dueDate < today
+  ) {
+    return 0;
+  }
+  return 1;
+}
+
+export function sortTasksByUrgency(tasks, today = todayISO()) {
+  return [...tasks].sort((a, b) => {
+    const rank = urgencyRank(a, today) - urgencyRank(b, today);
+    if (rank !== 0) return rank;
+
+    if (urgencyRank(a, today) === 0) {
+      return (a.dueDate || "").localeCompare(b.dueDate || "");
+    }
+
+    return 0;
+  });
+}

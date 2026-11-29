@@ -14,12 +14,13 @@ import {
   XP_PER_LEVEL,
   computeActivityStreak,
   completionCounts,
+  habitInfo,
   levelFromXP,
   levelProgress,
   xpToNextLevel,
 } from "@/lib/gamification";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
-import { isTaskDone } from "@/lib/tasks";
+import { isTaskDone, sortTasksByUrgency } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const FREQUENCY_LABEL = {
@@ -262,10 +263,13 @@ export default function Dashboard() {
     })
     .sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""));
 
-  const todaysQuests = userTasks.filter((task) => {
-    if (task.frequency === "daily" || task.frequency === "weekly") return true;
-    return !task.dueDate || task.dueDate <= today;
-  });
+  const todaysQuests = sortTasksByUrgency(
+    userTasks.filter((task) => {
+      if (task.frequency === "daily" || task.frequency === "weekly") return true;
+      return !task.dueDate || task.dueDate <= today;
+    }),
+    today
+  );
 
   const visibleQuests = todaysQuests.slice(0, 3);
   const notifications = buildNotifications(userTasks, userEvents);
@@ -383,12 +387,23 @@ export default function Dashboard() {
                 start && start < today
                   ? "Ongoing"
                   : relativeDayLabel(start, today);
+              const items = event.items ?? [];
+              const totalItems = items.length;
+              const doneItems = items.filter((item) => item.done).length;
+              const nextItem = items.find((item) => !item.done)?.text;
+              const progress = totalItems
+                ? Math.round((doneItems / totalItems) * 100)
+                : 0;
 
               return (
                 <Link
                   key={event.id}
-                  to="/events"
-                  aria-label={"View events: " + event.title}
+                  to={"/events?event=" + encodeURIComponent(event.id)}
+                  aria-label={
+                    totalItems
+                      ? `View event: ${event.title}, ${doneItems} of ${totalItems} checklist items complete`
+                      : "View event: " + event.title
+                  }
                   className="vq-event-card relative isolate flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
                 >
                   <EventCardTexture />
@@ -402,6 +417,33 @@ export default function Dashboard() {
                     <p className="mt-0.5 truncate text-[0.78rem] text-[#948A78]">
                       {event.eventType || "Your event"}
                     </p>
+
+                    {totalItems > 0 && (
+                      <div className="mt-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            aria-hidden
+                            className="h-[2px] flex-1 overflow-hidden rounded-full bg-white/[0.1]"
+                          >
+                            <span
+                              className="block h-full rounded-full bg-[#E9B84A]/80"
+                              style={{ width: progress + "%" }}
+                            />
+                          </span>
+                          <span className="shrink-0 text-[0.62rem] font-medium tabular-nums text-[#B9A98B]">
+                            {doneItems}/{totalItems}
+                          </span>
+                        </div>
+                        {nextItem && (
+                          <p
+                            title={nextItem}
+                            className="mt-1.5 truncate text-[0.64rem] leading-snug text-[#8B8170]"
+                          >
+                            Next: {nextItem}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </Link>
               );
@@ -446,6 +488,15 @@ export default function Dashboard() {
             <ul className="divide-y divide-[#E9B84A]/12">
               {visibleQuests.map((task) => {
                 const done = isTaskDone(task, today);
+                const habit = habitInfo(task);
+                const dueCopy =
+                  !done && task.frequency === "one-time" && task.dueDate
+                    ? task.dueDate < today
+                      ? "Overdue"
+                      : task.dueDate === today
+                        ? "Due today"
+                        : null
+                    : null;
 
                 return (
                   <li key={task.id}>
@@ -481,6 +532,21 @@ export default function Dashboard() {
                         </span>
                         <span className="mt-0.5 block text-[0.72rem] text-[#8B8170]">
                           {FREQUENCY_LABEL[task.frequency] || "Daily"}
+                          {dueCopy && (
+                            <span
+                              className={
+                                dueCopy === "Overdue"
+                                  ? "text-[#E9A28C]"
+                                  : "text-[#C9A85B]"
+                              }
+                            >
+                              {" · "}
+                              {dueCopy}
+                            </span>
+                          )}
+                          {habit.isHabit && (
+                            <span className="text-[#C9A85B]"> · Habit</span>
+                          )}
                         </span>
                       </span>
 
@@ -508,6 +574,7 @@ export default function Dashboard() {
         onOpenChange={setStreakOpen}
         counts={activityCounts}
         streak={streak}
+        tasks={userTasks}
       />
 
       <NotificationsDialog

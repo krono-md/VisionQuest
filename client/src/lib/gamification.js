@@ -74,6 +74,27 @@ export function computeStreak(completedDates = [], frequency = "daily") {
   return { current, longest: Math.max(longest, current) };
 }
 
+export const HABIT_TARGETS = {
+  daily: 3,
+  weekly: 3,
+};
+
+export function habitInfo(task) {
+  const target = HABIT_TARGETS[task?.frequency] ?? null;
+  if (!target) return { isHabit: false, target: null, longest: 0 };
+
+  const { longest } = computeStreak(
+    task.completedDates ?? [],
+    task.frequency
+  );
+
+  return {
+    isHabit: longest >= target,
+    target,
+    longest,
+  };
+}
+
 export const STREAK_MILESTONES = [
   { days: 3, name: "Warming Up" },
   { days: 7, name: "Week Warrior" },

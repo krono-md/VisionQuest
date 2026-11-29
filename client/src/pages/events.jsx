@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import EventDialog from "@/components/event-dialog";
@@ -55,14 +55,20 @@ function formatEventDates(event) {
   return start;
 }
 
-function EventCard({ event, today, onToggleItem, onEdit, onDelete }) {
+function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, onDelete }) {
   const timing = eventTiming(event, today);
   const totalItems = event.items?.length ?? 0;
   const doneItems = event.items?.filter((item) => item.done).length ?? 0;
   const progress = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
 
   return (
-    <article className="rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)]">
+    <article
+      id={`event-${event.id}`}
+      className={cn(
+        "scroll-mt-7 rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)]",
+        highlighted && "ring-2 ring-[#E9B84A]/60 ring-offset-2 ring-offset-[#0A0703]"
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="line-clamp-2 text-[1.55rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#F7EFDD]">
@@ -184,12 +190,15 @@ export default function Events() {
   const { currentUser, preferences, userTasks, userEvents, toggleEventItem, deleteEvent } =
     useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const focusedEventId = searchParams.get("event");
 
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editEvent, setEditEvent] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [highlightedEventId, setHighlightedEventId] = useState(null);
 
   usePageAdd({ addLabel: "Add event", onAdd: () => setAddOpen(true) });
 
@@ -214,6 +223,32 @@ export default function Events() {
     const bStart = b.startDate || "9999-12-31";
     return aStart.localeCompare(bStart);
   });
+
+  useEffect(() => {
+    if (!focusedEventId) {
+      setHighlightedEventId(null);
+      return undefined;
+    }
+
+    setHighlightedEventId(focusedEventId);
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(`event-${focusedEventId}`);
+      if (!target) return;
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
+    });
+    const timer = window.setTimeout(() => setHighlightedEventId(null), 3200);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [focusedEventId]);
 
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
@@ -276,6 +311,7 @@ export default function Events() {
               key={event.id}
               event={event}
               today={today}
+              highlighted={highlightedEventId === event.id}
               onToggleItem={toggleEventItem}
               onEdit={openEdit}
               onDelete={setDeleteTarget}
@@ -305,7 +341,7 @@ export default function Events() {
           <DialogHeaderBlock
             eyebrow="Remove event"
             title="Delete this event?"
-            description="This can’t be undone."
+            description="You can undo this right after."
           />
 
           <div className="relative px-6 pt-5">

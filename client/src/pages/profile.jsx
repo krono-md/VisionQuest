@@ -534,6 +534,7 @@ export default function Profile() {
         onOpenChange={setStreakOpen}
         counts={activityCounts}
         streak={streak}
+        tasks={userTasks}
       />
 
       <AvatarDialog

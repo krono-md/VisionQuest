@@ -20,9 +20,9 @@ import {
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
 import { dayDiff, todayISO } from "@/lib/date";
-import { computeStreak } from "@/lib/gamification";
+import { computeStreak, habitInfo } from "@/lib/gamification";
 import { buildNotifications } from "@/lib/notifications";
-import { isTaskDone } from "@/lib/tasks";
+import { isTaskDone, sortTasksByUrgency } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
@@ -63,6 +63,7 @@ function dueLabel(iso, today) {
 function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
   const due = task.frequency === "one-time" ? dueLabel(task.dueDate, today) : null;
   const streak = computeStreak(task.completedDates ?? [], task.frequency);
+  const habit = habitInfo(task);
 
   return (
     <article
@@ -111,6 +112,16 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
             <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[0.7rem] font-medium text-[#D6C9B2]">
               {FREQUENCY_LABEL[task.frequency] || "Daily"}
             </span>
+            {habit.isHabit && (
+              <span
+                title={`Earned after ${habit.target} consecutive ${
+                  task.frequency === "weekly" ? "weeks" : "days"
+                }`}
+                className="rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/10 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E9C46A]"
+              >
+                Habit
+              </span>
+            )}
             {streak.current > 1 && (
               <span
                 title={`${streak.current}-${task.frequency === "weekly" ? "week" : "day"} streak on this quest`}
@@ -207,11 +218,14 @@ export default function Quests() {
 
   const today = todayISO();
 
-  const filteredTasks = userTasks.filter((task) => {
-    if (filter === "habits") return task.taskType === "habit";
-    if (filter === "all") return true;
-    return task.frequency === filter;
-  });
+  const filteredTasks = sortTasksByUrgency(
+    userTasks.filter((task) => {
+      if (filter === "habits") return habitInfo(task).isHabit;
+      if (filter === "all") return true;
+      return task.frequency === filter;
+    }),
+    today
+  );
 
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
@@ -290,6 +304,12 @@ export default function Quests() {
                 ? "No habits yet"
                 : "No " + activeFilter.label.toLowerCase() + " quests"}
           </p>
+          {filter === "habits" && (
+            <p className="mx-auto mt-2 max-w-[19rem] text-[0.72rem] leading-relaxed text-[#8B8170]">
+              Complete a daily quest three days in a row, or a weekly quest three
+              weeks in a row.
+            </p>
+          )}
           <button
             type="button"
             onClick={() => setAddOpen(true)}
@@ -335,7 +355,7 @@ export default function Quests() {
           <DialogHeaderBlock
             eyebrow="Remove quest"
             title="Delete this quest?"
-            description="This can’t be undone."
+            description="You can undo this right after."
           />
 
           <div className="relative px-6 pt-5">
