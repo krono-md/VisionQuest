@@ -8,7 +8,7 @@ import QuestDialog from "@/components/quest-dialog";
 import { StreakCard } from "@/components/streak-card";
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
-import { dayDiff, greeting, isoDaysAgo, todayISO } from "@/lib/date";
+import { greeting, isoDaysAgo, todayISO } from "@/lib/date";
 import {
   XP_PER_LEVEL,
   computeActivityStreak,
@@ -18,6 +18,7 @@ import {
   xpToNextLevel,
 } from "@/lib/gamification";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
+import { isTaskDone } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const FREQUENCY_LABEL = {
@@ -25,11 +26,6 @@ const FREQUENCY_LABEL = {
   weekly: "Weekly",
   "one-time": "One-time",
 };
-
-function isQuestDone(task, today) {
-  if (task.frequency === "one-time") return task.completedDates.length > 0;
-  return task.completedDates.includes(today);
-}
 
 function LevelRing({ level, progress, xp }) {
   const [hovered, setHovered] = useState(false);
@@ -222,11 +218,8 @@ export default function Dashboard() {
   });
 
   const visibleQuests = todaysQuests.slice(0, 3);
-  const hasAlert = upcomingEvents.some((event) => {
-    const start = event.startDate || event.endDate;
-    return start ? dayDiff(today, start) <= 3 : false;
-  });
-  const notifications = buildNotifications(todaysQuests, upcomingEvents);
+  const notifications = buildNotifications(userTasks, userEvents);
+  const hasAttention = notifications.some((item) => item.attention);
 
   if (!currentUser) return <Navigate to="/login" replace />;
 
@@ -249,7 +242,7 @@ export default function Dashboard() {
           className="relative -mr-2 mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
-          {hasAlert && (
+          {hasAttention && (
             <span
               aria-hidden
               className="absolute right-2.5 top-2.5 size-1.5 rounded-full bg-[#E9B84A] ring-2 ring-[#0A0703]"
@@ -393,7 +386,7 @@ export default function Dashboard() {
           ) : (
             <ul className="divide-y divide-[#E9B84A]/12">
               {visibleQuests.map((task) => {
-                const done = isQuestDone(task, today);
+                const done = isTaskDone(task, today);
 
                 return (
                   <li key={task.id}>

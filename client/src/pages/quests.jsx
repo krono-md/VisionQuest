@@ -22,6 +22,7 @@ import { usePageAdd } from "@/context/shell-context";
 import { dayDiff, todayISO } from "@/lib/date";
 import { computeStreak } from "@/lib/gamification";
 import { buildNotifications } from "@/lib/notifications";
+import { isTaskDone } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
@@ -37,11 +38,6 @@ const FREQUENCY_LABEL = {
   weekly: "Weekly",
   "one-time": "One-time",
 };
-
-function isQuestDone(task, today) {
-  if (task.frequency === "one-time") return task.completedDates.length > 0;
-  return task.completedDates.includes(today);
-}
 
 function dueLabel(iso, today) {
   if (!iso) return null;
@@ -217,6 +213,7 @@ export default function Quests() {
   });
 
   const notifications = buildNotifications(userTasks, userEvents);
+  const hasAttention = notifications.some((item) => item.attention);
 
   function openEdit(task) {
     setEditTask(task);
@@ -247,9 +244,15 @@ export default function Quests() {
           type="button"
           onClick={() => setNotificationsOpen(true)}
           aria-label="Notifications"
-          className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+          className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
+          {hasAttention && (
+            <span
+              aria-hidden
+              className="absolute right-2.5 top-2.5 size-1.5 rounded-full bg-[#E9B84A] ring-2 ring-[#0A0703]"
+            />
+          )}
         </button>
       </header>
 
@@ -299,7 +302,7 @@ export default function Quests() {
             <QuestCard
               key={task.id}
               task={task}
-              done={isQuestDone(task, today)}
+              done={isTaskDone(task, today)}
               today={today}
               onToggle={() => toggleTaskComplete(task.id)}
               onEdit={openEdit}

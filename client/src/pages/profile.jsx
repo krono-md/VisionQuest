@@ -367,6 +367,7 @@ export default function Profile() {
       .join("")
       .toUpperCase() || "V";
   const notifications = buildNotifications(userTasks, userEvents);
+  const hasAttention = notifications.some((item) => item.attention);
 
   function handleLogout() {
     logout();
@@ -388,9 +389,15 @@ export default function Profile() {
           type="button"
           onClick={() => setNotificationsOpen(true)}
           aria-label="Notifications"
-          className="-mr-2 grid size-11 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+          className="relative -mr-2 grid size-11 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
+          {hasAttention && (
+            <span
+              aria-hidden
+              className="absolute right-2.5 top-2.5 size-1.5 rounded-full bg-[#E9B84A] ring-2 ring-[#0A0703]"
+            />
+          )}
         </button>
       </header>
 

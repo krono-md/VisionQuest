@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { todayISO, isoDaysAgo, isoDaysFromNow } from "@/lib/date";
+import { todayISO, isoDaysAgo, isoDaysFromNow, weekKey } from "@/lib/date";
 import {
   DEFAULT_XP,
   computeActivityStreak,
@@ -10,6 +10,7 @@ import {
   badgeById,
 } from "@/lib/gamification";
 import { uid } from "@/lib/id";
+import { isTaskDone } from "@/lib/tasks";
 
 const STORAGE_KEY = "visionquest-data";
 
@@ -287,12 +288,29 @@ export function AppProvider({ children }) {
       data.tasks.filter((t) => t.userId === task.userId)
     ).current;
     const today = todayISO();
-    const alreadyDone =
-      task.frequency === "one-time"
-        ? task.completedDates.length > 0
-        : task.completedDates.includes(today);
-    const completedDates = alreadyDone ? [] : [...task.completedDates, today];
-    const xpDelta = alreadyDone ? -task.xpReward : task.xpReward;
+    const alreadyDone = isTaskDone(task, today);
+    let completedDates;
+    let removedCount = 0;
+
+    if (!alreadyDone) {
+      completedDates = [...task.completedDates, today];
+    } else if (task.frequency === "weekly") {
+      const currentWeek = weekKey(today);
+      completedDates = task.completedDates.filter(
+        (date) => weekKey(date) !== currentWeek
+      );
+      removedCount = task.completedDates.length - completedDates.length;
+    } else if (task.frequency === "daily") {
+      completedDates = task.completedDates.filter((date) => date !== today);
+      removedCount = task.completedDates.length - completedDates.length;
+    } else {
+      completedDates = [];
+      removedCount = task.completedDates.length;
+    }
+
+    const xpDelta = alreadyDone
+      ? -task.xpReward * Math.max(removedCount, 1)
+      : task.xpReward;
 
     let next = { ...data, tasks: data.tasks.map((t) => (t.id === taskId ? { ...t, completedDates } : t)) };
     next = addXP(task.userId, xpDelta, next);
