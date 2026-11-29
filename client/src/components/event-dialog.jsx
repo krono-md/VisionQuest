@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import {
   Cake,
+  CalendarDays,
   Check,
   GraduationCap,
   Heart,
   Plane,
   Plus,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -35,7 +35,7 @@ const TYPE_ICONS = {
   Exam: GraduationCap,
   Wedding: Heart,
   Meeting: Users,
-  Other: Sparkles,
+  Other: CalendarDays,
 };
 
 function makeItemId() {
@@ -165,7 +165,7 @@ export default function EventDialog({ open, onOpenChange, event = null }) {
 
             <div className="grid grid-cols-3 gap-2">
               {EVENT_TYPES.map((type) => {
-                const Icon = TYPE_ICONS[type] ?? Sparkles;
+                const Icon = TYPE_ICONS[type] ?? CalendarDays;
                 const selected = eventType === type;
 
                 return (

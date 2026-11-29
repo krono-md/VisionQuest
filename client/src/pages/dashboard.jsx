@@ -94,6 +94,8 @@ function LevelRing({ level, progress, xp }) {
             strokeWidth="4"
           />
           <circle
+            key={`${level}-${shown}`}
+            className="vq-level-arc"
             cx="48"
             cy="48"
             r={radius}
@@ -102,8 +104,18 @@ function LevelRing({ level, progress, xp }) {
             strokeWidth="4"
             strokeLinecap="round"
             strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - shown)}
+            style={{
+              "--vq-ring-full": circumference,
+              "--vq-ring-gap": circumference * (1 - shown),
+            }}
           />
+          <g
+            className="vq-ring-marker"
+            style={{ transform: `rotate(${shown * 360}deg)` }}
+          >
+            <circle cx="88" cy="48" r="5.5" fill="rgba(255, 232, 166, 0.16)" />
+            <circle cx="88" cy="48" r="2.2" fill="#FFF4D2" />
+          </g>
         </svg>
         <div className="relative text-center">
           <span className="block text-xl font-semibold leading-none text-[#F7EFDD]">{level}</span>
@@ -150,6 +162,42 @@ function LevelRing({ level, progress, xp }) {
         </p>
       </div>
     </div>
+  );
+}
+
+function EventCardTexture() {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 156 156"
+        fill="none"
+        className="vq-event-arc pointer-events-none absolute -right-10 -top-10 z-0 size-36"
+      >
+        <circle cx="78" cy="78" r="61" stroke="#E9B84A" strokeOpacity=".13" />
+        <circle
+          cx="78"
+          cy="78"
+          r="45"
+          stroke="#E9B84A"
+          strokeOpacity=".09"
+          strokeDasharray="1 8"
+        />
+        <path
+          d="M17 78a61 61 0 0 1 122 0"
+          stroke="#E9B84A"
+          strokeOpacity=".36"
+        />
+        <path
+          d="M33 78a45 45 0 0 1 90 0"
+          stroke="#F7DA91"
+          strokeOpacity=".17"
+          strokeDasharray="28 10"
+        />
+        <circle cx="139" cy="78" r="2.2" fill="#F7DA91" fillOpacity=".8" />
+      </svg>
+      <span aria-hidden="true" className="vq-event-stars" />
+    </>
   );
 }
 
@@ -334,17 +382,20 @@ export default function Dashboard() {
                   key={event.id}
                   to="/events"
                   aria-label={"View events: " + event.title}
-                  className="relative flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[#0E0A06]/85 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+                  className="vq-event-card relative isolate flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
                 >
-                  <span className="absolute left-4 top-4 rounded-full bg-[#E9B84A]/12 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E0B04A]">
+                  <EventCardTexture />
+                  <span className="absolute left-4 top-4 z-10 rounded-full border border-[#E9B84A]/13 bg-[#E9B84A]/12 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E0B04A]">
                     {label}
                   </span>
-                  <h3 className="line-clamp-2 text-[1.02rem] font-semibold leading-snug text-[#F6EEDC]">
-                    {event.title}
-                  </h3>
-                  <p className="mt-0.5 truncate text-[0.78rem] text-[#948A78]">
-                    {event.eventType || "Your event"}
-                  </p>
+                  <div className="relative z-10">
+                    <h3 className="line-clamp-2 text-[1.02rem] font-semibold leading-snug text-[#F6EEDC]">
+                      {event.title}
+                    </h3>
+                    <p className="mt-0.5 truncate text-[0.78rem] text-[#948A78]">
+                      {event.eventType || "Your event"}
+                    </p>
+                  </div>
                 </Link>
               );
             })
@@ -407,7 +458,7 @@ export default function Dashboard() {
                             : "border-[#E9B84A]/35 group-hover:border-[#E9B84A]/60"
                         )}
                       >
-                        {done && <Check className="size-3.5" strokeWidth={3} />}
+                        {done && <Check className="vq-check-in size-3.5" strokeWidth={3} />}
                       </span>
 
                       <span className="min-w-0 flex-1">

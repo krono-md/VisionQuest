@@ -24,6 +24,7 @@ export default function AppShell({
   const [addMenuPhase, setAddMenuPhase] = useState("closed");
   const addButtonRef = useRef(null);
   const addMenuRef = useRef(null);
+  const firstAddActionRef = useRef(null);
   const quickAddActions = (Array.isArray(addActions) ? addActions : []).filter(
     (action) => action && typeof action.onSelect === "function"
   );
@@ -74,6 +75,16 @@ export default function AppShell({
 
     return () => window.clearTimeout(timer);
   }, [addMenuPhase]);
+
+  useEffect(() => {
+    if (!addMenuOpen) return undefined;
+
+    const frame = window.requestAnimationFrame(() => {
+      firstAddActionRef.current?.focus({ preventScroll: true });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [addMenuOpen]);
 
   useEffect(() => {
     if (!addMenuOpen) return;
@@ -130,6 +141,25 @@ export default function AppShell({
     action.onSelect();
   }
 
+  function handleMenuKeyDown(event) {
+    if (event.key !== "Tab") return;
+
+    const actions = [...(addMenuRef.current?.querySelectorAll("button") ?? [])];
+    if (actions.length < 2) return;
+
+    const first = actions[0];
+    const last = actions[actions.length - 1];
+    const current = document.activeElement;
+
+    if (event.shiftKey && current === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && current === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   return (
     <div
       className="relative min-h-svh overflow-x-hidden bg-[#0A0703] text-[#F6EEDC]"
@@ -157,6 +187,13 @@ export default function AppShell({
               "radial-gradient(ellipse 125% 38% at 50% 62%, rgba(214,150,24,0.1) 0%, rgba(214,150,24,0.02) 56%, transparent 78%)",
           }}
         />
+        {NAV_ITEMS.map(({ id }) => (
+          <div
+            key={id}
+            aria-hidden
+            className={`vq-aura vq-aura-${id}${active === id ? " is-active" : ""}`}
+          />
+        ))}
         <div
           className="absolute inset-0"
           style={{
@@ -249,6 +286,7 @@ export default function AppShell({
                   role="group"
                   aria-label="Quick add"
                   aria-hidden={addMenuClosing || undefined}
+                  onKeyDown={handleMenuKeyDown}
                   className={`absolute bottom-[calc(100%+0.85rem)] right-0 w-[min(17.5rem,calc(100vw-2rem))] origin-bottom-right rounded-[1.65rem] border border-white/[0.09] bg-[#14100B]/95 p-2.5 shadow-[0_28px_70px_-16px_rgba(0,0,0,0.98),inset_0_1px_0_rgba(255,244,205,0.06)] backdrop-blur-2xl ${
                     addMenuClosing ? "vq-menu-out pointer-events-none" : "vq-menu-in"
                   }`}
@@ -266,6 +304,7 @@ export default function AppShell({
                       return (
                         <button
                           key={id}
+                          ref={index === 0 ? firstAddActionRef : undefined}
                           type="button"
                           onClick={() => chooseAddAction(action)}
                           style={{ animationDelay: `${70 + index * 55}ms` }}

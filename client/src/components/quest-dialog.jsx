@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarRange, Sparkles, Sun, Zap } from "lucide-react";
+import { CalendarRange, Sun, Target, Zap } from "lucide-react";
 import { notify } from "@/lib/notify";
 
 import DateField from "@/components/date-field";
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const REPEAT_OPTIONS = [
   { value: "daily", label: "Daily", Icon: Sun },
   { value: "weekly", label: "Weekly", Icon: CalendarRange },
-  { value: "one-time", label: "Once", Icon: Sparkles },
+  { value: "one-time", label: "Once", Icon: Target },
 ];
 
 export default function QuestDialog({ open, onOpenChange, task = null }) {

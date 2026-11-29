@@ -57,9 +57,12 @@ function formatEventDates(event) {
 
 function EventCard({ event, today, onToggleItem, onEdit, onDelete }) {
   const timing = eventTiming(event, today);
+  const totalItems = event.items?.length ?? 0;
+  const doneItems = event.items?.filter((item) => item.done).length ?? 0;
+  const progress = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
 
   return (
-    <article className="rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-colors hover:border-[#E9B84A]/60">
+    <article className="rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="line-clamp-2 text-[1.55rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#F7EFDD]">
@@ -105,8 +108,38 @@ function EventCard({ event, today, onToggleItem, onEdit, onDelete }) {
         </DropdownMenu>
       </div>
 
-      {(event.items?.length ?? 0) > 0 ? (
-        <div className="mt-8 grid gap-1.5">
+      {totalItems > 0 && (
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-[#8B8170]">
+              Checklist
+            </span>
+            <span
+              aria-live="polite"
+              className="text-[0.68rem] tabular-nums text-[#A99D88]"
+            >
+              {doneItems} of {totalItems}
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label={`${event.title} checklist`}
+            aria-valuemin={0}
+            aria-valuemax={totalItems}
+            aria-valuenow={doneItems}
+            aria-valuetext={`${doneItems} of ${totalItems} complete`}
+            className="mt-2 h-[3px] overflow-hidden rounded-full bg-white/[0.06]"
+          >
+            <div
+              className="vq-meter-fill h-full rounded-full bg-[linear-gradient(90deg,#B98222,#F1CE71)] transition-[width] duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {totalItems > 0 ? (
+        <div className="mt-4 grid gap-1.5">
           {event.items.map((item) => (
             <button
               key={item.id}
@@ -125,7 +158,7 @@ function EventCard({ event, today, onToggleItem, onEdit, onDelete }) {
                     : "border-[#3B3429] bg-[#070503]"
                 )}
               >
-                {item.done && <Check className="size-3" strokeWidth={3} />}
+                {item.done && <Check className="vq-check-in size-3" strokeWidth={3} />}
               </span>
               <span
                 className={cn(

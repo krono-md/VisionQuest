@@ -368,7 +368,7 @@ export default function Profile() {
           <div className="relative">
             <div
               aria-hidden
-              className="absolute -inset-3 rounded-full border border-[#E9B84A]/15"
+              className="vq-avatar-orbit absolute -inset-3 rounded-full border border-[#E9B84A]/15"
             />
             <button
               type="button"
@@ -428,7 +428,7 @@ export default function Profile() {
               </div>
               <div className="mt-2 h-[5px] overflow-hidden rounded-full bg-white/[0.06]">
                 <div
-                  className="h-full rounded-full bg-[linear-gradient(90deg,#C89519,#F7DA91)] shadow-[0_0_12px_rgba(233,184,74,0.55)] transition-[width] duration-500"
+                  className="vq-meter-fill h-full rounded-full bg-[linear-gradient(90deg,#C89519,#F7DA91)] shadow-[0_0_12px_rgba(233,184,74,0.55)] transition-[width] duration-500"
                   style={{ width: xpProgress + "%" }}
                 />
               </div>
@@ -521,9 +521,14 @@ export default function Profile() {
           className="pointer-events-none absolute left-1/2 top-10 h-52 w-64 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.1),transparent_72%)] blur-2xl"
         />
         <div className="relative flex items-center justify-between gap-3">
-          <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
-            Badges
-          </h2>
+          <div>
+            <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
+              Badges
+            </h2>
+            <p className="mt-1 text-[0.68rem] leading-snug text-[#8B8170]">
+              Tap a badge for details.
+            </p>
+          </div>
           <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#9D927E]">
             <span className="text-[#E9C46A]">{badgeCount}</span> of {BADGES.length}
           </p>

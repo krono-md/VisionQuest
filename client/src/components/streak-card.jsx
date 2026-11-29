@@ -1,4 +1,4 @@
-import { Flame, Sparkles } from "lucide-react";
+import { Flame, Trophy } from "lucide-react";
 
 import { nextStreakMilestone } from "@/lib/gamification";
 import { formatDateLong, isoDaysAgo, toISO } from "@/lib/date";
@@ -56,7 +56,7 @@ function StreakTrail({ counts, today }) {
 
   return (
     <div className="mx-auto flex max-w-[20rem] items-center gap-1.5">
-      {days.map((day) => {
+      {days.map((day, index) => {
         const active = day.count > 0;
         const label = `${formatDateLong(day.iso)}: ${day.count ? `${day.count} quest${day.count === 1 ? "" : "s"} completed` : "No quests completed"}`;
 
@@ -74,10 +74,11 @@ function StreakTrail({ counts, today }) {
               role="img"
               aria-label={label}
               title={label}
+              style={{ animationDelay: `${index * 55}ms` }}
               className={cn(
                 "grid aspect-square w-full place-items-center rounded-[0.55rem] border transition-colors",
                 active
-                  ? "border-[#E9B84A]/40 bg-[linear-gradient(180deg,#F2CE69,#C89519)] text-[#241804] shadow-[0_6px_16px_-8px_rgba(233,184,74,0.8)]"
+                  ? "vq-streak-lit border-[#E9B84A]/40 bg-[linear-gradient(180deg,#F2CE69,#C89519)] text-[#241804] shadow-[0_6px_16px_-8px_rgba(233,184,74,0.8)]"
                   : "border-white/[0.06] bg-white/[0.035] text-[#6E6555]",
                 day.today && "ring-1 ring-[#F7DA91]/80 ring-offset-2 ring-offset-[#100B05]"
               )}
@@ -158,7 +159,7 @@ export function StreakCard({ counts, streak, today }) {
           </p>
         ) : (
           <p className="flex items-center gap-1 text-right text-[0.65rem] font-semibold text-[#E9C46A]">
-            <Sparkles className="size-3" aria-hidden />
+            <Trophy className="size-3" aria-hidden />
             Legend
           </p>
         )}

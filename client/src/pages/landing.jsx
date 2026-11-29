@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 
 import { Emblem, Wordmark } from "@/components/brand-mark";
 
@@ -136,14 +135,9 @@ export default function Landing() {
 
           <Link
             to="/register"
-            className="vq-gold-button group mx-auto flex h-[clamp(3.2rem,6.8vh,3.6rem)] w-[75vw] max-w-[18.5rem] items-center justify-center gap-2 rounded-full text-[clamp(1.02rem,2.3vh,1.15rem)] font-semibold"
+            className="vq-gold-button mx-auto flex h-[clamp(3.2rem,6.8vh,3.6rem)] w-[75vw] max-w-[18.5rem] items-center justify-center rounded-full text-[clamp(1.02rem,2.3vh,1.15rem)] font-semibold"
           >
-            <span>Get Started</span>
-            <ArrowRight
-              aria-hidden="true"
-              className="size-[1.05em] transition-transform duration-300 group-hover:translate-x-0.5 group-active:translate-x-1"
-              strokeWidth={2.25}
-            />
+            Get Started
           </Link>
 
           <p className="mt-[clamp(0.85rem,2.2vh,1.25rem)] text-[0.8rem] text-[#9A8248] sm:text-sm">

@@ -67,10 +67,10 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
   return (
     <article
       className={cn(
-        "rounded-[1.6rem] border bg-[#0D0905]/75 p-4 transition-colors",
+        "rounded-[1.6rem] border bg-[#0D0905]/75 p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5",
         done
-          ? "border-[#E9B84A]/20"
-          : "border-[#E9B84A]/45 hover:border-[#E9B84A]/60"
+          ? "border-[#E9B84A]/20 hover:shadow-[0_18px_40px_-32px_rgba(233,184,74,0.6)]"
+          : "border-[#E9B84A]/45 hover:border-[#E9B84A]/60 hover:shadow-[0_18px_40px_-30px_rgba(233,184,74,0.55)]"
       )}
     >
       <div className="flex items-start gap-3.5">
@@ -80,13 +80,13 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
           aria-pressed={done}
           aria-label={(done ? "Mark as not done: " : "Complete: ") + task.title}
           className={cn(
-            "mt-0.5 grid size-11 shrink-0 place-items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
+            "vq-quest-check mt-0.5 grid size-11 shrink-0 place-items-center rounded-full border transition-[transform,border-color,background-color,box-shadow] duration-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
             done
-              ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
+              ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204] shadow-[0_0_20px_rgba(233,184,74,0.24)]"
               : "border-[#6D6454] bg-[#0B0804] hover:border-[#E9B84A]/60"
           )}
         >
-          {done && <Check className="size-4" strokeWidth={3} />}
+          {done && <Check className="vq-check-in size-4" strokeWidth={3} />}
         </button>
 
         <div className="min-w-0 flex-1 pt-0.5">
