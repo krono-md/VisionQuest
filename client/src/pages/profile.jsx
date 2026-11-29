@@ -22,6 +22,7 @@ import {
 
 import AvatarDialog from "@/components/avatar-dialog";
 import EditProfileDialog from "@/components/edit-profile-dialog";
+import { CommandTrigger } from "@/components/command-palette";
 import NotificationsDialog from "@/components/notifications-dialog";
 import SettingsDialog from "@/components/settings-dialog";
 import StreakDetailDialog from "@/components/streak-detail-dialog";
@@ -344,6 +345,7 @@ export default function Profile() {
   return (
     <>
       <header className="flex justify-end">
+        <CommandTrigger />
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}

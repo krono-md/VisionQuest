@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Briefcase, Calendar, Home, Plus, User, X } from "lucide-react";
 
+import CommandPalette, { OPEN_COMMAND_EVENT } from "@/components/command-palette";
+
 const NAV_ITEMS = [
   { id: "home", label: "Home", Icon: Home },
   { id: "quests", label: "Quests", Icon: Briefcase },
@@ -22,6 +24,7 @@ export default function AppShell({
   const { pathname } = useLocation();
   const [playNavIntro] = useState(() => !hasPlayedNavIntro);
   const [addMenuPhase, setAddMenuPhase] = useState("closed");
+  const [commandOpen, setCommandOpen] = useState(false);
   const addButtonRef = useRef(null);
   const addMenuRef = useRef(null);
   const firstAddActionRef = useRef(null);
@@ -45,6 +48,27 @@ export default function AppShell({
 
   useEffect(() => {
     hasPlayedNavIntro = true;
+  }, []);
+
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen(true);
+      }
+    }
+
+    function handleOpen() {
+      setCommandOpen(true);
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener(OPEN_COMMAND_EVENT, handleOpen);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener(OPEN_COMMAND_EVENT, handleOpen);
+    };
   }, []);
 
   useEffect(() => {
@@ -326,6 +350,8 @@ export default function AppShell({
           )}
         </div>
       </nav>
+
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
     </div>
   );
 }

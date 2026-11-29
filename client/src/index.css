@@ -441,6 +441,29 @@
   }
 }
 
+@keyframes vq-week-bar-rise {
+  from {
+    transform: scaleY(0.05);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vq-focus-breathe {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.38;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.7;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -764,6 +787,16 @@ html[data-reduce-motion="true"] *::after {
 
   .vq-check-in {
     animation: vq-check-pop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: center;
+  }
+
+  .vq-week-bar {
+    transform-origin: bottom;
+    animation: vq-week-bar-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .vq-focus-breathe {
+    animation: vq-focus-breathe 4.8s ease-in-out infinite;
     transform-origin: center;
   }
 

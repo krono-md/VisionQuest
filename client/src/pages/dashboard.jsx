@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Bell, CalendarPlus, Check, ListTodo } from "lucide-react";
+import { ArrowRight, Bell, CalendarPlus, Check, ChevronRight, ListTodo } from "lucide-react";
 
+import { CommandTrigger } from "@/components/command-palette";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import { StreakCard } from "@/components/streak-card";
 import StreakDetailDialog from "@/components/streak-detail-dialog";
+import WeeklyReviewDialog from "@/components/weekly-review-dialog";
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
 import { greeting, isoDaysAgo, todayISO } from "@/lib/date";
@@ -211,6 +213,7 @@ export default function Dashboard() {
   const [eventAddOpen, setEventAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
+  const [weekOpen, setWeekOpen] = useState(false);
 
   usePageAdd({
     addLabel: "Add new",
@@ -281,7 +284,7 @@ export default function Dashboard() {
   return (
     <>
       <header className="flex items-start justify-between gap-4">
-        <h1 className="min-w-0">
+        <h1 className="min-w-0 flex-1">
           <span className="block text-[1.15rem] font-normal text-[#D6C9B2]">
             {greeting()},
           </span>
@@ -289,6 +292,8 @@ export default function Dashboard() {
             {firstName}!
           </span>
         </h1>
+
+        <CommandTrigger />
 
         <button
           type="button"
@@ -336,6 +341,16 @@ export default function Dashboard() {
 
           <LevelRing level={level} progress={progress} xp={totalXP} />
         </div>
+
+        <button
+          type="button"
+          onClick={() => setWeekOpen(true)}
+          aria-haspopup="dialog"
+          className="relative mt-3 flex min-h-11 w-full items-center justify-between border-t border-white/[0.06] pt-3 text-left text-[0.73rem] text-[#A99D88] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+        >
+          <span>Week in review</span>
+          <ChevronRight className="size-3.5" strokeWidth={1.9} />
+        </button>
       </section>
 
       <StreakCard
@@ -568,6 +583,13 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+
+      <WeeklyReviewDialog
+        open={weekOpen}
+        onOpenChange={setWeekOpen}
+        tasks={userTasks}
+        events={userEvents}
+      />
 
       <StreakDetailDialog
         open={streakOpen}

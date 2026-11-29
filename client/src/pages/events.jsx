@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
+import { CommandTrigger } from "@/components/command-palette";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -190,8 +191,9 @@ export default function Events() {
   const { currentUser, preferences, userTasks, userEvents, toggleEventItem, deleteEvent } =
     useApp();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const focusedEventId = searchParams.get("event");
+  const wantsNewEvent = searchParams.get("new") === "event";
 
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -209,6 +211,14 @@ export default function Events() {
       document.title = previousTitle;
     };
   }, []);
+
+  useEffect(() => {
+    if (!wantsNewEvent) return;
+    setAddOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [wantsNewEvent]);
 
   const today = todayISO();
 
@@ -276,6 +286,8 @@ export default function Events() {
         <h1 className="min-w-0 flex-1 truncate text-[clamp(2.3rem,10vw,2.75rem)] font-semibold leading-none tracking-[-0.045em] text-[#F7EFDD]">
           Events
         </h1>
+
+        <CommandTrigger />
 
         <button
           type="button"

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
-import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Timer, Trash2 } from "lucide-react";
 
+import { CommandTrigger } from "@/components/command-palette";
+import FocusDialog from "@/components/focus-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -60,18 +62,20 @@ function dueLabel(iso, today) {
   };
 }
 
-function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
+function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete, onFocus }) {
   const due = task.frequency === "one-time" ? dueLabel(task.dueDate, today) : null;
   const streak = computeStreak(task.completedDates ?? [], task.frequency);
   const habit = habitInfo(task);
 
   return (
     <article
+      id={`quest-${task.id}`}
       className={cn(
-        "rounded-[1.6rem] border bg-[#0D0905]/75 p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5",
+        "scroll-mt-7 rounded-[1.6rem] border bg-[#0D0905]/75 p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5",
         done
           ? "border-[#E9B84A]/20 hover:shadow-[0_18px_40px_-32px_rgba(233,184,74,0.6)]"
-          : "border-[#E9B84A]/45 hover:border-[#E9B84A]/60 hover:shadow-[0_18px_40px_-30px_rgba(233,184,74,0.55)]"
+          : "border-[#E9B84A]/45 hover:border-[#E9B84A]/60 hover:shadow-[0_18px_40px_-30px_rgba(233,184,74,0.55)]",
+        highlighted && "border-[#E9C46A]/70 ring-2 ring-[#E9B84A]/35 ring-offset-2 ring-offset-[#0A0703]"
       )}
     >
       <div className="flex items-start gap-3.5">
@@ -157,6 +161,18 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
           </div>
         </div>
 
+        <div className="flex shrink-0 items-center gap-0.5">
+          {!done && (
+            <button
+              type="button"
+              onClick={() => onFocus(task)}
+              aria-label={"Start a focus session for " + task.title}
+              title="Focus session"
+              className="-mr-1 grid size-10 place-items-center rounded-full text-[#B7A98D] transition-colors hover:bg-[#E9B84A]/10 hover:text-[#E9C46A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 active:scale-95"
+            >
+              <Timer className="size-[17px]" strokeWidth={1.9} />
+            </button>
+          )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -190,6 +206,7 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      </div>
     </article>
   );
 }
@@ -198,6 +215,9 @@ export default function Quests() {
   const { currentUser, preferences, userTasks, userEvents, toggleTaskComplete, deleteTask } =
     useApp();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusedTaskId = searchParams.get("quest");
+  const wantsNewQuest = searchParams.get("new") === "quest";
 
   const [filter, setFilter] = useState("all");
   const [addOpen, setAddOpen] = useState(false);
@@ -205,6 +225,9 @@ export default function Quests() {
   const [editTask, setEditTask] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [focusTask, setFocusTask] = useState(null);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [highlightedTaskId, setHighlightedTaskId] = useState(null);
 
   usePageAdd({ addLabel: "Add quest", onAdd: () => setAddOpen(true) });
 
@@ -215,6 +238,44 @@ export default function Quests() {
       document.title = previousTitle;
     };
   }, []);
+
+  useEffect(() => {
+    if (!focusedTaskId) return undefined;
+
+    setFilter("all");
+    setHighlightedTaskId(focusedTaskId);
+
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(`quest-${focusedTaskId}`);
+      if (!target) return;
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
+    });
+    const timer = window.setTimeout(() => {
+      setHighlightedTaskId(null);
+      const next = new URLSearchParams(searchParams);
+      next.delete("quest");
+      setSearchParams(next, { replace: true });
+    }, 3200);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [focusedTaskId]);
+
+  useEffect(() => {
+    if (!wantsNewQuest) return;
+    setAddOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [wantsNewQuest]);
 
   const today = todayISO();
 
@@ -255,6 +316,8 @@ export default function Quests() {
         <h1 className="min-w-0 flex-1 truncate text-[clamp(2.3rem,10vw,2.75rem)] font-semibold leading-none tracking-[-0.045em] text-[#F7EFDD]">
           Quests
         </h1>
+
+        <CommandTrigger />
 
         <button
           type="button"
@@ -326,13 +389,25 @@ export default function Quests() {
               task={task}
               done={isTaskDone(task, today)}
               today={today}
+              highlighted={highlightedTaskId === task.id}
               onToggle={() => toggleTaskComplete(task.id)}
               onEdit={openEdit}
               onDelete={setDeleteTarget}
+              onFocus={(nextTask) => {
+                setFocusTask(nextTask);
+                setFocusOpen(true);
+              }}
             />
           ))}
         </div>
       )}
+
+      <FocusDialog
+        task={focusTask}
+        open={focusOpen}
+        onOpenChange={setFocusOpen}
+        onComplete={toggleTaskComplete}
+      />
 
       <NotificationsDialog
         open={notificationsOpen}
