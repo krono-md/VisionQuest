@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { Compass } from "lucide-react";
 
 import AuthShell from "@/components/auth-shell";
 import { PillField } from "@/components/pill-field";
 import { useApp } from "@/context/app-context";
+import { notify } from "@/lib/notify";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,7 +64,7 @@ export default function Login() {
       return;
     }
 
-    toast.success("Welcome back!");
+    notify({ title: "Welcome back", icon: Compass });
     navigate("/dashboard");
   }
 

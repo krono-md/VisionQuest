@@ -148,7 +148,8 @@ function EventCard({ event, today, onToggleItem, onEdit, onDelete }) {
 }
 
 export default function Events() {
-  const { currentUser, userTasks, userEvents, toggleEventItem, deleteEvent } = useApp();
+  const { currentUser, preferences, userTasks, userEvents, toggleEventItem, deleteEvent } =
+    useApp();
   const navigate = useNavigate();
 
   const [addOpen, setAddOpen] = useState(false);
@@ -182,7 +183,8 @@ export default function Events() {
   });
 
   const notifications = buildNotifications(userTasks, userEvents);
-  const hasAttention = notifications.some((item) => item.attention);
+  const hasAttention =
+    preferences.notificationDot && notifications.some((item) => item.attention);
 
   function openEdit(event) {
     setEditEvent(event);

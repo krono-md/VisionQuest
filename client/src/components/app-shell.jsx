@@ -46,8 +46,6 @@ export default function AppShell({
     hasPlayedNavIntro = true;
   }, []);
 
-  // The shell now survives navigation, so a menu opened on one module must not
-  // follow the user to the next one.
   useEffect(() => {
     setAddMenuPhase("closed");
   }, [pathname]);
@@ -255,11 +253,10 @@ export default function AppShell({
                     addMenuClosing ? "vq-menu-out pointer-events-none" : "vq-menu-in"
                   }`}
                 >
-                  <div className="vq-menu-header flex items-baseline justify-between px-2 pb-2.5 pt-1">
+                  <div className="vq-menu-header px-2 pb-2.5 pt-1">
                     <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#9B8F7A]">
                       Quick add
                     </p>
-                    <p className="text-[0.62rem] text-[#6F6555]">Choose one</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">

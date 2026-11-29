@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { Award, CalendarDays, ListPlus, RotateCcw, Trash2, Zap } from "lucide-react";
 
 import { todayISO, isoDaysAgo, isoDaysFromNow, weekKey } from "@/lib/date";
+import { notify } from "@/lib/notify";
 import {
   DEFAULT_XP,
   computeActivityStreak,
@@ -15,6 +16,16 @@ import { isTaskDone } from "@/lib/tasks";
 const STORAGE_KEY = "visionquest-data";
 
 const AppContext = createContext(null);
+
+const DEFAULT_PREFERENCES = {
+  notificationDot: true,
+  badgeAlerts: true,
+  reduceMotion: false,
+};
+
+function preferencesOf(user) {
+  return { ...DEFAULT_PREFERENCES, ...(user?.preferences ?? {}) };
+}
 
 export const DEMO_EMAIL = "demo@visionquest.app";
 export const DEMO_PASSWORD = "demo123";
@@ -98,6 +109,7 @@ function demoUser() {
     password: DEMO_PASSWORD,
     totalXP: 50 + 40 + 20 + 25,
     unlockedBadges: ["first-task", "streak-3", "first-event"],
+    preferences: { ...DEFAULT_PREFERENCES },
     createdAt: new Date().toISOString(),
   };
 
@@ -165,12 +177,19 @@ export function AppProvider({ children }) {
 
     if (!fresh.length) return next;
 
-    setTimeout(() => {
-      fresh.forEach((id) => {
-        const b = badgeById(id);
-        toast.success("Badge unlocked", { description: `${b.name} — ${b.description}` });
-      });
-    }, 100);
+    if (preferencesOf(user).badgeAlerts) {
+      setTimeout(() => {
+        fresh.forEach((id) => {
+          const b = badgeById(id);
+          notify({
+            title: "Badge unlocked",
+            description: `${b.name} — ${b.description}`,
+            icon: Award,
+            duration: 5000,
+          });
+        });
+      }, 100);
+    }
 
     return {
       ...next,
@@ -201,6 +220,7 @@ export function AppProvider({ children }) {
       password,
       totalXP: 0,
       unlockedBadges: [],
+      preferences: { ...DEFAULT_PREFERENCES },
       createdAt: new Date().toISOString(),
     };
 
@@ -261,7 +281,11 @@ export function AppProvider({ children }) {
     });
     const next = { ...data, tasks: [...data.tasks, task] };
     setData(next);
-    toast.success(`Task created (+${task.xpReward} XP on completion)`);
+    notify({
+      title: "Quest created",
+      description: `+${task.xpReward} XP when completed`,
+      icon: ListPlus,
+    });
   }
 
   function updateTask(taskId, input) {
@@ -277,7 +301,7 @@ export function AppProvider({ children }) {
 
   function deleteTask(taskId) {
     setData((prev) => ({ ...prev, tasks: prev.tasks.filter((t) => t.id !== taskId) }));
-    toast("Task deleted");
+    notify({ title: "Quest deleted", icon: Trash2, tone: "neutral" });
   }
 
   function toggleTaskComplete(taskId) {
@@ -318,7 +342,12 @@ export function AppProvider({ children }) {
     setData(next);
 
     if (alreadyDone) {
-      toast(`Marked as not done (−${task.xpReward} XP)`);
+      notify({
+        title: "Quest reopened",
+        description: `−${task.xpReward} XP`,
+        icon: RotateCcw,
+        tone: "neutral",
+      });
     } else {
       const { current } = computeStreak(completedDates, task.frequency);
       const activityAfter = computeActivityStreak(
@@ -326,13 +355,21 @@ export function AppProvider({ children }) {
       ).current;
       const extended = activityAfter > activityBefore;
 
-      toast.success(`+${task.xpReward} XP earned!`, {
-        description:
-          extended && activityAfter > 1
-            ? `Your ${activityAfter}-day streak is alive. Keep it going.`
-            : current > 1
-              ? `${current}-day streak on “${task.title}”`
-              : `“${task.title}” completed`,
+      const streakLabel =
+        extended && activityAfter > 1
+          ? `${activityAfter}-day streak`
+          : current > 1
+            ? `${current}-${task.frequency === "weekly" ? "week" : "day"} streak`
+            : null;
+
+      notify({
+        title: (
+          <>
+            <span className="text-[#E9C46A]">+{task.xpReward} XP</span> earned
+          </>
+        ),
+        description: `“${task.title}” completed${streakLabel ? ` · ${streakLabel}` : ""}`,
+        icon: Zap,
       });
     }
   }
@@ -346,13 +383,58 @@ export function AppProvider({ children }) {
     }));
   }
 
+  function updateProfile({ name, email }) {
+    const user = currentUser;
+    if (!user) return { ok: false, error: "You need to be signed in." };
+
+    const cleanName = name.trim();
+    const emailNorm = email.trim().toLowerCase();
+
+    if (!cleanName) return { ok: false, error: "Enter your name." };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNorm)) {
+      return { ok: false, error: "Enter a valid email address." };
+    }
+    if (
+      data.users.some(
+        (u) => u.id !== user.id && u.email.toLowerCase() === emailNorm
+      )
+    ) {
+      return { ok: false, error: "That email is already in use." };
+    }
+
+    setData((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === user.id ? { ...u, name: cleanName, email: emailNorm } : u
+      ),
+    }));
+    return { ok: true };
+  }
+
+  function updatePreferences(patch) {
+    const user = currentUser;
+    if (!user) return;
+    setData((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === user.id
+          ? { ...u, preferences: { ...preferencesOf(u), ...patch } }
+          : u
+      ),
+    }));
+  }
+
   function addEvent(input) {
     const user = currentUser;
     if (!user) return;
     const event = makeEvent(user.id, input);
     const next = syncBadges({ ...data, events: [...data.events, event] });
     setData(next);
-    toast.success(`Event created: ${event.title}`);
+    notify({
+      title: "Event created",
+      description: event.title,
+      icon: CalendarDays,
+    });
   }
 
   function updateEvent(eventId, input) {
@@ -364,7 +446,7 @@ export function AppProvider({ children }) {
 
   function deleteEvent(eventId) {
     setData((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== eventId) }));
-    toast("Event deleted");
+    notify({ title: "Event deleted", icon: Trash2, tone: "neutral" });
   }
 
   function addEventItem(eventId, text) {
@@ -409,6 +491,14 @@ export function AppProvider({ children }) {
     [data]
   );
 
+  const preferences = useMemo(() => preferencesOf(currentUser), [currentUser]);
+
+  useEffect(() => {
+    document.documentElement.dataset.reduceMotion = preferences.reduceMotion
+      ? "true"
+      : "false";
+  }, [preferences.reduceMotion]);
+
   const userTasks = useMemo(
     () => (currentUser ? data.tasks.filter((t) => t.userId === currentUser.id) : []),
     [data, currentUser]
@@ -421,6 +511,7 @@ export function AppProvider({ children }) {
 
   const value = {
     currentUser,
+    preferences,
     userTasks,
     userEvents,
     register,
@@ -429,6 +520,8 @@ export function AppProvider({ children }) {
     logout,
     resetAllData,
     updateAvatar,
+    updateProfile,
+    updatePreferences,
     addTask,
     updateTask,
     deleteTask,

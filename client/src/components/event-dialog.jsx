@@ -10,7 +10,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 
 import DateField from "@/components/date-field";
 import {
@@ -116,7 +116,7 @@ export default function EventDialog({ open, onOpenChange, event = null }) {
 
     if (event) {
       updateEvent(event.id, payload);
-      toast.success("Event updated");
+      notify({ title: "Event updated" });
     } else {
       addEvent(payload);
     }

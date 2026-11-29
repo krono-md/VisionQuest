@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CalendarRange, Sparkles, Sun, Zap } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 
 import DateField from "@/components/date-field";
 import {
@@ -61,7 +61,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
 
     if (task) {
       updateTask(task.id, payload);
-      toast.success("Quest updated");
+      notify({ title: "Quest updated" });
     } else {
       addTask({
         ...payload,

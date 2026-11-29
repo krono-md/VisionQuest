@@ -154,7 +154,7 @@ function LevelRing({ level, progress, xp }) {
 }
 
 export default function Dashboard() {
-  const { currentUser, userTasks, userEvents, toggleTaskComplete } = useApp();
+  const { currentUser, preferences, userTasks, userEvents, toggleTaskComplete } = useApp();
   const navigate = useNavigate();
 
   const [addOpen, setAddOpen] = useState(false);
@@ -219,7 +219,8 @@ export default function Dashboard() {
 
   const visibleQuests = todaysQuests.slice(0, 3);
   const notifications = buildNotifications(userTasks, userEvents);
-  const hasAttention = notifications.some((item) => item.attention);
+  const hasAttention =
+    preferences.notificationDot && notifications.some((item) => item.attention);
 
   if (!currentUser) return <Navigate to="/login" replace />;
 

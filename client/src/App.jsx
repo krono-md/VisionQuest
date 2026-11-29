@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 
 import AppLayout from "@/components/app-layout";
@@ -33,12 +32,10 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" disableTransitionOnChange>
-      <AppProvider>
-        <ScrollToTop />
-        <AppRoutes />
-        <Toaster position="top-right" richColors />
-      </AppProvider>
-    </ThemeProvider>
+    <AppProvider>
+      <ScrollToTop />
+      <AppRoutes />
+      <Toaster />
+    </AppProvider>
   );
 }

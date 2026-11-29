@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { Camera, Trash2 } from "lucide-react";
 
 import {
   Dialog,
@@ -13,6 +13,7 @@ import {
   dialogShellClass,
 } from "@/components/dialog-kit";
 import { useApp } from "@/context/app-context";
+import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
 const AVATAR_SIZE = 320;
@@ -99,7 +100,8 @@ export default function AvatarDialog({ open, onOpenChange, user, initials }) {
     try {
       const dataUrl = await makeAvatar(file);
       updateAvatar(dataUrl);
-      toast.success("Profile picture updated");
+      onOpenChange(false);
+      notify({ title: "Profile photo updated", icon: Camera });
     } catch {
       setError("That image couldn’t be read.");
     } finally {
@@ -167,7 +169,8 @@ export default function AvatarDialog({ open, onOpenChange, user, initials }) {
                 onClick={() => {
                   updateAvatar(null);
                   setError(null);
-                  toast("Profile picture removed");
+                  onOpenChange(false);
+                  notify({ title: "Profile photo removed", icon: Trash2, tone: "neutral" });
                 }}
                 disabled={busy}
                 className="h-10 rounded-full text-[0.8rem] font-medium text-[#8F8574] transition-colors hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40 disabled:opacity-50"

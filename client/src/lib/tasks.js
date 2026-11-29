@@ -1,6 +1,5 @@
 import { todayISO, weekKey } from "./date";
 
-// A weekly quest stays complete for the whole week; daily quests reset at midnight.
 export function isTaskDone(task, today = todayISO()) {
   const completedDates = task.completedDates ?? [];
 

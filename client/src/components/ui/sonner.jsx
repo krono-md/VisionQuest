@@ -1,40 +1,24 @@
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
-import { useTheme } from "next-themes"
 import { Toaster as Sonner } from "sonner";
 
-const Toaster = ({
-  ...props
-}) => {
-  const { theme = "system" } = useTheme()
+const Toaster = (props) => (
+  <Sonner
+    theme="dark"
+    position="bottom-center"
+    duration={3400}
+    gap={8}
+    expand
+    visibleToasts={2}
+    offset={{ bottom: 100 }}
+    mobileOffset={{ bottom: 100, left: 0, right: 0 }}
+    toastOptions={{
+      unstyled: true,
+      classNames: {
+        toast: "!mx-auto !w-[min(20rem,calc(100vw-2.5rem))]",
+      },
+    }}
+    style={{ "--width": "20rem" }}
+    {...props}
+  />
+);
 
-  return (
-    <Sonner
-      theme={theme}
-      className="toaster group"
-      icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
-      }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)"
-        }
-      }
-      {...props}
-    />
-  );
-}
-
-export { Toaster }
+export { Toaster };

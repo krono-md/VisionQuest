@@ -184,7 +184,8 @@ function QuestCard({ task, done, today, onToggle, onEdit, onDelete }) {
 }
 
 export default function Quests() {
-  const { currentUser, userTasks, userEvents, toggleTaskComplete, deleteTask } = useApp();
+  const { currentUser, preferences, userTasks, userEvents, toggleTaskComplete, deleteTask } =
+    useApp();
   const navigate = useNavigate();
 
   const [filter, setFilter] = useState("all");
@@ -213,7 +214,8 @@ export default function Quests() {
   });
 
   const notifications = buildNotifications(userTasks, userEvents);
-  const hasAttention = notifications.some((item) => item.attention);
+  const hasAttention =
+    preferences.notificationDot && notifications.some((item) => item.attention);
 
   function openEdit(task) {
     setEditTask(task);
