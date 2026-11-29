@@ -225,6 +225,17 @@
   }
 }
 
+@keyframes vq-calendar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes vq-rise {
   from {
     opacity: 0;
@@ -460,6 +471,11 @@
     animation: vq-module-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
+  .vq-calendar-in {
+    animation: vq-calendar-in 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: top center;
+  }
+
   .vq-rise {
     animation: vq-rise 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
@@ -643,6 +659,21 @@
 
   .vq-stagger > *[role="alert"] {
     animation: none;
+  }
+
+  .vq-badge-row + .vq-badge-row {
+    margin-top: -3.6%;
+  }
+
+  .vq-badge-hex {
+    width: calc((100% - 1.25rem) / 3);
+    aspect-ratio: 4.4 / 5;
+    height: auto;
+  }
+
+  .vq-badge-hex-icon {
+    width: 34%;
+    height: auto;
   }
 }
 

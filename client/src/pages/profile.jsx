@@ -123,6 +123,7 @@ function BadgeHex({
   earned,
   open,
   side,
+  fluid = false,
   onShow,
   onHide,
   onScheduleHide,
@@ -162,13 +163,19 @@ function BadgeHex({
             (earned ? ", earned. " : ", locked. ") +
             badge.description
           }
-          className="group shrink-0 rounded-[1.2rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0905]"
+          className={cn(
+            "group shrink-0 rounded-[1.2rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0905]",
+            fluid && "vq-badge-hex"
+          )}
         >
           <BadgeGlyph
             badge={badge}
             earned={earned}
-            className="h-[5rem] w-[4.4rem] transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] group-active:scale-100"
-            iconClassName="size-6"
+            className={cn(
+              "transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] group-active:scale-100",
+              fluid ? "h-full w-full" : "h-[5rem] w-[4.4rem]"
+            )}
+            iconClassName={fluid ? "vq-badge-hex-icon" : "size-6"}
           />
         </button>
       </PopoverPrimitive.Anchor>
@@ -297,14 +304,11 @@ function BadgeHoneycomb({ earned }) {
   }
 
   return (
-    <div className="mt-7 flex flex-col items-center">
+    <div className="mt-7 flex w-full flex-col items-center">
       {rows.map((row, rowIndex) => (
         <div
           key={rowIndex}
-          className={cn(
-            "flex items-center justify-center gap-2.5",
-            rowIndex > 0 && "-mt-2"
-          )}
+          className="vq-badge-row flex w-full items-center justify-center gap-2.5"
         >
           {row.map((badge) => (
             <BadgeHex
@@ -313,6 +317,7 @@ function BadgeHoneycomb({ earned }) {
               earned={earned.has(badge.id)}
               open={preview?.id === badge.id}
               side={side}
+              fluid
               onShow={() => showPreview(badge)}
               onHide={() => hidePreview(badge)}
               onScheduleHide={scheduleClose}
@@ -470,9 +475,6 @@ export default function Profile() {
             <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
               Streak
             </h2>
-            <p className="mt-1 text-[0.78rem] leading-snug text-[#8B8170]">
-              Show up any day to keep the flame alive.
-            </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/10 px-3 py-1.5">
             <Flame

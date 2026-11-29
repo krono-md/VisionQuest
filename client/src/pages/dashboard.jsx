@@ -319,9 +319,6 @@ export default function Dashboard() {
               className="group flex h-[10.5rem] w-full flex-col justify-end rounded-[1.5rem] border border-dashed border-[#E9B84A]/20 bg-[#0E0A06]/60 p-4 transition-colors hover:border-[#E9B84A]/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
             >
               <p className="text-[1.02rem] font-semibold text-[#EDE3CF]">Nothing planned yet</p>
-              <p className="mt-1 text-[0.78rem] text-[#948A78]">
-                Trips, exams, and birthdays will show up here.
-              </p>
               <span className="mt-3 inline-flex items-center gap-1 text-[0.72rem] font-medium text-[#C9A85B]">
                 Plan something
                 <ArrowRight
@@ -385,7 +382,6 @@ export default function Dashboard() {
           {todaysQuests.length === 0 ? (
             <div className="px-5 py-9 text-center">
               <p className="text-sm font-medium text-[#D8CDB6]">No quests for today</p>
-              <p className="mt-1 text-xs text-[#8B8170]">Add one to start building momentum.</p>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}

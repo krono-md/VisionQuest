@@ -1,21 +1,28 @@
 import { useEffect, useState } from "react";
+import { CalendarRange, Sparkles, Sun, Zap } from "lucide-react";
 import { toast } from "sonner";
 
+import DateField from "@/components/date-field";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogActions,
+  DialogBackdrop,
+  DialogHeaderBlock,
+  FieldLabel,
+  FormError,
+  dialogShellClass,
+  fieldInputClass,
+  fieldLabelClass,
+  fieldTextareaClass,
+} from "@/components/dialog-kit";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useApp } from "@/context/app-context";
 import { DEFAULT_XP } from "@/lib/gamification";
 import { cn } from "@/lib/utils";
 
-const FREQUENCY_OPTIONS = [
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-  { value: "one-time", label: "Once" },
+const REPEAT_OPTIONS = [
+  { value: "daily", label: "Daily", Icon: Sun },
+  { value: "weekly", label: "Weekly", Icon: CalendarRange },
+  { value: "one-time", label: "Once", Icon: Sparkles },
 ];
 
 export default function QuestDialog({ open, onOpenChange, task = null }) {
@@ -67,21 +74,21 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-        <DialogHeader>
-          <DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-            {task ? "Edit quest" : "New quest"}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-[#958A77]">
-            {task ? "Adjust the details and keep going." : "One small step for today."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        showCloseButton={false}
+        className={dialogShellClass}
+        onOpenAutoFocus={(focusEvent) => {
+          focusEvent.preventDefault();
+          focusEvent.currentTarget.querySelector("input")?.focus();
+        }}
+      >
+        <DialogBackdrop />
 
-        <form onSubmit={handleSubmit} className="mt-5 grid gap-4">
+        <DialogHeaderBlock title={task ? "Edit quest" : "New quest"} />
+
+        <form onSubmit={handleSubmit} className="relative mt-5 grid gap-4 px-6">
           <div>
-            <label htmlFor="quest-title" className="sr-only">
-              Quest name
-            </label>
+            <FieldLabel>Quest name</FieldLabel>
             <input
               id="quest-title"
               type="text"
@@ -94,81 +101,98 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
                 setError("");
               }}
               placeholder="e.g. Walk for 20 minutes"
-              className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-[0.95rem] text-[#F6EEDC] outline-none transition-colors placeholder:text-[#6F6656] focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20"
+              className={fieldInputClass}
             />
-            {error && (
-              <p role="alert" className="mt-2 pl-1 text-xs text-[#E9A28C]">
-                {error}
-              </p>
-            )}
+            <FormError>{error}</FormError>
           </div>
 
           <div>
-            <label htmlFor="quest-description" className="sr-only">
-              Quest description
-            </label>
+            <FieldLabel optional>Note</FieldLabel>
             <textarea
               id="quest-description"
               rows={2}
               maxLength={160}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Add a short note (optional)"
-              className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[0.9rem] leading-relaxed text-[#F6EEDC] outline-none transition-colors placeholder:text-[#6F6656] focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20"
+              placeholder="What does done look like?"
+              className={cn(fieldTextareaClass, "min-h-[4.25rem]")}
             />
           </div>
 
-          <fieldset>
-            <legend className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#8F8574]">
-              Repeat
-            </legend>
+          <fieldset className="min-w-0 border-0 p-0">
+            <legend className={fieldLabelClass}>Repeat</legend>
+
             <div className="grid grid-cols-3 gap-2">
-              {FREQUENCY_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setFrequency(option.value)}
-                  aria-pressed={frequency === option.value}
-                  className={cn(
-                    "h-11 rounded-full border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50",
-                    frequency === option.value
-                      ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
-                      : "border-white/10 bg-white/[0.03] text-[#B9AD97] hover:border-white/20 hover:text-[#F0E6D2]"
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
+              {REPEAT_OPTIONS.map(({ value, label, Icon }) => {
+                const selected = frequency === value;
+
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => {
+                      setFrequency(value);
+
+                      if (value === "one-time") {
+                        requestAnimationFrame(() => {
+                          document
+                            .querySelector('[data-slot="dialog-content"]')
+                            ?.scrollTo({
+                              top: Number.MAX_SAFE_INTEGER,
+                              behavior: "smooth",
+                            });
+                        });
+                      }
+                    }}
+                    aria-pressed={selected}
+                    className={cn(
+                      "flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50",
+                      selected
+                        ? "border-[#F3D488]/70 bg-[linear-gradient(180deg,#F7DC97_0%,#E6B94D_55%,#CD9820_100%)] text-[#241804] shadow-[0_10px_24px_-14px_rgba(233,184,74,0.9)]"
+                        : "border-white/[0.08] bg-white/[0.03] text-[#B9AD97] hover:border-white/15 hover:bg-white/[0.05]"
+                    )}
+                  >
+                    <Icon
+                      aria-hidden
+                      className={cn(
+                        "size-[15px]",
+                        selected ? "text-[#2A1C05]" : "text-[#C9A85B]"
+                      )}
+                      strokeWidth={1.9}
+                    />
+                    <span className="text-[0.72rem] font-semibold leading-none">
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
 
+          <p className="flex items-center gap-1.5 text-[0.7rem] text-[#8F8574]">
+            <Zap aria-hidden className="size-3 shrink-0 text-[#C9A85B]" strokeWidth={2} />
+            Earns
+            <span className="font-semibold text-[#C9A85B]">
+              +{DEFAULT_XP[frequency]} XP
+            </span>
+            {frequency === "one-time" ? "when completed." : "each completion."}
+          </p>
+
           {frequency === "one-time" && (
-            <div>
-              <label
-                htmlFor="quest-due-date"
-                className="mb-2 block text-[0.68rem] font-medium uppercase tracking-[0.14em] text-[#8F8574]"
-              >
-                Due date{" "}
-                <span className="normal-case tracking-normal text-[#6F6656]">
-                  (optional)
-                </span>
-              </label>
-              <input
-                id="quest-due-date"
-                type="date"
-                value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
-                className="h-11 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-[0.82rem] text-[#F6EEDC] outline-none transition-colors focus:border-[#E9B84A]/50 focus:ring-2 focus:ring-[#E9B84A]/20 [color-scheme:dark]"
-              />
-            </div>
+            <DateField
+              id="quest-due-date"
+              label="Due date"
+              optional
+              value={dueDate}
+              onChange={setDueDate}
+              placeholder="No due date"
+            />
           )}
 
-          <button
-            type="submit"
-            className="vq-gold-button mt-1 h-12 w-full rounded-full text-base font-semibold"
-          >
-            {task ? "Save changes" : "Add quest"}
-          </button>
+          <DialogActions
+            onCancel={() => onOpenChange(false)}
+            submitLabel={task ? "Save changes" : "Add quest"}
+          />
         </form>
       </DialogContent>
     </Dialog>

@@ -4,13 +4,13 @@ import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide
 
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogActions,
+  DialogBackdrop,
+  DialogHeaderBlock,
+  dialogShellClass,
+} from "@/components/dialog-kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -219,9 +219,6 @@ export default function Events() {
       {events.length === 0 ? (
         <div className="mt-8 rounded-[1.6rem] border border-dashed border-[#E9B84A]/20 px-6 py-10 text-center">
           <p className="text-sm font-medium text-[#D8CDB6]">Nothing planned yet</p>
-          <p className="mt-1 text-xs text-[#8B8170]">
-            Trips, exams, and birthdays will show up here.
-          </p>
           <button
             type="button"
             onClick={() => setAddOpen(true)}
@@ -260,34 +257,33 @@ export default function Events() {
           if (!open) setDeleteTarget(null);
         }}
       >
-        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-          <DialogHeader>
-            <DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-              Delete event?
-            </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed text-[#958A77]">
-              {deleteTarget ? "\u201c" + deleteTarget.title + "\u201d will be removed. This can\u2019t be undone." : ""}
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent showCloseButton={false} className={dialogShellClass}>
+          <DialogBackdrop />
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setDeleteTarget(null)}
-              className="h-11 rounded-full border border-white/10 text-sm font-medium text-[#D9CDB6] transition-colors hover:border-white/20 hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                deleteEvent(deleteTarget.id);
+          <DialogHeaderBlock
+            eyebrow="Remove event"
+            title="Delete this event?"
+            description="This can’t be undone."
+          />
+
+          <div className="relative px-6 pt-5">
+            <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+              <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 bg-[#E9A28C]/70" />
+              <p className="min-w-0 text-[0.9rem] font-medium leading-snug text-[#F2E9D7]">
+                {deleteTarget?.title}
+              </p>
+            </div>
+
+            <DialogActions
+              onCancel={() => setDeleteTarget(null)}
+              submitLabel="Delete event"
+              submitType="button"
+              onSubmit={() => {
+                if (deleteTarget) deleteEvent(deleteTarget.id);
                 setDeleteTarget(null);
               }}
-              className="h-11 rounded-full border border-[#E9A28C]/30 bg-[#E9A28C]/10 text-sm font-semibold text-[#E9A28C] transition-colors hover:bg-[#E9A28C]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
-            >
-              Delete
-            </button>
+              tone="danger"
+            />
           </div>
         </DialogContent>
       </Dialog>

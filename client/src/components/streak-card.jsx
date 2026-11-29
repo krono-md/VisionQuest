@@ -97,12 +97,6 @@ function StreakTrail({ counts, today }) {
 
 export function StreakCard({ counts, streak, today }) {
   const milestone = nextStreakMilestone(streak.current);
-  const activeToday = (counts[today] ?? 0) > 0;
-  const message = activeToday
-    ? "You showed up today. Keep the fire going."
-    : streak.current > 0
-      ? "One quest today keeps the flame alive."
-      : "Complete a quest to spark your first streak.";
 
   return (
     <section
@@ -157,14 +151,13 @@ export function StreakCard({ counts, streak, today }) {
         <StreakTrail counts={counts} today={today} />
       </div>
 
-      <div className="relative mt-3 flex items-start justify-between gap-3 border-t border-white/[0.06] pt-2.5">
-        <p className="min-w-0 flex-1 text-[0.7rem] leading-snug text-[#9A8F7B]">{message}</p>
+      <div className="relative mt-3 flex items-center justify-end border-t border-white/[0.06] pt-2.5">
         {milestone.next ? (
-          <p className="shrink-0 text-right text-[0.65rem] font-semibold leading-snug text-[#C9A85B]">
+          <p className="text-right text-[0.65rem] font-semibold leading-snug text-[#C9A85B]">
             {milestone.remaining}d to {milestone.next.name}
           </p>
         ) : (
-          <p className="flex shrink-0 items-center gap-1 text-right text-[0.65rem] font-semibold text-[#E9C46A]">
+          <p className="flex items-center gap-1 text-right text-[0.65rem] font-semibold text-[#E9C46A]">
             <Sparkles className="size-3" aria-hidden />
             Legend
           </p>
@@ -216,22 +209,9 @@ export function StreakHeatmap({ counts, today }) {
         })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[0.68rem] text-[#8B8170]">
-          {activeDays} active {activeDays === 1 ? "day" : "days"} in the last 5 weeks
-        </p>
-        <div className="flex items-center gap-1.5 text-[0.58rem] text-[#6E6555]">
-          <span>Less</span>
-          {LEVEL_CLASSES.map((className, index) => (
-            <span
-              key={index}
-              aria-hidden
-              className={cn("size-2.5 rounded-[0.2rem] border", className)}
-            />
-          ))}
-          <span>More</span>
-        </div>
-      </div>
+      <p className="mt-3 text-[0.68rem] text-[#8B8170]">
+        {activeDays} active {activeDays === 1 ? "day" : "days"} in the last 5 weeks
+      </p>
     </div>
   );
 }
@@ -248,7 +228,7 @@ export function StreakMilestoneProgress({ current }) {
         </p>
         <p className="text-right text-[0.72rem] font-semibold text-[#D8C49A]">
           {milestone.next
-            ? `${milestone.next.name} · ${milestone.next.days} days`
+            ? `${milestone.next.name} · in ${milestone.remaining} ${milestone.remaining === 1 ? "day" : "days"}`
             : "All milestones cleared"}
         </p>
       </div>
@@ -258,11 +238,6 @@ export function StreakMilestoneProgress({ current }) {
           style={{ width: `${progress * 100}%` }}
         />
       </div>
-      <p className="mt-2 text-[0.68rem] text-[#8B8170]">
-        {milestone.next
-          ? `${milestone.remaining} more ${milestone.remaining === 1 ? "day" : "days"} to go`
-          : "You have reached the highest streak milestone."}
-      </p>
     </div>
   );
 }

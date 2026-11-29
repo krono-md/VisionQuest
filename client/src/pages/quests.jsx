@@ -4,13 +4,13 @@ import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Trash2 } from 
 
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DialogActions,
+  DialogBackdrop,
+  DialogHeaderBlock,
+  dialogShellClass,
+} from "@/components/dialog-kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -285,11 +285,6 @@ export default function Quests() {
                 ? "No habits yet"
                 : "No " + activeFilter.label.toLowerCase() + " quests"}
           </p>
-          <p className="mt-1 text-xs text-[#8B8170]">
-            {filter === "all"
-              ? "Add one to start building momentum."
-              : "Try another filter, or add a new quest."}
-          </p>
           <button
             type="button"
             onClick={() => setAddOpen(true)}
@@ -329,34 +324,33 @@ export default function Quests() {
           if (!open) setDeleteTarget(null);
         }}
       >
-        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 rounded-[1.5rem] border-[#E9B84A]/20 bg-[#100C07] p-6 text-[#F6EEDC] sm:max-w-[22rem]">
-          <DialogHeader>
-            <DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.01em] text-[#F7EFDD]">
-              Delete quest?
-            </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed text-[#958A77]">
-              {deleteTarget ? "\u201c" + deleteTarget.title + "\u201d will be removed. This can\u2019t be undone." : ""}
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent showCloseButton={false} className={dialogShellClass}>
+          <DialogBackdrop />
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setDeleteTarget(null)}
-              className="h-11 rounded-full border border-white/10 text-sm font-medium text-[#D9CDB6] transition-colors hover:border-white/20 hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                deleteTask(deleteTarget.id);
+          <DialogHeaderBlock
+            eyebrow="Remove quest"
+            title="Delete this quest?"
+            description="This can’t be undone."
+          />
+
+          <div className="relative px-6 pt-5">
+            <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+              <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 bg-[#E9A28C]/70" />
+              <p className="min-w-0 text-[0.9rem] font-medium leading-snug text-[#F2E9D7]">
+                {deleteTarget?.title}
+              </p>
+            </div>
+
+            <DialogActions
+              onCancel={() => setDeleteTarget(null)}
+              submitLabel="Delete quest"
+              submitType="button"
+              onSubmit={() => {
+                if (deleteTarget) deleteTask(deleteTarget.id);
                 setDeleteTarget(null);
               }}
-              className="h-11 rounded-full border border-[#E9A28C]/30 bg-[#E9A28C]/10 text-sm font-semibold text-[#E9A28C] transition-colors hover:bg-[#E9A28C]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
-            >
-              Delete
-            </button>
+              tone="danger"
+            />
           </div>
         </DialogContent>
       </Dialog>
