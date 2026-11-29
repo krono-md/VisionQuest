@@ -2,6 +2,21 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Award, CalendarDays, ListPlus, RotateCcw, Trash2, Zap } from "lucide-react";
 
 import { todayISO, isoDaysAgo, isoDaysFromNow, weekKey } from "@/lib/date";
+import {
+  DEFAULT_CHARACTER_ID,
+  addJourneyAward,
+  awardForTask,
+  createJourney,
+  crossedMilestones,
+  distanceMultiplier,
+  ensureJourneyData,
+  formatDistance,
+  formatDistanceGain,
+  journeyOf,
+  removeJourneyAwards,
+  totalDistanceForUser,
+  unlockedCharacterIds,
+} from "@/lib/journey";
 import { notify } from "@/lib/notify";
 import {
   DEFAULT_XP,
@@ -153,7 +168,7 @@ function demoUser() {
 function loadInitialData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return ensureJourneyData(JSON.parse(raw));
   } catch {
   }
   return { users: [], sessionId: null, tasks: [], events: [] };
@@ -161,6 +176,7 @@ function loadInitialData() {
 
 export function AppProvider({ children }) {
   const [data, setData] = useState(loadInitialData);
+  const [lastAward, setLastAward] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -221,6 +237,7 @@ export function AppProvider({ children }) {
       totalXP: 0,
       unlockedBadges: [],
       preferences: { ...DEFAULT_PREFERENCES },
+      journey: createJourney(),
       createdAt: new Date().toISOString(),
     };
 
@@ -231,6 +248,7 @@ export function AppProvider({ children }) {
       tasks: [...data.tasks, ...starterTasks(user.id)],
     };
     setData(next);
+    setLastAward(null);
     return { ok: true };
   }
 
@@ -243,6 +261,7 @@ export function AppProvider({ children }) {
       return { ok: false, error: "Incorrect email or password." };
     }
     setData({ ...data, sessionId: user.id });
+    setLastAward(null);
     return { ok: true };
   }
 
@@ -250,26 +269,32 @@ export function AppProvider({ children }) {
     const existing = data.users.find((u) => u.email === DEMO_EMAIL);
     if (existing) {
       setData({ ...data, sessionId: existing.id });
+      setLastAward(null);
       return { ok: true };
     }
     const seeded = demoUser();
-    setData({
-      ...data,
-      users: [...data.users, seeded.user],
-      sessionId: seeded.user.id,
-      tasks: [...data.tasks, ...seeded.tasks],
-      events: [...data.events, ...seeded.events],
-    });
+    setData(
+      ensureJourneyData({
+        ...data,
+        users: [...data.users, seeded.user],
+        sessionId: seeded.user.id,
+        tasks: [...data.tasks, ...seeded.tasks],
+        events: [...data.events, ...seeded.events],
+      })
+    );
+    setLastAward(null);
     return { ok: true };
   }
 
   function logout() {
     setData({ ...data, sessionId: null });
+    setLastAward(null);
   }
 
   function resetAllData() {
     localStorage.removeItem(STORAGE_KEY);
     setData({ users: [], sessionId: null, tasks: [], events: [] });
+    setLastAward(null);
   }
 
   function addTask(input) {
@@ -361,40 +386,103 @@ export function AppProvider({ children }) {
 
     let next = { ...data, tasks: data.tasks.map((t) => (t.id === taskId ? { ...t, completedDates } : t)) };
     next = addXP(task.userId, xpDelta, next);
-    next = syncBadges(next);
-    setData(next);
 
     if (alreadyDone) {
+      const removedDates = task.completedDates.filter((date) => !completedDates.includes(date));
+      const xpUser = next.users.find((user) => user.id === task.userId);
+      const removedMeters = removedDates.reduce(
+        (sum, date) => sum + (journeyOf(xpUser).awards?.[task.id]?.[date]?.meters ?? 0),
+        0
+      );
+      let nextUser = removeJourneyAwards(xpUser, task.id, removedDates);
+      if (
+        !unlockedCharacterIds(totalDistanceForUser(nextUser)).includes(journeyOf(nextUser).characterId)
+      ) {
+        nextUser = {
+          ...nextUser,
+          journey: { ...journeyOf(nextUser), characterId: DEFAULT_CHARACTER_ID },
+        };
+      }
+      next = {
+        ...next,
+        users: next.users.map((user) => (user.id === nextUser.id ? nextUser : user)),
+      };
+      next = syncBadges(next);
+      setLastAward(null);
+      setData(next);
+
       notify({
         title: "Quest reopened",
-        description: `−${task.xpReward} XP`,
+        description: `−${Math.abs(xpDelta)} XP${removedMeters ? ` · −${formatDistance(removedMeters)}` : ""}`,
         icon: RotateCcw,
         tone: "neutral",
       });
-    } else {
-      const { current } = computeStreak(completedDates, task.frequency);
-      const activityAfter = computeActivityStreak(
-        next.tasks.filter((t) => t.userId === task.userId)
-      ).current;
-      const extended = activityAfter > activityBefore;
-
-      const streakLabel =
-        extended && activityAfter > 1
-          ? `${activityAfter}-day streak`
-          : current > 1
-            ? `${current}-${task.frequency === "weekly" ? "week" : "day"} streak`
-            : null;
-
-      notify({
-        title: (
-          <>
-            <span className="text-[#E9C46A]">+{task.xpReward} XP</span> earned
-          </>
-        ),
-        description: `“${task.title}” completed${streakLabel ? ` · ${streakLabel}` : ""}`,
-        icon: Zap,
-      });
+      return;
     }
+
+    const activityAfter = computeActivityStreak(
+      next.tasks.filter((t) => t.userId === task.userId)
+    ).current;
+    const multiplier = distanceMultiplier(activityAfter);
+    const award = awardForTask(task, multiplier);
+    const xpUser = next.users.find((user) => user.id === task.userId);
+    const nextUser = addJourneyAward(xpUser, task.id, today, award);
+    const totalBefore = totalDistanceForUser(currentUser);
+    const totalAfter = totalDistanceForUser(nextUser);
+    const milestones = crossedMilestones(totalBefore, totalAfter);
+
+    next = {
+      ...next,
+      users: next.users.map((user) => (user.id === nextUser.id ? nextUser : user)),
+    };
+    next = syncBadges(next);
+    setData(next);
+    setLastAward({
+      id: uid(),
+      taskTitle: task.title,
+      meters: award.meters,
+      multiplier: award.multiplier,
+      totalBefore,
+      totalAfter,
+      milestone: milestones.length ? milestones[milestones.length - 1] : null,
+      createdAt: Date.now(),
+    });
+
+    const { current } = computeStreak(completedDates, task.frequency);
+    const extended = activityAfter > activityBefore;
+    const streakLabel =
+      extended && activityAfter > 1
+        ? `${activityAfter}-day streak`
+        : current > 1
+          ? `${current}-${task.frequency === "weekly" ? "week" : "day"} streak`
+          : null;
+
+    notify({
+      title: (
+        <>
+          <span className="text-[#E9C46A]">+{task.xpReward} XP</span> earned
+        </>
+      ),
+      description: `“${task.title}” completed · ${formatDistanceGain(award.meters)}${streakLabel ? ` · ${streakLabel}` : ""}`,
+      icon: Zap,
+    });
+  }
+
+  function selectJourneyCharacter(characterId) {
+    const user = currentUser;
+    if (!user || !unlockedCharacterIds(totalDistanceForUser(user)).includes(characterId)) {
+      return false;
+    }
+
+    setData((prev) => ({
+      ...prev,
+      users: prev.users.map((item) =>
+        item.id === user.id
+          ? { ...item, journey: { ...journeyOf(item), characterId } }
+          : item
+      ),
+    }));
+    return true;
   }
 
   function updateAvatar(avatar) {
@@ -568,6 +656,9 @@ export function AppProvider({ children }) {
     updateAvatar,
     updateProfile,
     updatePreferences,
+    selectJourneyCharacter,
+    lastAward,
+    clearLastAward: () => setLastAward(null),
     addTask,
     updateTask,
     deleteTask,

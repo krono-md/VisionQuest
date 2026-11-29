@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Bell, CalendarPlus, Check, ChevronRight, ListTodo } from "lucide-react";
+import { ArrowRight, Bell, CalendarPlus, ChevronRight, ListTodo } from "lucide-react";
 
+import CharacterPicker from "@/components/character-picker";
 import { CommandTrigger } from "@/components/command-palette";
 import EventDialog from "@/components/event-dialog";
+import JourneyCard from "@/components/journey-card";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
-import { StreakCard } from "@/components/streak-card";
 import StreakDetailDialog from "@/components/streak-detail-dialog";
 import WeeklyReviewDialog from "@/components/weekly-review-dialog";
 import { useApp } from "@/context/app-context";
@@ -16,20 +17,13 @@ import {
   XP_PER_LEVEL,
   computeActivityStreak,
   completionCounts,
-  habitInfo,
   levelFromXP,
   levelProgress,
   xpToNextLevel,
 } from "@/lib/gamification";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
-import { isTaskDone, sortTasksByUrgency } from "@/lib/tasks";
+import { sortTasksByUrgency } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
-
-const FREQUENCY_LABEL = {
-  daily: "Daily",
-  weekly: "Weekly",
-  "one-time": "One-time",
-};
 
 function LevelRing({ level, progress, xp }) {
   const [hovered, setHovered] = useState(false);
@@ -214,6 +208,7 @@ export default function Dashboard() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
+  const [characterPickerOpen, setCharacterPickerOpen] = useState(false);
 
   usePageAdd({
     addLabel: "Add new",
@@ -274,7 +269,6 @@ export default function Dashboard() {
     today
   );
 
-  const visibleQuests = todaysQuests.slice(0, 3);
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
     preferences.notificationDot && notifications.some((item) => item.attention);
@@ -310,6 +304,15 @@ export default function Dashboard() {
           )}
         </button>
       </header>
+
+      <JourneyCard
+        tasks={todaysQuests}
+        streak={streak}
+        onOpenStreak={() => setStreakOpen(true)}
+        onCustomize={() => setCharacterPickerOpen(true)}
+        onViewAll={() => navigate("/quests")}
+        onAdd={() => setAddOpen(true)}
+      />
 
       <section
         aria-labelledby="week-heading"
@@ -352,13 +355,6 @@ export default function Dashboard() {
           <ChevronRight className="size-3.5" strokeWidth={1.9} />
         </button>
       </section>
-
-      <StreakCard
-        counts={activityCounts}
-        streak={streak}
-        today={today}
-        onOpen={() => setStreakOpen(true)}
-      />
 
       <section id="upcoming-events" className="mt-9 scroll-mt-6">
         <div className="flex items-end justify-between gap-4">
@@ -467,122 +463,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section id="today-quests" className="mt-9 scroll-mt-6">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="text-[1.3rem] font-semibold tracking-[-0.02em] text-[#F3EBD9]">
-            Today&apos;s quests
-          </h2>
-          {todaysQuests.length > 3 && (
-            <button
-              type="button"
-              onClick={() => navigate("/quests")}
-              className="group -my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm text-[#B7AB95] transition-colors hover:text-[#E9D9B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
-            >
-              View all
-              <ArrowRight
-                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                strokeWidth={1.8}
-              />
-            </button>
-          )}
-        </div>
-
-        <div className="mt-4 overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[#0D0905]/80">
-          {todaysQuests.length === 0 ? (
-            <div className="px-5 py-9 text-center">
-              <p className="text-sm font-medium text-[#D8CDB6]">No quests for today</p>
-              <button
-                type="button"
-                onClick={() => setAddOpen(true)}
-                className="vq-gold-button mt-4 inline-flex h-11 items-center justify-center rounded-full px-5 text-xs font-semibold"
-              >
-                Add a quest
-              </button>
-            </div>
-          ) : (
-            <ul className="divide-y divide-[#E9B84A]/12">
-              {visibleQuests.map((task) => {
-                const done = isTaskDone(task, today);
-                const habit = habitInfo(task);
-                const dueCopy =
-                  !done && task.frequency === "one-time" && task.dueDate
-                    ? task.dueDate < today
-                      ? "Overdue"
-                      : task.dueDate === today
-                        ? "Due today"
-                        : null
-                    : null;
-
-                return (
-                  <li key={task.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleTaskComplete(task.id)}
-                      aria-pressed={done}
-                      aria-label={(done ? "Mark as not done: " : "Complete: ") + task.title}
-                      className="group flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-white/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E9B84A]/40"
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "grid size-[22px] shrink-0 place-items-center rounded-full border transition-colors",
-                          done
-                            ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
-                            : "border-[#E9B84A]/35 group-hover:border-[#E9B84A]/60"
-                        )}
-                      >
-                        {done && <Check className="vq-check-in size-3.5" strokeWidth={3} />}
-                      </span>
-
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={cn(
-                            "block truncate text-[1.02rem] font-medium",
-                            done
-                              ? "text-[#8E8574] line-through decoration-[#8E8574]/40"
-                              : "text-[#F4ECDB]"
-                          )}
-                        >
-                          {task.title}
-                        </span>
-                        <span className="mt-0.5 block text-[0.72rem] text-[#8B8170]">
-                          {FREQUENCY_LABEL[task.frequency] || "Daily"}
-                          {dueCopy && (
-                            <span
-                              className={
-                                dueCopy === "Overdue"
-                                  ? "text-[#E9A28C]"
-                                  : "text-[#C9A85B]"
-                              }
-                            >
-                              {" · "}
-                              {dueCopy}
-                            </span>
-                          )}
-                          {habit.isHabit && (
-                            <span className="text-[#C9A85B]"> · Habit</span>
-                          )}
-                        </span>
-                      </span>
-
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-2.5 py-1 text-[0.68rem] font-semibold",
-                          done
-                            ? "bg-white/[0.04] text-[#7E7565]"
-                            : "bg-[#E9B84A]/12 text-[#E0B04A]"
-                        )}
-                      >
-                        +{task.xpReward}XP
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </section>
+      <CharacterPicker open={characterPickerOpen} onOpenChange={setCharacterPickerOpen} />
 
       <WeeklyReviewDialog
         open={weekOpen}
