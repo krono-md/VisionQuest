@@ -252,7 +252,7 @@ export default function Quests() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Quests · VisionQuest";
+    document.title = "Quests";
     return () => {
       document.title = previousTitle;
     };

@@ -306,7 +306,7 @@ export default function Profile() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Profile · VisionQuest";
+    document.title = "Profile";
     return () => {
       document.title = previousTitle;
     };

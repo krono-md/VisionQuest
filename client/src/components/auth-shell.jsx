@@ -15,7 +15,7 @@ export default function AuthShell({ title, pageTitle, subtitle, children }) {
     body.style.backgroundColor = "#0A0703";
     documentElement.style.backgroundColor = "#0A0703";
     documentElement.style.colorScheme = "dark";
-    document.title = `${resolvedPageTitle} · VisionQuest`;
+    document.title = resolvedPageTitle;
 
     return () => {
       body.style.backgroundColor = prevBody;
