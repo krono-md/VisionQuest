@@ -44,6 +44,7 @@ function preferencesOf(user) {
 
 export const DEMO_EMAIL = "demo@visionquest.app";
 export const DEMO_PASSWORD = "demo123";
+const DEMO_VERSION = 2;
 
 function makeTask(userId, { title, description = "", taskType, frequency, dueDate = null, xpReward, completedDates = [], eventId = null }) {
   return {
@@ -88,81 +89,232 @@ function starterTasks(userId) {
 
 function demoUser() {
   const id = uid();
-  const water = makeTask(id, {
-    title: "Drink 8 glasses of water",
-    description: "Stay hydrated throughout the day.",
-    taskType: "habit",
-    frequency: "daily",
-    completedDates: [5, 4, 3, 2, 1].map((n) => isoDaysAgo(n)),
+  const today = todayISO();
+
+  const sprint = makeEvent(id, {
+    title: "Design sprint",
+    eventType: "Meeting",
+    description: "Three days to turn rough flows into a clickable prototype.",
+    startDate: isoDaysAgo(1),
+    endDate: isoDaysFromNow(1),
+    items: [
+      { text: "Draft the core flows", done: true },
+      { text: "Review with the team", done: false },
+      { text: "Ship the clickable prototype", done: false },
+    ],
   });
-  const workout = makeTask(id, {
-    title: "Morning workout",
-    description: "30 minutes of exercise to start the day right.",
+  const coast = makeEvent(id, {
+    title: "Coast trip",
+    eventType: "Trip",
+    description: "A long weekend with no itinerary after breakfast.",
+    startDate: isoDaysFromNow(4),
+    endDate: isoDaysFromNow(6),
+    items: [
+      { text: "Book the cottage", done: true },
+      { text: "Plan the coastal route", done: true },
+      { text: "Pack a bag", done: false },
+      { text: "Charge the camera", done: false },
+    ],
+  });
+  const inspection = makeEvent(id, {
+    title: "Apartment inspection",
+    eventType: "Other",
+    description: "Annual walkthrough with the building manager.",
+    startDate: isoDaysFromNow(9),
+  });
+  const defense = makeEvent(id, {
+    title: "Thesis defense",
+    eventType: "Exam",
+    description: "Twenty minutes, one panel, and the work of a whole term.",
+    startDate: isoDaysFromNow(11),
+    items: [
+      { text: "Rehearse the opening", done: true },
+      { text: "Print the handout", done: true },
+      { text: "Check the projector", done: true },
+    ],
+  });
+  const wedding = makeEvent(id, {
+    title: "Cousin's wedding",
+    eventType: "Wedding",
+    description: "Ceremony at four, dinner and dancing after.",
+    startDate: isoDaysFromNow(18),
+    items: [
+      { text: "RSVP to the venue", done: true },
+      { text: "Book the hotel", done: false },
+      { text: "Pick up the gift", done: false },
+    ],
+  });
+  const birthday = makeEvent(id, {
+    title: "Birthday dinner",
+    eventType: "Birthday",
+    description: "A quiet dinner for eight at the corner table.",
+    startDate: isoDaysAgo(18),
+    items: [
+      { text: "Reserve the corner table", done: true },
+      { text: "Order the cake", done: true },
+    ],
+  });
+  const events = [sprint, coast, inspection, defense, wedding, birthday];
+
+  const oldRun = Array.from({ length: 30 }, (_, index) => isoDaysAgo(47 - index));
+  const currentRun = Array.from({ length: 12 }, (_, index) => isoDaysAgo(11 - index));
+
+  const renew = makeTask(id, {
+    title: "Renew gym membership",
+    description: "The yearly rate goes up at the end of the month.",
     taskType: "routine",
-    frequency: "daily",
-    completedDates: [4, 3, 2, 1].map((n) => isoDaysAgo(n)),
+    frequency: "one-time",
+    dueDate: isoDaysAgo(3),
+    xpReward: 20,
+  });
+  const send = makeTask(id, {
+    title: "Send rent receipt",
+    description: "Email the signed receipt to the landlord.",
+    taskType: "routine",
+    frequency: "one-time",
+    dueDate: today,
+    xpReward: 15,
   });
   const reading = makeTask(id, {
     title: "Read 20 pages",
-    description: "Read any book before going to bed.",
+    description: "Twenty pages before bed, no phone on the nightstand.",
     taskType: "habit",
     frequency: "daily",
-    completedDates: [3, 1].map((n) => isoDaysAgo(n)),
+    completedDates: oldRun,
+    xpReward: 20,
   });
-  const grocery = makeTask(id, {
-    title: "Weekly grocery run",
-    description: "Plan meals and buy food for the week.",
+  const mealPrep = makeTask(id, {
+    title: "Meal prep for the week",
+    description: "Three lunches and a pot of soup for the freezer.",
     taskType: "routine",
     frequency: "weekly",
-    completedDates: [isoDaysAgo(6)],
+    xpReward: 25,
   });
+  const morning = makeTask(id, {
+    title: "Morning movement",
+    description: "A short run or twenty minutes of stretching before work.",
+    taskType: "routine",
+    frequency: "daily",
+    completedDates: currentRun,
+    xpReward: 15,
+  });
+  const water = makeTask(id, {
+    title: "Drink 8 glasses of water",
+    description: "Keep the bottle on the desk and refill it after lunch.",
+    taskType: "habit",
+    frequency: "daily",
+    completedDates: [today],
+    xpReward: 10,
+  });
+  const weeklyReset = makeTask(id, {
+    title: "Weekly reset",
+    description: "Clear the inbox, review the calendar, and pick three priorities.",
+    taskType: "routine",
+    frequency: "weekly",
+    completedDates: [21, 14, 7, 0].map((days) => isoDaysAgo(days)),
+    xpReward: 30,
+  });
+  const buyTickets = makeTask(id, {
+    title: "Buy train tickets",
+    description: "Window seats for the Friday evening train.",
+    taskType: "routine",
+    frequency: "one-time",
+    dueDate: isoDaysFromNow(5),
+    xpReward: 20,
+  });
+  const bookCottage = makeTask(id, {
+    title: "Book the coast cottage",
+    description: "The one with the small kitchen and the east-facing porch.",
+    taskType: "event",
+    frequency: "one-time",
+    dueDate: isoDaysAgo(6),
+    completedDates: [isoDaysAgo(7)],
+    xpReward: 30,
+    eventId: coast.id,
+  });
+  const packCoast = makeTask(id, {
+    title: "Pack for the coast",
+    description: "One bag, one camera, no laptop.",
+    taskType: "event",
+    frequency: "one-time",
+    dueDate: isoDaysFromNow(3),
+    xpReward: 30,
+    eventId: coast.id,
+  });
+  const rehearse = makeTask(id, {
+    title: "Rehearse the defense",
+    description: "Run the opening twice and time the handoff to the slides.",
+    taskType: "event",
+    frequency: "one-time",
+    dueDate: isoDaysFromNow(1),
+    xpReward: 25,
+    eventId: defense.id,
+  });
+  const printDraft = makeTask(id, {
+    title: "Print thesis draft",
+    description: "A clean copy for the panel, double-sided and bound.",
+    taskType: "event",
+    frequency: "one-time",
+    dueDate: isoDaysAgo(8),
+    completedDates: [isoDaysAgo(9)],
+    xpReward: 20,
+    eventId: defense.id,
+  });
+
+  const tasks = [
+    renew,
+    send,
+    reading,
+    mealPrep,
+    morning,
+    water,
+    weeklyReset,
+    buyTickets,
+    bookCottage,
+    packCoast,
+    rehearse,
+    printDraft,
+  ];
+
+  const awards = {};
+  tasks.forEach((task) => {
+    const dates = [...new Set(task.completedDates ?? [])];
+    if (!dates.length) return;
+    const multiplier = task.id === reading.id ? 1 : 1.5;
+    awards[task.id] = Object.fromEntries(
+      dates.map((date) => [date, awardForTask(task, multiplier, true)])
+    );
+  });
+
+  const totalXP = tasks.reduce(
+    (sum, task) => sum + task.xpReward * (task.completedDates?.length ?? 0),
+    0
+  );
 
   const user = {
     id,
-    name: "Demo Adventurer",
+    name: "Maya Reyes",
     email: DEMO_EMAIL,
     password: DEMO_PASSWORD,
-    totalXP: 50 + 40 + 20 + 25,
-    unlockedBadges: ["first-task", "streak-3", "first-event"],
-    preferences: { ...DEFAULT_PREFERENCES },
-    createdAt: new Date().toISOString(),
-  };
-
-  const events = [
-    makeEvent(id, {
-      title: "Weekend trip to Tagaytay",
-      eventType: "Trip",
-      description: "A short getaway — pack light and enjoy the view!",
-      startDate: isoDaysFromNow(7),
-      endDate: isoDaysFromNow(8),
-      items: [
-        { text: "Book a place to stay", done: true },
-        { text: "Plan the itinerary", done: true },
-        { text: "Pack clothes and toiletries", done: false },
-        { text: "Charge camera and power bank", done: false },
-      ],
-    }),
-    makeEvent(id, {
-      title: "Final project defense",
-      eventType: "Exam",
-      description: "Present VisionQuest to the panel.",
-      startDate: isoDaysFromNow(14),
-      items: [
-        { text: "Rehearse the demo script", done: false },
-        { text: "Prepare slide deck", done: true },
-        { text: "Test the live deployment", done: false },
-      ],
-    }),
-  ];
-
-  return {
-    user,
-    tasks: [
-      ...[water, workout, reading, grocery],
-      makeTask(id, { title: "Submit project proposal", description: "Final check and email to the instructor.", taskType: "event", frequency: "one-time", dueDate: isoDaysFromNow(2), eventId: events[1].id }),
+    totalXP,
+    unlockedBadges: [
+      "first-task",
+      "streak-3",
+      "streak-7",
+      "streak-30",
+      "level-5",
+      "level-10",
+      "tasks-10",
+      "first-event",
+      "event-ready",
     ],
-    events,
+    preferences: { ...DEFAULT_PREFERENCES },
+    journey: { characterId: "totem", awards, initialized: true },
+    createdAt: new Date(Date.now() - 96 * 24 * 60 * 60 * 1000).toISOString(),
+    demoVersion: DEMO_VERSION,
   };
+
+  return { user, tasks, events };
 }
 
 function loadInitialData() {
@@ -266,22 +418,37 @@ export function AppProvider({ children }) {
   }
 
   function loginDemo() {
-    const existing = data.users.find((u) => u.email === DEMO_EMAIL);
-    if (existing) {
+    const existing = data.users.find(
+      (u) => u.email.toLowerCase() === DEMO_EMAIL.toLowerCase()
+    );
+    if (existing?.demoVersion === DEMO_VERSION) {
       setData({ ...data, sessionId: existing.id });
       setLastAward(null);
       return { ok: true };
     }
+
     const seeded = demoUser();
-    setData(
-      ensureJourneyData({
-        ...data,
-        users: [...data.users, seeded.user],
-        sessionId: seeded.user.id,
-        tasks: [...data.tasks, ...seeded.tasks],
-        events: [...data.events, ...seeded.events],
-      })
-    );
+    const replacedUserId = existing?.id;
+    const next = {
+      ...data,
+      users: [
+        ...data.users.filter(
+          (u) => u.email.toLowerCase() !== DEMO_EMAIL.toLowerCase()
+        ),
+        seeded.user,
+      ],
+      sessionId: seeded.user.id,
+      tasks: [
+        ...data.tasks.filter((task) => task.userId !== replacedUserId),
+        ...seeded.tasks,
+      ],
+      events: [
+        ...data.events.filter((event) => event.userId !== replacedUserId),
+        ...seeded.events,
+      ],
+    };
+
+    setData(ensureJourneyData(next));
     setLastAward(null);
     return { ok: true };
   }

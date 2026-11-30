@@ -1383,3 +1383,827 @@ html[data-reduce-motion="true"] .vq-journey-sparks {
     animation: vq-runner-cheer-back 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
+
+/* Runner and dance keyframes (restored from last build) */
+@layer components {
+.vq-journey-stage{
+background:#d8c39a}
+.vq-journey-world{
+transform-box:view-box}
+.vq-journey-gain{
+animation:.36s cubic-bezier(.16,1,.3,1) both vq-journey-gain}
+.vq-journey-milestone{
+animation:1.65s cubic-bezier(.16,1,.3,1) both vq-journey-milestone}
+.vq-picker-stage{
+background:#d8c39a}
+.vq-picker-stage:before{
+content:"";background:linear-gradient(#0000 61%,#23180c0f 61% 62%,#0000 62%),linear-gradient(#0000 78%,#23180c0d 78%);position:absolute;inset:0}
+.vq-picker-ground{
+opacity:.75;background:#24190e;height:1px;position:absolute;bottom:1.15rem;left:0;right:0}
+.vq-runner{
+--vq-run-cycle:.6s;--vq-dance:4s;overflow:visible}
+.vq-runner-core,.vq-runner-upper,.vq-runner-head,.vq-runner-leg,.vq-runner-foot,.vq-runner-arm,.vq-runner-shin,.vq-runner-forearm{
+transform-box:view-box}
+.vq-runner-core{
+transform-origin:67px 132px}
+.vq-runner-leg--back{
+transform:rotate(7deg)}
+.vq-runner-leg--front{
+transform:rotate(-5deg)}
+.vq-runner-dust{
+opacity:0}
+.vq-runner-shadow{
+transform-box:fill-box;transform-origin:50%}
+.vq-runner.is-running .vq-runner-core{
+animation:vq-runner-bob var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-upper{
+animation:vq-runner-upper var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-head{
+animation:vq-runner-head var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-shadow{
+animation:vq-runner-shadow var(--vq-run-cycle) ease-in-out infinite}
+.vq-runner.is-running .vq-runner-leg--front{
+animation:vq-runner-stride var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-leg--back{
+animation:vq-runner-stride var(--vq-run-cycle) linear infinite;animation-delay:calc(var(--vq-run-cycle) * -.5)}
+.vq-runner.is-running .vq-runner-leg--front .vq-runner-shin{
+animation:vq-runner-shin var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-leg--back .vq-runner-shin{
+animation:vq-runner-shin var(--vq-run-cycle) linear infinite;animation-delay:calc(var(--vq-run-cycle) * -.5)}
+.vq-runner.is-running .vq-runner-leg--front .vq-runner-foot{
+animation:vq-runner-foot var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-leg--back .vq-runner-foot{
+animation:vq-runner-foot var(--vq-run-cycle) linear infinite;animation-delay:calc(var(--vq-run-cycle) * -.5)}
+.vq-runner.is-running .vq-runner-arm--front{
+animation:vq-runner-arm var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-arm--back{
+animation:vq-runner-arm var(--vq-run-cycle) linear infinite;animation-delay:calc(var(--vq-run-cycle) * -.5)}
+.vq-runner.is-running .vq-runner-arm--front .vq-runner-forearm{
+animation:vq-runner-forearm var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-arm--back .vq-runner-forearm{
+animation:vq-runner-forearm var(--vq-run-cycle) linear infinite;animation-delay:calc(var(--vq-run-cycle) * -.5)}
+.vq-runner.is-running .vq-runner-speed{
+animation:vq-runner-speed var(--vq-run-cycle) linear infinite}
+.vq-runner.is-running .vq-runner-dust{
+opacity:1}
+.vq-runner.is-running .vq-runner-dust ellipse{
+animation:vq-runner-dust var(--vq-run-cycle) ease-out infinite;transform-box:fill-box;transform-origin:50%}
+.vq-runner.is-running .vq-runner-dust ellipse:nth-child(2){
+animation-delay:.3s}
+.vq-runner.is-running .vq-runner-dust ellipse:nth-child(3){
+animation-delay:.57s}
+.vq-runner.is-celebrating .vq-runner-core{
+animation:vq-dance-core var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-upper{
+animation:vq-dance-upper var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-head{
+animation:vq-dance-head var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-shadow{
+animation:vq-dance-shadow var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-leg--front{
+animation:vq-dance-stride-front var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-leg--back{
+animation:vq-dance-stride-back var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-leg--front .vq-runner-shin{
+animation:vq-dance-shin-front var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-leg--back .vq-runner-shin{
+animation:vq-dance-shin-back var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-leg--front .vq-runner-foot{
+animation:vq-dance-foot-front var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-leg--back .vq-runner-foot{
+animation:vq-dance-foot-back var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-arm--front{
+animation:vq-dance-arm-front var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-arm--back{
+animation:vq-dance-arm-back var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-arm--front .vq-runner-forearm{
+animation:vq-dance-forearm-front var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-arm--back .vq-runner-forearm{
+animation:vq-dance-forearm-back var(--vq-dance) cubic-bezier(.35,.05,.2,1) both}
+.vq-runner.is-celebrating .vq-runner-dust{
+opacity:0}
+}
+
+html[data-reduce-motion=true] *,html[data-reduce-motion=true] :before,html[data-reduce-motion=true] :after{
+transition-duration:.001ms!important;transition-delay:0s!important;animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important}
+@media(prefers-reduced-motion:reduce){
+*,:before,:after{
+scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+.vq-nav-add-in,.vq-menu-header,.vq-menu-item{
+animation-delay:0s!important}
+.vq-aura.is-active{
+animation:none}
+.vq-event-card:hover .vq-event-arc{
+transform:none}
+}
+html[data-reduce-motion=true] .vq-aura.is-active{
+animation:none}
+html[data-reduce-motion=true] .vq-event-card:hover .vq-event-arc{
+transform:none}
+html[data-reduce-motion=true] .vq-runner-core,html[data-reduce-motion=true] .vq-runner-leg,html[data-reduce-motion=true] .vq-runner-shin,html[data-reduce-motion=true] .vq-runner-arm,html[data-reduce-motion=true] .vq-runner-forearm,html[data-reduce-motion=true] .vq-runner-speed,html[data-reduce-motion=true] .vq-runner-shadow,html[data-reduce-motion=true] .vq-runner-dust,html[data-reduce-motion=true] .vq-journey-gain,html[data-reduce-motion=true] .vq-journey-milestone{
+animation:none!important}
+html[data-reduce-motion=true] .vq-runner-dust{
+display:none}
+
+@keyframes vq-runner-bob{
+0%,to{
+transform:translateY(2px)rotate(4deg)}
+6%{
+transform:translateY(1.5px)rotate(3.5deg)}
+18%{
+transform:translateY(.5px)rotate(4.5deg)}
+26%{
+transform:translateY(-3px)rotate(5deg)}
+34%{
+transform:translateY(-7px)rotate(5.5deg)}
+42%{
+transform:translateY(-12px)rotate(5deg)}
+50%{
+transform:translateY(2px)rotate(4deg)}
+56%{
+transform:translateY(1.5px)rotate(3.5deg)}
+68%{
+transform:translateY(.5px)rotate(4.5deg)}
+76%{
+transform:translateY(-3px)rotate(5deg)}
+84%{
+transform:translateY(-7px)rotate(5.5deg)}
+92%{
+transform:translateY(-12px)rotate(5deg)}
+}
+@keyframes vq-runner-shadow{
+0%,to{
+opacity:.32;transform:scaleX(1.05)}
+6%,56%{
+opacity:.36;transform:scaleX(1.1)}
+18%,68%{
+opacity:.25;transform:scaleX(.95)}
+26%,76%{
+opacity:.18;transform:scaleX(.88)}
+34%,84%{
+opacity:.14;transform:scaleX(.8)}
+42%,92%{
+opacity:.11;transform:scaleX(.72)}
+}
+@keyframes vq-runner-stride{
+0%,to{
+transform:rotate(-42deg)}
+6%{
+transform:rotate(-30deg)}
+16%{
+transform:rotate(-12deg)}
+26%{
+transform:rotate(10deg)}
+34%{
+transform:rotate(28deg)}
+38%{
+transform:rotate(30deg)}
+46%{
+transform:rotate(12deg)}
+54%{
+transform:rotate(-6deg)}
+64%{
+transform:rotate(-26deg)}
+78%{
+transform:rotate(-46deg)}
+90%{
+transform:rotate(-44deg)}
+}
+@keyframes vq-runner-shin{
+0%,to{
+transform:rotate(10deg)}
+6%{
+transform:rotate(55deg)}
+16%{
+transform:rotate(45deg)}
+26%{
+transform:rotate(30deg)}
+34%{
+transform:rotate(25deg)}
+38%{
+transform:rotate(30deg)}
+46%{
+transform:rotate(75deg)}
+54%{
+transform:rotate(100deg)}
+64%{
+transform:rotate(95deg)}
+78%{
+transform:rotate(60deg)}
+90%{
+transform:rotate(25deg)}
+}
+@keyframes vq-runner-foot{
+0%,to{
+transform:rotate(-15deg)}
+6%{
+transform:rotate(-45deg)}
+16%{
+transform:rotate(-30deg)}
+26%{
+transform:rotate(-10deg)}
+34%{
+transform:rotate(20deg)}
+38%{
+transform:rotate(30deg)}
+46%{
+transform:rotate(-10deg)}
+54%{
+transform:rotate(-50deg)}
+64%{
+transform:rotate(-45deg)}
+78%{
+transform:rotate(-25deg)}
+90%{
+transform:rotate(-18deg)}
+}
+@keyframes vq-runner-arm{
+0%,to{
+transform:rotate(45deg)}
+6%{
+transform:rotate(38deg)}
+18%{
+transform:rotate(22deg)}
+26%{
+transform:rotate(5deg)}
+34%{
+transform:rotate(-10deg)}
+42%{
+transform:rotate(-22deg)}
+50%{
+transform:rotate(-25deg)}
+58%{
+transform:rotate(-18deg)}
+68%{
+transform:rotate(0)}
+76%{
+transform:rotate(18deg)}
+84%{
+transform:rotate(35deg)}
+92%{
+transform:rotate(42deg)}
+}
+@keyframes vq-runner-forearm{
+0%,to{
+transform:rotate(-100deg)}
+}
+@keyframes vq-runner-upper{
+0%,to{
+transform:rotate(6.5deg)}
+6%{
+transform:rotate(7.5deg)}
+18%{
+transform:rotate(6deg)}
+26%{
+transform:rotate(4deg)}
+34%{
+transform:rotate(3deg)}
+42%{
+transform:rotate(2deg)}
+50%{
+transform:rotate(6.5deg)}
+56%{
+transform:rotate(7.5deg)}
+68%{
+transform:rotate(6deg)}
+76%{
+transform:rotate(4deg)}
+84%{
+transform:rotate(3deg)}
+92%{
+transform:rotate(2deg)}
+}
+@keyframes vq-runner-head{
+0%,to{
+transform:rotate(-4.5deg)}
+6%{
+transform:rotate(-5.5deg)}
+18%{
+transform:rotate(-4deg)}
+26%{
+transform:rotate(-2.5deg)}
+34%{
+transform:rotate(-1.5deg)}
+42%{
+transform:rotate(-1deg)}
+50%{
+transform:rotate(-4.5deg)}
+56%{
+transform:rotate(-5.5deg)}
+68%{
+transform:rotate(-4deg)}
+76%{
+transform:rotate(-2.5deg)}
+84%{
+transform:rotate(-1.5deg)}
+92%{
+transform:rotate(-1deg)}
+}
+@keyframes vq-runner-speed{
+0%{
+opacity:0;transform:translate(10px)}
+20%{
+opacity:.25}
+45%{
+opacity:.55;transform:translate(-14px)}
+70%{
+opacity:.2;transform:translate(-30px)}
+to{
+opacity:0;transform:translate(-42px)}
+}
+@keyframes vq-runner-dust{
+0%{
+opacity:.55;transform:translate(0)scale(.55)}
+to{
+opacity:0;transform:translate(-26px,-8px)scale(1.7)}
+}
+@keyframes vq-dance-core{
+0%,to{
+transform:translateY(0)}
+6%{
+transform:translateY(5px)}
+12.5%{
+transform:translateY(-5px)}
+18%{
+transform:translateY(4px)}
+25%{
+transform:translateY(-5px)}
+31%{
+transform:translateY(4px)}
+37.5%{
+transform:translateY(-4px)}
+44%{
+transform:translateY(4px)}
+50%{
+transform:translateY(5px)}
+56%{
+transform:translateY(-1px)}
+62%{
+transform:translateY(5px)}
+68%{
+transform:translateY(-1px)}
+75%{
+transform:translateY(-8px)}
+81%{
+transform:translateY(-3px)}
+87%{
+transform:translateY(4px)}
+94%{
+transform:translateY(0)}
+}
+@keyframes vq-dance-upper{
+0%,to{
+transform:translate(0)rotate(0)}
+6%{
+transform:translate(-2px)rotate(-3deg)}
+12.5%{
+transform:translate(2px)rotate(3deg)}
+18%{
+transform:translate(-1px)rotate(-1deg)}
+25%{
+transform:translate(-3px)rotate(-4deg)}
+31%{
+transform:translate(1px)rotate(2deg)}
+37.5%{
+transform:translate(1px)rotate(2deg)}
+44%{
+transform:translate(-2px)rotate(-2deg)}
+50%{
+transform:translate(-4px)rotate(-5deg)}
+56%{
+transform:translate(4px)rotate(5deg)}
+62%{
+transform:translate(-4px)rotate(-5deg)}
+68%{
+transform:translate(4px)rotate(5deg)}
+75%{
+transform:translate(2px)rotate(3deg)}
+81%{
+transform:translate(1px)rotate(2deg)}
+87%{
+transform:translate(0)rotate(0)}
+94%{
+transform:translate(0)rotate(0)}
+}
+@keyframes vq-dance-head{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(-2deg)}
+12.5%{
+transform:rotate(2deg)}
+18%{
+transform:rotate(-1deg)}
+25%{
+transform:rotate(1deg)}
+31%{
+transform:rotate(-1deg)}
+37.5%{
+transform:rotate(2deg)}
+44%{
+transform:rotate(-2deg)}
+50%{
+transform:rotate(4deg)}
+56%{
+transform:rotate(-4deg)}
+62%{
+transform:rotate(4deg)}
+68%{
+transform:rotate(-4deg)}
+75%{
+transform:rotate(-6deg)}
+81%{
+transform:rotate(-3deg)}
+87%{
+transform:rotate(2deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-stride-front{
+0%,to{
+transform:rotate(-5deg)}
+6%{
+transform:rotate(-12deg)}
+12.5%{
+transform:rotate(-22deg)}
+18%{
+transform:rotate(-8deg)}
+25%{
+transform:rotate(2deg)}
+31%{
+transform:rotate(7deg)}
+37.5%{
+transform:rotate(-2deg)}
+44%{
+transform:rotate(-10deg)}
+50%{
+transform:rotate(-16deg)}
+56%{
+transform:rotate(2deg)}
+62%{
+transform:rotate(10deg)}
+68%{
+transform:rotate(-4deg)}
+75%{
+transform:rotate(-30deg)}
+81%{
+transform:rotate(-18deg)}
+87%{
+transform:rotate(-6deg)}
+94%{
+transform:rotate(-5deg)}
+}
+@keyframes vq-dance-stride-back{
+0%,to{
+transform:rotate(7deg)}
+6%{
+transform:rotate(12deg)}
+12.5%{
+transform:rotate(4deg)}
+18%{
+transform:rotate(8deg)}
+25%{
+transform:rotate(-16deg)}
+31%{
+transform:rotate(-8deg)}
+37.5%{
+transform:rotate(5deg)}
+44%{
+transform:rotate(8deg)}
+50%{
+transform:rotate(10deg)}
+56%{
+transform:rotate(-6deg)}
+62%{
+transform:rotate(-14deg)}
+68%{
+transform:rotate(4deg)}
+75%{
+transform:rotate(8deg)}
+81%{
+transform:rotate(6deg)}
+87%{
+transform:rotate(8deg)}
+94%{
+transform:rotate(7deg)}
+}
+@keyframes vq-dance-shin-front{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(16deg)}
+12.5%{
+transform:rotate(32deg)}
+18%{
+transform:rotate(12deg)}
+25%{
+transform:rotate(4deg)}
+31%{
+transform:rotate(8deg)}
+37.5%{
+transform:rotate(6deg)}
+44%{
+transform:rotate(14deg)}
+50%{
+transform:rotate(26deg)}
+56%{
+transform:rotate(8deg)}
+62%{
+transform:rotate(18deg)}
+68%{
+transform:rotate(10deg)}
+75%{
+transform:rotate(28deg)}
+81%{
+transform:rotate(14deg)}
+87%{
+transform:rotate(10deg)}
+94%{
+transform:rotate(2deg)}
+}
+@keyframes vq-dance-shin-back{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(30deg)}
+12.5%{
+transform:rotate(4deg)}
+18%{
+transform:rotate(10deg)}
+25%{
+transform:rotate(30deg)}
+31%{
+transform:rotate(14deg)}
+37.5%{
+transform:rotate(6deg)}
+44%{
+transform:rotate(12deg)}
+50%{
+transform:rotate(35deg)}
+56%{
+transform:rotate(20deg)}
+62%{
+transform:rotate(26deg)}
+68%{
+transform:rotate(8deg)}
+75%{
+transform:rotate(4deg)}
+81%{
+transform:rotate(6deg)}
+87%{
+transform:rotate(10deg)}
+94%{
+transform:rotate(2deg)}
+}
+@keyframes vq-dance-foot-front{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(-8deg)}
+12.5%{
+transform:rotate(22deg)}
+18%{
+transform:rotate(10deg)}
+25%{
+transform:rotate(4deg)}
+31%{
+transform:rotate(2deg)}
+37.5%{
+transform:rotate(6deg)}
+44%{
+transform:rotate(10deg)}
+50%{
+transform:rotate(18deg)}
+56%{
+transform:rotate(4deg)}
+62%{
+transform:rotate(12deg)}
+68%{
+transform:rotate(6deg)}
+75%{
+transform:rotate(28deg)}
+81%{
+transform:rotate(16deg)}
+87%{
+transform:rotate(6deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-foot-back{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(6deg)}
+12.5%{
+transform:rotate(0)}
+18%{
+transform:rotate(2deg)}
+25%{
+transform:rotate(24deg)}
+31%{
+transform:rotate(12deg)}
+37.5%{
+transform:rotate(2deg)}
+44%{
+transform:rotate(4deg)}
+50%{
+transform:rotate(6deg)}
+56%{
+transform:rotate(12deg)}
+62%{
+transform:rotate(20deg)}
+68%{
+transform:rotate(4deg)}
+75%{
+transform:rotate(2deg)}
+81%{
+transform:rotate(2deg)}
+87%{
+transform:rotate(6deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-arm-front{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(18deg)}
+12.5%{
+transform:rotate(-22deg)}
+18%{
+transform:rotate(-8deg)}
+25%{
+transform:rotate(30deg)}
+31%{
+transform:rotate(-6deg)}
+37.5%{
+transform:rotate(-32deg)}
+44%{
+transform:rotate(-12deg)}
+50%{
+transform:rotate(12deg)}
+56%{
+transform:rotate(-58deg)}
+62%{
+transform:rotate(14deg)}
+68%{
+transform:rotate(-55deg)}
+75%{
+transform:rotate(-75deg)}
+81%{
+transform:rotate(-68deg)}
+87%{
+transform:rotate(-28deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-arm-back{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(-18deg)}
+12.5%{
+transform:rotate(30deg)}
+18%{
+transform:rotate(8deg)}
+25%{
+transform:rotate(-22deg)}
+31%{
+transform:rotate(8deg)}
+37.5%{
+transform:rotate(-28deg)}
+44%{
+transform:rotate(-10deg)}
+50%{
+transform:rotate(20deg)}
+56%{
+transform:rotate(-50deg)}
+62%{
+transform:rotate(24deg)}
+68%{
+transform:rotate(-48deg)}
+75%{
+transform:rotate(25deg)}
+81%{
+transform:rotate(22deg)}
+87%{
+transform:rotate(-18deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-forearm-front{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(-25deg)}
+12.5%{
+transform:rotate(58deg)}
+18%{
+transform:rotate(30deg)}
+25%{
+transform:rotate(-30deg)}
+31%{
+transform:rotate(10deg)}
+37.5%{
+transform:rotate(62deg)}
+44%{
+transform:rotate(30deg)}
+50%{
+transform:rotate(12deg)}
+56%{
+transform:rotate(-35deg)}
+62%{
+transform:rotate(5deg)}
+68%{
+transform:rotate(-32deg)}
+75%{
+transform:rotate(-45deg)}
+81%{
+transform:rotate(-40deg)}
+87%{
+transform:rotate(25deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-forearm-back{
+0%,to{
+transform:rotate(0)}
+6%{
+transform:rotate(25deg)}
+12.5%{
+transform:rotate(-30deg)}
+18%{
+transform:rotate(12deg)}
+25%{
+transform:rotate(58deg)}
+31%{
+transform:rotate(25deg)}
+37.5%{
+transform:rotate(58deg)}
+44%{
+transform:rotate(25deg)}
+50%{
+transform:rotate(10deg)}
+56%{
+transform:rotate(-30deg)}
+62%{
+transform:rotate(8deg)}
+68%{
+transform:rotate(-28deg)}
+75%{
+transform:rotate(95deg)}
+81%{
+transform:rotate(90deg)}
+87%{
+transform:rotate(30deg)}
+94%{
+transform:rotate(0)}
+}
+@keyframes vq-dance-shadow{
+0%,to{
+opacity:.28;transform:scaleX(1)}
+6%{
+opacity:.34;transform:scaleX(1.08)}
+12.5%{
+opacity:.16;transform:scaleX(.8)}
+18%{
+opacity:.3;transform:scaleX(1.03)}
+25%{
+opacity:.16;transform:scaleX(.8)}
+31%{
+opacity:.3;transform:scaleX(1.03)}
+37.5%{
+opacity:.18;transform:scaleX(.82)}
+44%{
+opacity:.3;transform:scaleX(1.03)}
+50%{
+opacity:.36;transform:scaleX(1.12)}
+56%{
+opacity:.22;transform:scaleX(.92)}
+62%{
+opacity:.36;transform:scaleX(1.12)}
+68%{
+opacity:.22;transform:scaleX(.92)}
+75%{
+opacity:.11;transform:scaleX(.7)}
+81%{
+opacity:.16;transform:scaleX(.8)}
+87%{
+opacity:.3;transform:scaleX(1.04)}
+94%{
+opacity:.28;transform:scaleX(1)}
+}
+@keyframes vq-journey-gain{
+0%{
+opacity:0;transform:translateY(7px)}
+to{
+opacity:1;transform:translateY(0)}
+}
+@keyframes vq-journey-milestone{
+0%{
+opacity:0;transform:translate(-50%,8px)scale(.94)}
+20%,78%{
+opacity:1;transform:translate(-50%)scale(1)}
+to{
+opacity:0;transform:translate(-50%,-5px)scale(.98)}
+}

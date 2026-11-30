@@ -5,6 +5,7 @@ import "@fontsource-variable/inter";
 
 import App from "./App.jsx";
 import "./index.css";
+import "./dance.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -42,7 +42,7 @@ function makeItemId() {
   return globalThis.crypto?.randomUUID?.() ?? "item-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 }
 
-export default function EventDialog({ open, onOpenChange, event = null }) {
+export default function EventDialog({ open, onOpenChange, event = null, initialDate = null }) {
   const { addEvent, updateEvent } = useApp();
   const [title, setTitle] = useState("");
   const [eventType, setEventType] = useState("Other");
@@ -55,11 +55,11 @@ export default function EventDialog({ open, onOpenChange, event = null }) {
     if (!open) return;
     setTitle(event?.title ?? "");
     setEventType(event?.eventType ?? "Other");
-    setStartDate(event?.startDate ?? todayISO());
+    setStartDate(event?.startDate ?? initialDate ?? todayISO());
     setEndDate(event?.endDate ?? "");
     setItems((event?.items ?? []).map((item) => ({ ...item })));
     setError(null);
-  }, [open, event]);
+  }, [open, event, initialDate]);
 
   function updateItem(id, patch) {
     setItems((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));

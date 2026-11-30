@@ -155,7 +155,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
                     : "bg-white/[0.04] text-[#A99D88]"
                 )}
               >
-                {due.text}
+                {done ? "Completed" : due.text}
               </span>
             )}
           </div>

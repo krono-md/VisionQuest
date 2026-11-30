@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Flame, MapPin, Palette, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Flame, MapPin, Palette, Plus } from "lucide-react";
 
 import ShapeRunner from "@/components/shape-runner";
 import { useApp } from "@/context/app-context";
+import { todayISO } from "@/lib/date";
+import { habitInfo } from "@/lib/gamification";
 import {
   characterById,
   distanceForTask,
@@ -22,8 +24,82 @@ const FREQUENCY_LABEL = {
   "one-time": "One-time",
 };
 
-function easeOutCubic(value) {
-  return 1 - Math.pow(1 - value, 3);
+const CELEBRATION_MS = 2200;
+const MIN_RUN_MS = 7000;
+const MAX_RUN_MS = 14000;
+const WORLD_PX_PER_METER = 0.48;
+const WORLD_TILE = 240;
+const WORLD_SPEED_PX_PER_S = 700;
+const RUN_CURVE_SAMPLES = 600;
+const RUN_START_SPEED_RATIO = 0.28;
+const RUN_BRAKE_START = 0.8;
+const RUN_CADENCE_BRAKE_START = 0.68;
+const RUN_CYCLE_SLOW = 0.72;
+const RUN_CYCLE_FAST = 0.26;
+const RUN_CADENCE_BRAKE = 2.2;
+const RUN_BASE_CYCLE = 0.6; // matches --vq-run-cycle in index.css
+
+// The world eases in to a sprint, then sheds speed over the last fifth of
+// the run. The runner follows the same speed curve, but starts braking a
+// little earlier so the legs visibly settle while the scenery is still
+// sliding past.
+function runSpeedAt(value) {
+  const t = Math.min(Math.max(value, 0), 1);
+  const ramp = RUN_START_SPEED_RATIO + (1 - RUN_START_SPEED_RATIO) * t;
+
+  if (t <= RUN_BRAKE_START) return ramp;
+
+  const brakeT = (t - RUN_BRAKE_START) / (1 - RUN_BRAKE_START);
+  return ramp * (1 - brakeT * brakeT * (3 - 2 * brakeT));
+}
+
+const RUN_SPEED_PEAK = runSpeedAt(RUN_BRAKE_START);
+const RUN_PROGRESS_TABLE = (() => {
+  const table = new Float64Array(RUN_CURVE_SAMPLES + 1);
+  let distance = 0;
+  let previous = runSpeedAt(0);
+
+  for (let index = 1; index <= RUN_CURVE_SAMPLES; index += 1) {
+    const speed = runSpeedAt(index / RUN_CURVE_SAMPLES);
+    distance += (previous + speed) / 2 / RUN_CURVE_SAMPLES;
+    table[index] = distance;
+    previous = speed;
+  }
+
+  for (let index = 0; index <= RUN_CURVE_SAMPLES; index += 1) {
+    table[index] /= distance;
+  }
+
+  return table;
+})();
+
+function runProgressAt(value) {
+  const scaled = Math.min(Math.max(value, 0), 1) * RUN_CURVE_SAMPLES;
+  const index = Math.min(Math.floor(scaled), RUN_CURVE_SAMPLES - 1);
+  const mix = scaled - index;
+  return RUN_PROGRESS_TABLE[index] + (RUN_PROGRESS_TABLE[index + 1] - RUN_PROGRESS_TABLE[index]) * mix;
+}
+
+function runCadenceAt(value) {
+  const speed = Math.min(runSpeedAt(value) / RUN_SPEED_PEAK, 1);
+  const base = RUN_CYCLE_SLOW + (RUN_CYCLE_FAST - RUN_CYCLE_SLOW) * speed;
+  const brakeT = Math.min(
+    Math.max((value - RUN_CADENCE_BRAKE_START) / (1 - RUN_CADENCE_BRAKE_START), 0),
+    1
+  );
+  const brake = brakeT * brakeT * (3 - 2 * brakeT);
+  return base * (1 + RUN_CADENCE_BRAKE * brake);
+}
+
+function moveWorld(element, meters) {
+  if (!element) return;
+  element.setAttribute("transform", `translate(${-((meters * WORLD_PX_PER_METER) % WORLD_TILE)} 0)`);
+}
+
+function moveWorldPx(element, px) {
+  if (!element) return;
+  const wrapped = ((px % WORLD_TILE) + WORLD_TILE) % WORLD_TILE;
+  element.setAttribute("transform", `translate(${-wrapped} 0)`);
 }
 
 export default function JourneyCard({
@@ -34,11 +110,22 @@ export default function JourneyCard({
   onViewAll,
   onAdd,
 }) {
-  const { currentUser, preferences, lastAward, clearLastAward, toggleTaskComplete } = useApp();
+  const { currentUser, preferences, userTasks, lastAward, clearLastAward, toggleTaskComplete } =
+    useApp();
+  const today = todayISO();
   const totalMeters = totalDistanceForUser(currentUser);
   const todayMeters = todayDistanceForUser(currentUser);
   const streakDays = streak?.current ?? 0;
-  const multiplier = distanceMultiplier(streakDays);
+  const activeToday = (userTasks ?? []).some((task) =>
+    (task.completedDates ?? []).includes(today)
+  );
+  const projectedStreakDays = activeToday ? Math.max(streakDays, 1) : streakDays + 1;
+  const rewardMultiplier = distanceMultiplier(projectedStreakDays);
+  const streakLabel = activeToday
+    ? `${streakDays}-day streak`
+    : streakDays
+      ? `Today reaches ${projectedStreakDays} days`
+      : "Start a streak";
   const character = characterById(currentUser?.journey?.characterId);
   const pendingCount = tasks.filter((task) => !isTaskDone(task)).length;
   const [visibleTaskIds, setVisibleTaskIds] = useState(() => tasks.slice(0, 3).map((task) => task.id));
@@ -51,13 +138,17 @@ export default function JourneyCard({
   const progress = nextMilestone(displayTotal);
   const isRunning = runState === "running";
   const isCelebrating = runState === "celebrating";
-  const isTrailMoving = isRunning || isCelebrating;
-  const isSettled = runState === "idle" && totalMeters > 0;
   const frameRef = useRef(0);
   const timerRef = useRef(0);
+  const worldRef = useRef(null);
+  const stageRef = useRef(null);
 
   useEffect(() => {
-    if (!lastAward) setDisplayTotal(totalMeters);
+    if (lastAward) return;
+    moveWorld(worldRef.current, totalMeters);
+    setDisplayTotal(totalMeters);
+    setGain(null);
+    setRunState("idle");
   }, [lastAward, totalMeters]);
 
   useEffect(() => {
@@ -74,7 +165,7 @@ export default function JourneyCard({
   useEffect(() => {
     if (!lastAward) return undefined;
 
-    if (Date.now() - lastAward.createdAt > 8000) {
+    if (Date.now() - lastAward.createdAt > 20000) {
       clearLastAward();
       return undefined;
     }
@@ -84,6 +175,7 @@ export default function JourneyCard({
     setGain(lastAward);
 
     if (preferences.reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      moveWorld(worldRef.current, after);
       setDisplayTotal(after);
       setRunState("celebrating");
       timerRef.current = window.setTimeout(() => {
@@ -96,13 +188,44 @@ export default function JourneyCard({
 
     setDisplayTotal(before);
     setRunState("running");
-    const duration = Math.min(1900, 1050 + lastAward.meters * 0.35);
+    moveWorld(worldRef.current, before);
+    const duration = Math.max(MIN_RUN_MS, Math.min(MAX_RUN_MS, lastAward.meters * 6));
+    // The scenery repeats every WORLD_TILE px, so the run can cover extra
+    // full tiles at speedster pace and still land on the settled offset.
+    const baseTravel = (after - before) * WORLD_PX_PER_METER;
+    const targetTravel = (duration / 1000) * WORLD_SPEED_PX_PER_S;
+    const extraTiles = Math.max(0, Math.round((targetTravel - baseTravel) / WORLD_TILE));
+    const travel = baseTravel + extraTiles * WORLD_TILE;
+    const startPx = before * WORLD_PX_PER_METER;
     let startedAt = 0;
+
+    function paceRunner(value) {
+      const runner = stageRef.current?.querySelector(".vq-runner");
+      if (!runner) return;
+      const rate = RUN_BASE_CYCLE / runCadenceAt(value);
+      const animations = runner.getAnimations?.({ subtree: true }) ?? [];
+      animations.forEach((animation) => {
+        if (animation.animationName?.startsWith("vq-runner-")) {
+          // updatePlaybackRate commits with the animation's own frame update.
+          // The playbackRate setter must not be used per frame: writing it
+          // while the animation is still pending re-pends the play task
+          // forever and freezes the rig on its first frame.
+          if (typeof animation.updatePlaybackRate === "function") {
+            animation.updatePlaybackRate(rate);
+          } else if (!animation.pending) {
+            animation.playbackRate = rate;
+          }
+        }
+      });
+    }
 
     function tick(now) {
       if (!startedAt) startedAt = now;
       const value = Math.min((now - startedAt) / duration, 1);
-      setDisplayTotal(Math.round(before + (after - before) * easeOutCubic(value)));
+      const shown = before + (after - before) * value;
+      setDisplayTotal(Math.round(shown));
+      moveWorldPx(worldRef.current, startPx + travel * runProgressAt(value));
+      paceRunner(value);
 
       if (value < 1) {
         frameRef.current = window.requestAnimationFrame(tick);
@@ -114,7 +237,7 @@ export default function JourneyCard({
         setRunState("idle");
         setGain(null);
         clearLastAward();
-      }, 780);
+      }, CELEBRATION_MS);
     }
 
     frameRef.current = window.requestAnimationFrame(tick);
@@ -134,14 +257,16 @@ export default function JourneyCard({
     : "Horizon";
 
   return (
-    <section className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/20 bg-[#0B0804] shadow-[0_28px_80px_-42px_rgba(233,184,74,0.36)]">
+    <section
+      aria-label="Journey progress"
+      className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/20 bg-[#0B0804] shadow-[0_28px_80px_-42px_rgba(233,184,74,0.36)]"
+    >
       <div
-        key={lastAward?.id ?? "idle"}
+        ref={stageRef}
         className={cn(
-          "vq-journey-stage relative h-[11.5rem] overflow-hidden sm:h-[12.5rem]",
-          isTrailMoving && "is-running",
-          isCelebrating && "is-celebrating",
-          isSettled && "is-settled"
+          "vq-journey-stage relative h-[12rem] overflow-hidden sm:h-[12.5rem]",
+          isRunning && "is-running",
+          isCelebrating && "is-celebrating"
         )}
       >
         <svg
@@ -150,90 +275,83 @@ export default function JourneyCard({
           viewBox="0 0 480 200"
           preserveAspectRatio="none"
         >
-          <defs>
-            <linearGradient id="vq-journey-sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#161009" />
-              <stop offset=".58" stopColor="#2B1A0A" />
-              <stop offset="1" stopColor="#4A2C0E" />
-            </linearGradient>
-            <radialGradient id="vq-journey-sun">
-              <stop offset="0" stopColor="#F8DF95" stopOpacity=".95" />
-              <stop offset=".55" stopColor="#D59A2A" stopOpacity=".42" />
-              <stop offset="1" stopColor="#D59A2A" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect width="480" height="200" fill="url(#vq-journey-sky)" />
-          <circle cx="381" cy="56" r="45" fill="url(#vq-journey-sun)" />
-          <circle cx="381" cy="56" r="20" fill="#E9B84A" opacity=".24" />
-          <g fill="#E9B84A" opacity=".55">
-            <circle cx="58" cy="34" r="1.1" />
-            <circle cx="96" cy="66" r=".8" />
-            <circle cx="154" cy="30" r=".9" />
-            <circle cx="224" cy="55" r=".75" />
-            <circle cx="294" cy="28" r="1" />
-            <circle cx="332" cy="83" r=".75" />
-            <circle cx="440" cy="40" r=".9" />
-          </g>
-          <g key={lastAward?.id ?? "idle"} className="vq-journey-scroll">
-            <path d="M-80 139C-18 108 47 118 104 137S216 157 276 132 390 112 560 140V200H-80Z" fill="#2A1B0A" />
-            <path d="M-80 162C-16 139 54 149 118 166S228 178 305 159 424 147 560 166V200H-80Z" fill="#1B1107" />
-            <path d="M-80 181C-4 169 70 174 148 181S286 190 382 178 474 174 560 182" fill="none" stroke="#D8A640" strokeOpacity=".28" strokeWidth="2" strokeDasharray="2 11" />
-            <g fill="#D8A640" opacity=".28">
-              <rect x="39" y="177" width="1.5" height="15" rx=".75" />
-              <rect x="199" y="177" width="1.5" height="15" rx=".75" />
-              <rect x="359" y="177" width="1.5" height="15" rx=".75" />
-            </g>
+          <rect width="480" height="200" fill="#D8C39A" />
+          <path d="M0 112H480" stroke="#2A1D0F" strokeOpacity=".14" />
+
+          <rect y="166" width="480" height="34" fill="#CFB88D" />
+          <path d="M0 166H480" stroke="#24190E" strokeWidth="1.2" />
+
+          <g ref={worldRef} className="vq-journey-world">
+            {[-240, 0, 240, 480, 720].map((offset) => (
+              <g key={offset} transform={`translate(${offset} 0)`}>
+                <path
+                  d="M0 176H240"
+                  stroke="#3B2C18"
+                  strokeOpacity=".3"
+                  strokeWidth="1.5"
+                  strokeDasharray="8 22"
+                />
+                <g fill="#3A2A14" opacity=".6">
+                  <path d="M22 166C25 157 24 151 20 146C27 152 29 158 29 166Z" />
+                  <path d="M27 166C30 160 33 156 38 154C34 158 32 162 31 166Z" />
+                  <path d="M118 166L122 157L127 160L130 166Z" />
+                  <path d="M126 166L131 160L138 163L141 166Z" />
+                  <path d="M205 166C208 159 207 153 203 148C210 154 211 159 211 166Z" />
+                  <path d="M210 166C213 160 217 156 223 155C218 159 215 163 214 166Z" />
+                  <path d="M84 166L87 160L94 158L99 162L98 166Z" />
+                </g>
+                <g stroke="#46331A" strokeOpacity=".52" strokeWidth="1.8">
+                  <path d="M172 166V138" />
+                  <path d="M164 138H180" />
+                </g>
+                <path d="M172 138H182L178 144H172Z" fill="#46331A" fillOpacity=".5" stroke="none" />
+                <g fill="#3B2C18" opacity=".35">
+                  <circle cx="68" cy="169" r="1.8" />
+                  <circle cx="151" cy="171" r="1.2" />
+                  <circle cx="224" cy="168" r="1.5" />
+                  <circle cx="98" cy="173" r="1" />
+                  <circle cx="198" cy="172" r="1.8" />
+                </g>
+              </g>
+            ))}
           </g>
         </svg>
 
-        <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 px-4 pt-3.5 sm:px-5">
-          <h2 className="flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-[#D2B16C]">
-            <span aria-hidden className="size-[5px] rotate-45 bg-[#D2B16C]/80" />
-            Today’s trail
-          </h2>
-
+        <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-end px-4 pt-3.5 sm:px-5">
           <button
             type="button"
             onClick={onCustomize}
-            className="flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#0A0704]/55 px-2.5 text-[0.62rem] font-medium text-[#C7B9A0] backdrop-blur-sm transition-colors hover:border-[#E9B84A]/35 hover:text-[#F2E5C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+            className="flex h-11 items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-3 text-[0.66rem] font-medium text-[#2B1E0F] transition-colors hover:border-[#24190E]/40 hover:bg-[#E7D5B0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24190E]/35"
           >
-            <Palette className="size-3" strokeWidth={1.9} />
+            <Palette className="size-3.5" strokeWidth={1.9} />
             Change
           </button>
         </div>
 
-        <div className="absolute inset-x-0 bottom-[-0.15rem] z-10 flex justify-center">
+        <div className="absolute inset-x-0 bottom-[1.05rem] z-10 flex justify-start pl-[17%] sm:pl-[21%]">
           <ShapeRunner
             key={lastAward?.id ?? "idle"}
             characterId={character.id}
             running={isRunning}
             celebrating={isCelebrating}
-            className="h-[9.2rem] w-auto sm:h-[10rem]"
+            className="h-[8.8rem] w-auto sm:h-[9.6rem]"
           />
         </div>
 
         {gain && (
           <span
             key={gain.id}
-            className="vq-journey-gain absolute bottom-[4.7rem] left-1/2 z-30 ml-12 whitespace-nowrap text-[0.76rem] font-semibold tabular-nums text-[#F2CE69]"
+            className="vq-journey-gain absolute right-5 top-[4.7rem] z-30 whitespace-nowrap text-[0.76rem] font-semibold tabular-nums text-[#2B1E0F]"
           >
             {formatDistanceGain(gain.meters)}
           </span>
-        )}
-
-        {isCelebrating && (
-          <div aria-hidden className="vq-journey-sparks pointer-events-none absolute inset-0 z-10">
-            {Array.from({ length: 7 }, (_, index) => (
-              <span key={index} style={{ "--i": index }} className="vq-journey-spark" />
-            ))}
-          </div>
         )}
 
         {isCelebrating && milestone && (
           <div
             role="status"
             aria-live="polite"
-            className="vq-journey-milestone absolute left-1/2 top-[3.2rem] z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#E9B84A]/35 bg-[#0A0704]/80 px-3 py-1.5 text-[0.64rem] font-semibold text-[#F2CE69] backdrop-blur-sm"
+            className="vq-journey-milestone absolute left-1/2 top-[3.2rem] z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#24190E]/25 bg-[#F0E3C7] px-3 py-1.5 text-[0.64rem] font-semibold text-[#2B1E0F]"
           >
             <MapPin className="size-3" strokeWidth={2.2} />
             {milestone.name}
@@ -254,9 +372,7 @@ export default function JourneyCard({
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-[0.62rem] uppercase tracking-[0.16em] text-[#7D7260]">
-              total distance traveled
-            </p>
+            <p className="mt-1.5 text-[0.7rem] text-[#7D7260]">Total distance</p>
           </div>
 
           <button
@@ -269,10 +385,10 @@ export default function JourneyCard({
             </span>
             <span>
               <span className="block text-[0.72rem] font-semibold leading-tight text-[#F1D28D]">
-                {multiplier}× bonus
+                {rewardMultiplier}× bonus
               </span>
               <span className="mt-0.5 block text-[0.56rem] leading-tight text-[#8D8069]">
-                {streakDays ? `${streakDays}-day streak` : "Start a streak"}
+                {streakLabel}
               </span>
             </span>
           </button>
@@ -298,10 +414,10 @@ export default function JourneyCard({
       <div className="mt-4 border-t border-white/[0.055]">
         <div className="flex items-center justify-between gap-4 px-5 pb-1.5 pt-3.5">
           <div className="flex items-baseline gap-2">
-            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#C9B58B]">
+            <h3 className="text-[0.88rem] font-semibold tracking-[-0.01em] text-[#E8DDC8]">
               Today’s quests
             </h3>
-            <span className="text-[0.6rem] text-[#7A705F]">
+            <span className="text-[0.62rem] text-[#7A705F]">
               {pendingCount ? `${pendingCount} left` : tasks.length ? "All clear" : "No quests"}
             </span>
           </div>
@@ -309,10 +425,9 @@ export default function JourneyCard({
             <button
               type="button"
               onClick={onViewAll}
-              className="flex items-center gap-0.5 text-[0.64rem] font-medium text-[#C4A45F] transition-colors hover:text-[#F2CE69] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+              className="inline-flex min-h-11 items-center px-1 text-[0.68rem] font-medium text-[#C4A45F] transition-colors hover:text-[#F2CE69] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
             >
               View all
-              <ChevronRight className="size-3.5" strokeWidth={2} />
             </button>
           )}
         </div>
@@ -320,14 +435,36 @@ export default function JourneyCard({
         {visibleQuests.length ? (
           <div className="px-2 pb-2">
             {visibleQuests.map((task) => {
-              const done = isTaskDone(task);
-              const distance = distanceForTask(task, streakDays);
+              const done = isTaskDone(task, today);
+              const habit = habitInfo(task);
+              const dueCopy =
+                !done && task.frequency === "one-time" && task.dueDate
+                  ? task.dueDate < today
+                    ? "Overdue"
+                    : task.dueDate === today
+                      ? "Due today"
+                      : null
+                  : null;
+              const distance = distanceForTask(
+                task,
+                done ? streakDays : projectedStreakDays
+              );
+              const meta = [
+                FREQUENCY_LABEL[task.frequency] ?? "Quest",
+                dueCopy,
+                habit.isHabit ? "Habit" : null,
+                `${task.xpReward} XP`,
+              ]
+                .filter(Boolean)
+                .join(", ");
 
               return (
                 <button
                   key={task.id}
                   type="button"
                   onClick={() => toggleTaskComplete(task.id)}
+                  aria-pressed={done}
+                  aria-label={`${done ? "Mark as not done" : "Complete"}: ${task.title}. ${meta}`}
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/35",
                     done && "opacity-55"
@@ -353,8 +490,22 @@ export default function JourneyCard({
                     >
                       {task.title}
                     </span>
-                    <span className="mt-0.5 flex items-center gap-1.5 text-[0.58rem] text-[#7D7260]">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.58rem] text-[#7D7260]">
                       <span>{FREQUENCY_LABEL[task.frequency] ?? "Quest"}</span>
+                      {dueCopy && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span className={dueCopy === "Overdue" ? "text-[#E9A28C]" : "text-[#C9A85B]"}>
+                            {dueCopy}
+                          </span>
+                        </>
+                      )}
+                      {habit.isHabit && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span className="text-[#C9A85B]">Habit</span>
+                        </>
+                      )}
                       <span aria-hidden>·</span>
                       <span>{task.xpReward} XP</span>
                     </span>
@@ -377,16 +528,13 @@ export default function JourneyCard({
             <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] text-[#D8B66A]">
               <Plus className="size-4" strokeWidth={2} />
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[0.78rem] font-medium text-[#E8DDC8]">No quests due today</p>
-              <p className="mt-0.5 text-[0.62rem] leading-relaxed text-[#7D7260]">
-                Add one to keep the trail moving.
-              </p>
-            </div>
+            <p className="min-w-0 flex-1 text-[0.78rem] font-medium text-[#E8DDC8]">
+              No quests due today
+            </p>
             <button
               type="button"
               onClick={onAdd}
-              className="shrink-0 rounded-full border border-[#E9B84A]/25 px-3 py-1.5 text-[0.64rem] font-semibold text-[#D8B66A] transition-colors hover:bg-[#E9B84A]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-[#E9B84A]/25 px-4 text-[0.66rem] font-semibold text-[#D8B66A] transition-colors hover:bg-[#E9B84A]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
             >
               Add quest
             </button>

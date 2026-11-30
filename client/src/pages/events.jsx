@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { CommandTrigger } from "@/components/command-palette";
+import EventCalendar from "@/components/event-calendar";
 import EventDialog from "@/components/event-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -20,7 +21,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
-import { dayDiff, todayISO } from "@/lib/date";
+import { dayDiff, formatDateLong, todayISO } from "@/lib/date";
+import { eventCoversDate } from "@/lib/events";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -86,7 +88,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
             <button
               type="button"
               aria-label={"Options for " + event.title}
-              className="-mr-1 -mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+              className="-mr-1 -mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>
@@ -98,7 +100,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
           >
             <DropdownMenuItem
               onSelect={() => onEdit(event)}
-              className="gap-2 rounded-xl px-3 py-2 text-[0.82rem] focus:bg-white/[0.06] focus:text-[#F7EFDD]"
+              className="min-h-11 gap-2 rounded-xl px-3 py-2 text-[0.82rem] focus:bg-white/[0.06] focus:text-[#F7EFDD]"
             >
               <Pencil className="size-3.5" />
               Edit event
@@ -106,7 +108,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
             <DropdownMenuItem
               variant="destructive"
               onSelect={() => onDelete(event)}
-              className="gap-2 rounded-xl px-3 py-2 text-[0.82rem] text-[#E9A28C] focus:bg-[#E9A28C]/10 focus:text-[#E9A28C]"
+              className="min-h-11 gap-2 rounded-xl px-3 py-2 text-[0.82rem] text-[#E9A28C] focus:bg-[#E9A28C]/10 focus:text-[#E9A28C]"
             >
               <Trash2 className="size-3.5" />
               Delete
@@ -201,8 +203,24 @@ export default function Events() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [highlightedEventId, setHighlightedEventId] = useState(null);
+  const [viewMode, setViewMode] = useState("list");
+  const [selectedDate, setSelectedDate] = useState(todayISO);
+  const [addDate, setAddDate] = useState(null);
+  const addContextRef = useRef({ viewMode, selectedDate });
+  addContextRef.current = { viewMode, selectedDate };
 
-  usePageAdd({ addLabel: "Add event", onAdd: () => setAddOpen(true) });
+  function openAdd(date = todayISO()) {
+    setAddDate(date);
+    setAddOpen(true);
+  }
+
+  usePageAdd({
+    addLabel: "Add event",
+    onAdd: () => {
+      const context = addContextRef.current;
+      openAdd(context.viewMode === "month" ? context.selectedDate : todayISO());
+    },
+  });
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -214,7 +232,7 @@ export default function Events() {
 
   useEffect(() => {
     if (!wantsNewEvent) return;
-    setAddOpen(true);
+    openAdd(viewMode === "month" ? selectedDate : todayISO());
     const next = new URLSearchParams(searchParams);
     next.delete("new");
     setSearchParams(next, { replace: true });
@@ -235,31 +253,42 @@ export default function Events() {
   });
 
   useEffect(() => {
+    if (!focusedEventId || viewMode !== "month") return;
+    const focused = userEvents.find((event) => event.id === focusedEventId);
+    if (focused?.startDate) setSelectedDate(focused.startDate);
+  }, [focusedEventId, viewMode]);
+
+  useEffect(() => {
     if (!focusedEventId) {
       setHighlightedEventId(null);
       return undefined;
     }
 
     setHighlightedEventId(focusedEventId);
+    let secondFrame = 0;
     const frame = window.requestAnimationFrame(() => {
-      const target = document.getElementById(`event-${focusedEventId}`);
-      if (!target) return;
-      const reduceMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      target.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "center",
+      secondFrame = window.requestAnimationFrame(() => {
+        const target = document.getElementById(`event-${focusedEventId}`);
+        if (!target) return;
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        target.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "center",
+        });
       });
     });
     const timer = window.setTimeout(() => setHighlightedEventId(null), 3200);
 
     return () => {
       window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(secondFrame);
       window.clearTimeout(timer);
     };
-  }, [focusedEventId]);
+  }, [focusedEventId, viewMode]);
 
+  const selectedEvents = events.filter((event) => eventCoversDate(event, selectedDate));
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
     preferences.notificationDot && notifications.some((item) => item.attention);
@@ -305,19 +334,96 @@ export default function Events() {
         </button>
       </header>
 
-      {events.length === 0 ? (
-        <div className="mt-8 rounded-[1.6rem] border border-dashed border-[#E9B84A]/20 px-6 py-10 text-center">
+      <div className="mt-5 flex items-center gap-1.5" role="group" aria-label="Event view">
+        <button
+          type="button"
+          onClick={() => setViewMode("list")}
+          aria-pressed={viewMode === "list"}
+          className={cn(
+            "inline-flex min-h-11 items-center rounded-full border px-4 text-[0.72rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
+            viewMode === "list"
+              ? "border-[#E9B84A]/35 bg-[#E9B84A]/[0.08] text-[#F1D28D]"
+              : "border-white/[0.08] text-[#8F8574] hover:border-white/[0.14] hover:text-[#D8CDB6]"
+          )}
+        >
+          List
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode("month")}
+          aria-pressed={viewMode === "month"}
+          className={cn(
+            "inline-flex min-h-11 items-center rounded-full border px-4 text-[0.72rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
+            viewMode === "month"
+              ? "border-[#E9B84A]/35 bg-[#E9B84A]/[0.08] text-[#F1D28D]"
+              : "border-white/[0.08] text-[#8F8574] hover:border-white/[0.14] hover:text-[#D8CDB6]"
+          )}
+        >
+          Month
+        </button>
+      </div>
+
+      {viewMode === "month" ? (
+        <div className="mt-4">
+          <EventCalendar
+            events={events}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            today={today}
+          />
+
+          <section className="mt-5" aria-labelledby="selected-day-heading">
+            <div className="flex items-start justify-between gap-3">
+              <h2
+                id="selected-day-heading"
+                className="min-w-0 flex-1 text-[1rem] font-semibold leading-snug tracking-[-0.02em] text-[#EDE3CF]"
+              >
+                {formatDateLong(selectedDate)}
+              </h2>
+              <button
+                type="button"
+                onClick={() => openAdd(selectedDate)}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 px-3.5 text-[0.68rem] font-semibold text-[#D8B66A] transition-colors hover:bg-[#E9B84A]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+              >
+                <Plus className="size-3.5" strokeWidth={2.2} />
+                Add event
+              </button>
+            </div>
+
+            {selectedEvents.length ? (
+              <div className="mt-4 grid gap-4">
+                {selectedEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    today={today}
+                    highlighted={highlightedEventId === event.id}
+                    onToggleItem={toggleEventItem}
+                    onEdit={openEdit}
+                    onDelete={setDeleteTarget}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-2xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-[0.8rem] text-[#7F7565]">
+                No events on this day.
+              </p>
+            )}
+          </section>
+        </div>
+      ) : events.length === 0 ? (
+        <div className="mt-6 rounded-[1.6rem] border border-dashed border-[#E9B84A]/20 px-6 py-10 text-center">
           <p className="text-sm font-medium text-[#D8CDB6]">Nothing planned yet</p>
           <button
             type="button"
-            onClick={() => setAddOpen(true)}
+            onClick={() => openAdd()}
             className="vq-gold-button mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-xs font-semibold"
           >
             Plan an event
           </button>
         </div>
       ) : (
-        <div className="mt-8 grid gap-4">
+        <div className="mt-6 grid gap-4">
           {events.map((event) => (
             <EventCard
               key={event.id}
@@ -338,7 +444,14 @@ export default function Events() {
         notifications={notifications}
       />
 
-      <EventDialog open={addOpen} onOpenChange={setAddOpen} />
+      <EventDialog
+        open={addOpen}
+        initialDate={addDate}
+        onOpenChange={(open) => {
+          setAddOpen(open);
+          if (!open) setAddDate(null);
+        }}
+      />
       <EventDialog open={editOpen} event={editEvent} onOpenChange={setEditOpen} />
 
       <Dialog

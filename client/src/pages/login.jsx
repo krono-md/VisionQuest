@@ -10,7 +10,7 @@ import { notify } from "@/lib/notify";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
-  const { login } = useApp();
+  const { login, loginDemo } = useApp();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -33,6 +33,18 @@ export default function Login() {
 
   function focusField(id) {
     requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
+  function handleDemo() {
+    setFormError("");
+    setErrors({});
+    const result = loginDemo();
+    if (!result.ok) {
+      setFormError(result.error ?? "Could not open the demo account.");
+      return;
+    }
+    notify({ title: "Demo account ready", icon: Compass });
+    navigate("/dashboard");
   }
 
   function handleSubmit(event) {
@@ -108,6 +120,15 @@ export default function Login() {
           Log in
         </button>
       </form>
+
+      <button
+        type="button"
+        onClick={handleDemo}
+        className="vq-rise mt-3 h-12 w-full rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/[0.055] text-[0.92rem] font-semibold text-[#E9D6A8] transition-colors hover:border-[#E9B84A]/45 hover:bg-[#E9B84A]/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/45"
+        style={{ animationDelay: "280ms" }}
+      >
+        Open demo account
+      </button>
 
       <p
         className="vq-rise mt-7 text-center text-sm text-[#9A8248]"

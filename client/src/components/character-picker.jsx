@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Lock, Sparkles } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 
 import ShapeRunner from "@/components/shape-runner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -45,25 +45,17 @@ export default function CharacterPicker({ open, onOpenChange }) {
         <DialogBackdrop />
 
         <div className="relative">
-          <DialogHeaderBlock
-            eyebrow="Trail companion"
-            title="Choose your runner"
-            description="A small silhouette to keep you company on the road. Your profile photo stays yours."
-          />
+          <DialogHeaderBlock title="Choose your runner" />
 
           <div className="px-6 pt-5">
-            <div className="vq-picker-stage relative flex h-[9.5rem] items-end justify-center overflow-hidden rounded-[1.4rem] border border-[#E9B84A]/20">
-              <span aria-hidden className="vq-picker-glow" />
+            <div className="vq-picker-stage relative flex h-[9.5rem] items-end justify-center overflow-hidden rounded-[1.4rem] border border-[#24190E]/20 pb-[0.16rem]">
               <span aria-hidden className="vq-picker-ground" />
               <ShapeRunner
                 characterId={selected.id}
                 className="relative z-10 h-[8.7rem] w-auto"
                 label={selected.name}
               />
-              <span className="absolute left-4 top-3 z-10 text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-[#C6A45E]">
-                Your runner
-              </span>
-              <span className="absolute right-4 top-3 z-10 rounded-full border border-[#E9B84A]/20 bg-[#0A0704]/60 px-2 py-1 text-[0.58rem] font-medium tabular-nums text-[#C9A85B]">
+              <span className="absolute right-4 top-3 z-10 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/75 px-2 py-1 text-[0.58rem] font-medium tabular-nums text-[#2B1E0F]">
                 {formatDistance(totalMeters)}
               </span>
             </div>
@@ -98,7 +90,7 @@ export default function CharacterPicker({ open, onOpenChange }) {
                       isLocked && "cursor-not-allowed opacity-55"
                     )}
                   >
-                    <span className="grid size-12 shrink-0 place-items-center rounded-[0.8rem] bg-white/[0.025]">
+                    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[0.8rem] bg-[#D8C39A]">
                       <ShapeRunner characterId={character.id} className="h-[3.3rem] w-auto" />
                     </span>
                     <span className="min-w-0">
@@ -127,14 +119,18 @@ export default function CharacterPicker({ open, onOpenChange }) {
             </div>
 
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 text-[0.66rem] leading-relaxed text-[#8E8371]">
-              <Sparkles className="size-3.5 shrink-0 text-[#C9A85B]" strokeWidth={1.9} />
+              {nextLocked ? (
+                <Lock className="size-3.5 shrink-0 text-[#C9A85B]" strokeWidth={1.9} />
+              ) : (
+                <Check className="size-3.5 shrink-0 text-[#C9A85B]" strokeWidth={2.2} />
+              )}
               {nextLocked
-                ? `Next runner unlocks at ${formatDistance(nextLocked.unlockAt)}.`
-                : "All runners unlocked. Keep moving."}
+                ? `Next runner at ${formatDistance(nextLocked.unlockAt)}`
+                : "All runners unlocked"}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-6 pb-6 pt-3">
+          <div className="sticky bottom-0 z-20 mt-3 flex items-center gap-2 rounded-b-[1.75rem] border-t border-white/[0.07] bg-[#0E0A06] px-6 pb-5 pt-3">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
