@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Timer, Trash2 } from "lucide-react";
 
@@ -6,6 +6,7 @@ import { CommandTrigger } from "@/components/command-palette";
 import FocusDialog from "@/components/focus-dialog";
 import NotificationsDialog from "@/components/notifications-dialog";
 import QuestDialog from "@/components/quest-dialog";
+import QuestRunCutscene from "@/components/quest-run-cutscene";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   DialogActions,
@@ -212,8 +213,16 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
 }
 
 export default function Quests() {
-  const { currentUser, preferences, userTasks, userEvents, toggleTaskComplete, deleteTask } =
-    useApp();
+  const {
+    currentUser,
+    preferences,
+    userTasks,
+    userEvents,
+    toggleTaskComplete,
+    deleteTask,
+    lastAward,
+    clearLastAward,
+  } = useApp();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusedTaskId = searchParams.get("quest");
@@ -228,6 +237,16 @@ export default function Quests() {
   const [focusTask, setFocusTask] = useState(null);
   const [focusOpen, setFocusOpen] = useState(false);
   const [highlightedTaskId, setHighlightedTaskId] = useState(null);
+  const [cutscene, setCutscene] = useState(null);
+  const pendingCutsceneRef = useRef(null);
+
+  useEffect(() => {
+    const pending = pendingCutsceneRef.current;
+    if (!pending || !lastAward || lastAward.id === pending.previousAwardId) return;
+
+    pendingCutsceneRef.current = null;
+    setCutscene({ award: lastAward, task: pending.task });
+  }, [lastAward]);
 
   usePageAdd({ addLabel: "Add quest", onAdd: () => setAddOpen(true) });
 
@@ -295,6 +314,26 @@ export default function Quests() {
   function openEdit(task) {
     setEditTask(task);
     setEditOpen(true);
+  }
+
+  function toggleQuest(task) {
+    if (isTaskDone(task, today)) {
+      pendingCutsceneRef.current = null;
+      toggleTaskComplete(task.id);
+      return;
+    }
+
+    pendingCutsceneRef.current = {
+      task: { id: task.id, title: task.title, xpReward: task.xpReward },
+      previousAwardId: lastAward?.id ?? null,
+    };
+    toggleTaskComplete(task.id);
+  }
+
+  function closeCutscene() {
+    const awardId = cutscene?.award?.id;
+    setCutscene(null);
+    if (awardId && lastAward?.id === awardId) clearLastAward();
   }
 
   if (!currentUser) return <Navigate to="/login" replace />;
@@ -390,7 +429,7 @@ export default function Quests() {
               done={isTaskDone(task, today)}
               today={today}
               highlighted={highlightedTaskId === task.id}
-              onToggle={() => toggleTaskComplete(task.id)}
+              onToggle={() => toggleQuest(task)}
               onEdit={openEdit}
               onDelete={setDeleteTarget}
               onFocus={(nextTask) => {
@@ -402,12 +441,18 @@ export default function Quests() {
         </div>
       )}
 
-      <FocusDialog
-        task={focusTask}
-        open={focusOpen}
-        onOpenChange={setFocusOpen}
-        onComplete={toggleTaskComplete}
-      />
+      {!cutscene && (
+        <FocusDialog
+          task={focusTask}
+          open={focusOpen}
+          onOpenChange={setFocusOpen}
+          onComplete={(taskId) => {
+            const task = userTasks.find((item) => item.id === taskId);
+            setFocusOpen(false);
+            if (task) toggleQuest(task);
+          }}
+        />
+      )}
 
       <NotificationsDialog
         open={notificationsOpen}
@@ -454,6 +499,14 @@ export default function Quests() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {cutscene && (
+        <QuestRunCutscene
+          award={cutscene.award}
+          task={cutscene.task}
+          onClose={closeCutscene}
+        />
+      )}
     </>
   );
 }

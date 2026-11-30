@@ -5,6 +5,7 @@ node_modules/
 client/dist/
 client/dist-ssr/
 .npm-cache/
+.tmp-build/
 .preview/
 .tmp-check*/
 .vite/

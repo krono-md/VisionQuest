@@ -15,6 +15,16 @@ import {
   todayDistanceForUser,
   totalDistanceForUser,
 } from "@/lib/journey";
+import {
+  CELEBRATION_MS,
+  moveScenery,
+  paceRunner,
+  runDurationForMeters,
+  runProgressAt,
+  WORLD_PX_PER_METER,
+  WORLD_SPEED_PX_PER_S,
+  WORLD_TILE,
+} from "@/lib/journey-run";
 import { isTaskDone } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -23,89 +33,6 @@ const FREQUENCY_LABEL = {
   weekly: "Weekly",
   "one-time": "One-time",
 };
-
-const CELEBRATION_MS = 2200;
-const MIN_RUN_MS = 7000;
-const MAX_RUN_MS = 14000;
-const WORLD_PX_PER_METER = 0.48;
-const WORLD_TILE = 240;
-const FAR_TREE_TILE = 360;
-const NEAR_TREE_TILE = 300;
-const FAR_TREE_PARALLAX = 0.22;
-const NEAR_TREE_PARALLAX = 0.62;
-const WORLD_SPEED_PX_PER_S = 700;
-const RUN_CURVE_SAMPLES = 600;
-const RUN_START_SPEED_RATIO = 0.28;
-const RUN_BRAKE_START = 0.8;
-const RUN_CADENCE_BRAKE_START = 0.68;
-const RUN_CYCLE_SLOW = 0.72;
-const RUN_CYCLE_FAST = 0.26;
-const RUN_CADENCE_BRAKE = 2.2;
-const RUN_BASE_CYCLE = 0.6; // matches --vq-run-cycle in index.css
-
-// The world eases in to a sprint, then sheds speed over the last fifth of
-// the run. The runner follows the same speed curve, but starts braking a
-// little earlier so the legs visibly settle while the scenery is still
-// sliding past.
-function runSpeedAt(value) {
-  const t = Math.min(Math.max(value, 0), 1);
-  const ramp = RUN_START_SPEED_RATIO + (1 - RUN_START_SPEED_RATIO) * t;
-
-  if (t <= RUN_BRAKE_START) return ramp;
-
-  const brakeT = (t - RUN_BRAKE_START) / (1 - RUN_BRAKE_START);
-  return ramp * (1 - brakeT * brakeT * (3 - 2 * brakeT));
-}
-
-const RUN_SPEED_PEAK = runSpeedAt(RUN_BRAKE_START);
-const RUN_PROGRESS_TABLE = (() => {
-  const table = new Float64Array(RUN_CURVE_SAMPLES + 1);
-  let distance = 0;
-  let previous = runSpeedAt(0);
-
-  for (let index = 1; index <= RUN_CURVE_SAMPLES; index += 1) {
-    const speed = runSpeedAt(index / RUN_CURVE_SAMPLES);
-    distance += (previous + speed) / 2 / RUN_CURVE_SAMPLES;
-    table[index] = distance;
-    previous = speed;
-  }
-
-  for (let index = 0; index <= RUN_CURVE_SAMPLES; index += 1) {
-    table[index] /= distance;
-  }
-
-  return table;
-})();
-
-function runProgressAt(value) {
-  const scaled = Math.min(Math.max(value, 0), 1) * RUN_CURVE_SAMPLES;
-  const index = Math.min(Math.floor(scaled), RUN_CURVE_SAMPLES - 1);
-  const mix = scaled - index;
-  return RUN_PROGRESS_TABLE[index] + (RUN_PROGRESS_TABLE[index + 1] - RUN_PROGRESS_TABLE[index]) * mix;
-}
-
-function runCadenceAt(value) {
-  const speed = Math.min(runSpeedAt(value) / RUN_SPEED_PEAK, 1);
-  const base = RUN_CYCLE_SLOW + (RUN_CYCLE_FAST - RUN_CYCLE_SLOW) * speed;
-  const brakeT = Math.min(
-    Math.max((value - RUN_CADENCE_BRAKE_START) / (1 - RUN_CADENCE_BRAKE_START), 0),
-    1
-  );
-  const brake = brakeT * brakeT * (3 - 2 * brakeT);
-  return base * (1 + RUN_CADENCE_BRAKE * brake);
-}
-
-function moveLayerPx(element, px, tile) {
-  if (!element) return;
-  const wrapped = ((px % tile) + tile) % tile;
-  element.setAttribute("transform", `translate(${-wrapped} 0)`);
-}
-
-function moveScenery(world, farTrees, nearTrees, px) {
-  moveLayerPx(world, px, WORLD_TILE);
-  moveLayerPx(farTrees, px * FAR_TREE_PARALLAX, FAR_TREE_TILE);
-  moveLayerPx(nearTrees, px * NEAR_TREE_PARALLAX, NEAR_TREE_TILE);
-}
 
 function TrailPine({ x, scale = 1 }) {
   return (
@@ -230,7 +157,7 @@ export default function JourneyCard({
       nearTreeRef.current,
       before * WORLD_PX_PER_METER
     );
-    const duration = Math.max(MIN_RUN_MS, Math.min(MAX_RUN_MS, lastAward.meters * 6));
+    const duration = runDurationForMeters(lastAward.meters);
     // The ground repeats every WORLD_TILE px, so the run can cover extra
     // full tiles at speedster pace and still settle every layer on its mark.
     const baseTravel = (after - before) * WORLD_PX_PER_METER;
@@ -240,25 +167,6 @@ export default function JourneyCard({
     const startPx = before * WORLD_PX_PER_METER;
     let startedAt = 0;
 
-    function paceRunner(value) {
-      const runner = stageRef.current?.querySelector(".vq-runner");
-      if (!runner) return;
-      const rate = RUN_BASE_CYCLE / runCadenceAt(value);
-      const animations = runner.getAnimations?.({ subtree: true }) ?? [];
-      animations.forEach((animation) => {
-        if (animation.animationName?.startsWith("vq-runner-")) {
-          // updatePlaybackRate commits with the animation's own frame update.
-          // The playbackRate setter must not be used per frame: writing it
-          // while the animation is still pending re-pends the play task
-          // forever and freezes the rig on its first frame.
-          if (typeof animation.updatePlaybackRate === "function") {
-            animation.updatePlaybackRate(rate);
-          } else if (!animation.pending) {
-            animation.playbackRate = rate;
-          }
-        }
-      });
-    }
 
     function tick(now) {
       if (!startedAt) startedAt = now;
@@ -271,7 +179,7 @@ export default function JourneyCard({
         nearTreeRef.current,
         startPx + travel * runProgressAt(value)
       );
-      paceRunner(value);
+      paceRunner(stageRef.current?.querySelector(".vq-runner"), value);
 
       if (value < 1) {
         frameRef.current = window.requestAnimationFrame(tick);
