@@ -1,4 +1,4 @@
-import { todayISO } from "@/lib/date";
+import { todayISO } from "./date.js";
 
 export const DEFAULT_CHARACTER_ID = "pebble";
 export const METERS_PER_XP = 40;

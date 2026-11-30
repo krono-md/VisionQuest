@@ -35,10 +35,10 @@ export default function Login() {
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
 
-  function handleDemo() {
+  async function handleDemo() {
     setFormError("");
     setErrors({});
-    const result = loginDemo();
+    const result = await loginDemo();
     if (!result.ok) {
       setFormError(result.error ?? "Could not open the demo account.");
       return;
@@ -47,7 +47,7 @@ export default function Login() {
     navigate("/dashboard");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setFormError("");
 
@@ -69,7 +69,7 @@ export default function Login() {
       return;
     }
 
-    const result = login({ email: cleanEmail, password });
+    const result = await login({ email: cleanEmail, password });
     if (!result.ok) {
       setFormError(result.error);
       focusField("email");

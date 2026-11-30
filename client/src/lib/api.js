@@ -1,0 +1,79 @@
+const TOKEN_KEY = "visionquest-token";
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveToken(token) {
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // Storage can be unavailable in private modes; the session stays in memory.
+  }
+}
+
+export function clearToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+async function request(path, { method = "GET", body, auth = true } = {}) {
+  const headers = { "content-type": "application/json" };
+  const token = auth ? getToken() : null;
+  if (token) headers.authorization = `Bearer ${token}`;
+
+  let response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Cannot reach the VisionQuest server. Is it running?", 0);
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(data?.error ?? "The server could not handle that request.", response.status);
+  }
+  return data;
+}
+
+export const api = {
+  register: (body) => request("/auth/register", { method: "POST", body, auth: false }),
+  login: (body) => request("/auth/login", { method: "POST", body, auth: false }),
+  loginDemo: () => request("/auth/demo", { method: "POST", body: {}, auth: false }),
+  logout: () => request("/auth/logout", { method: "POST" }),
+  session: () => request("/auth/session"),
+
+  updateProfile: (body) => request("/me", { method: "PATCH", body }),
+  updatePreferences: (body) => request("/me/preferences", { method: "PATCH", body }),
+  updateAvatar: (avatar) => request("/me/avatar", { method: "PATCH", body: { avatar } }),
+  updateJourney: (characterId) => request("/me/journey", { method: "PATCH", body: { characterId } }),
+  deleteAccount: () => request("/me", { method: "DELETE" }),
+
+  createTask: (body) => request("/tasks", { method: "POST", body }),
+  updateTask: (id, body) => request(`/tasks/${id}`, { method: "PATCH", body }),
+  deleteTask: (id) => request(`/tasks/${id}`, { method: "DELETE" }),
+  toggleTask: (id) => request(`/tasks/${id}/toggle`, { method: "POST" }),
+
+  createEvent: (body) => request("/events", { method: "POST", body }),
+  updateEvent: (id, body) => request(`/events/${id}`, { method: "PATCH", body }),
+  deleteEvent: (id) => request(`/events/${id}`, { method: "DELETE" }),
+};

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Briefcase, Calendar, Home, Plus, User, X } from "lucide-react";
+import { Calendar, Home, ListChecks, Plus, User, X } from "lucide-react";
 
 import CommandPalette, { OPEN_COMMAND_EVENT } from "@/components/command-palette";
 
 const NAV_ITEMS = [
   { id: "home", label: "Home", Icon: Home },
-  { id: "quests", label: "Quests", Icon: Briefcase },
+  { id: "quests", label: "Quests", Icon: ListChecks },
   { id: "events", label: "Events", Icon: Calendar },
   { id: "profile", label: "Profile", Icon: User },
 ];

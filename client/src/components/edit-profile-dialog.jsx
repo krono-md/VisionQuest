@@ -33,9 +33,9 @@ export default function EditProfileDialog({ open, onOpenChange }) {
 
   if (!currentUser) return null;
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const result = updateProfile({ name, email });
+    const result = await updateProfile({ name, email });
 
     if (!result.ok) {
       setError(result.error);

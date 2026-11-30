@@ -1,0 +1,99 @@
+import { Router } from "express";
+
+import { events, sessions, tasks, users } from "../db.js";
+import { toUser } from "../domain.js";
+import { HttpError, asText, isEmail, route } from "../http.js";
+import { requireAuth } from "../session.js";
+import { DEFAULT_PREFERENCES } from "../seed.js";
+import {
+  journeyOf,
+  totalDistanceForUser,
+  unlockedCharacterIds,
+} from "../../../client/src/lib/journey.js";
+
+export const meRouter = Router();
+
+meRouter.use(requireAuth);
+
+meRouter.patch("/", route(async (req, res) => {
+  const patch = {};
+
+  if (req.body?.name !== undefined) {
+    const name = asText(req.body.name);
+    if (!name) throw new HttpError(400, "Enter your name.");
+    patch.name = name;
+  }
+
+  if (req.body?.email !== undefined) {
+    const email = asText(req.body.email).toLowerCase();
+    if (!isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
+    const clash = await users().findOne({ email, _id: { $ne: req.userDoc._id } });
+    if (clash) throw new HttpError(409, "An account with that email already exists.");
+    patch.email = email;
+  }
+
+  if (!Object.keys(patch).length) throw new HttpError(400, "Nothing to update.");
+
+  const updated = await users().findOneAndUpdate(
+    { _id: req.userDoc._id },
+    { $set: patch },
+    { returnDocument: "after" }
+  );
+  res.json({ user: toUser(updated) });
+}));
+
+meRouter.patch("/preferences", route(async (req, res) => {
+  const patch = {};
+  for (const key of Object.keys(DEFAULT_PREFERENCES)) {
+    if (typeof req.body?.[key] === "boolean") patch[`preferences.${key}`] = req.body[key];
+  }
+  if (!Object.keys(patch).length) throw new HttpError(400, "No preference changes supplied.");
+
+  const updated = await users().findOneAndUpdate(
+    { _id: req.userDoc._id },
+    { $set: patch },
+    { returnDocument: "after" }
+  );
+  res.json({ user: toUser(updated) });
+}));
+
+meRouter.patch("/avatar", route(async (req, res) => {
+  const avatar = req.body?.avatar ?? null;
+  if (avatar !== null && (typeof avatar !== "string" || avatar.length > 3_000_000)) {
+    throw new HttpError(400, "That avatar image is too large.");
+  }
+
+  const updated = await users().findOneAndUpdate(
+    { _id: req.userDoc._id },
+    { $set: { avatar } },
+    { returnDocument: "after" }
+  );
+  res.json({ user: toUser(updated) });
+}));
+
+meRouter.patch("/journey", route(async (req, res) => {
+  const characterId = asText(req.body?.characterId);
+  const unlocked = unlockedCharacterIds(totalDistanceForUser(req.userDoc));
+  if (!characterId || !unlocked.includes(characterId)) {
+    throw new HttpError(409, "That runner is still locked.");
+  }
+
+  const journey = { ...journeyOf(req.userDoc), characterId };
+  const updated = await users().findOneAndUpdate(
+    { _id: req.userDoc._id },
+    { $set: { journey } },
+    { returnDocument: "after" }
+  );
+  res.json({ user: toUser(updated) });
+}));
+
+meRouter.delete("/", route(async (req, res) => {
+  const userId = req.userDoc._id;
+  await Promise.all([
+    tasks().deleteMany({ userId }),
+    events().deleteMany({ userId }),
+    sessions().deleteMany({ userId }),
+    users().deleteOne({ _id: userId }),
+  ]);
+  res.json({ ok: true });
+}));

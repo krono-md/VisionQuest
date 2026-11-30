@@ -35,7 +35,7 @@ export default function Register() {
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const nextErrors = {};
@@ -58,7 +58,7 @@ export default function Register() {
       return;
     }
 
-    const result = register({
+    const result = await register({
       name: `${firstName.trim()} ${lastName.trim()}`,
       email: cleanEmail,
       password,

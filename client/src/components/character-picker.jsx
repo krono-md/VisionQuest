@@ -32,8 +32,8 @@ export default function CharacterPicker({ open, onOpenChange }) {
   const selected = characterById(selectedId);
   const nextLocked = CHARACTERS.filter((character) => character.unlockAt && totalMeters < character.unlockAt)[0];
 
-  function choose() {
-    if (selectJourneyCharacter(selected.id)) onOpenChange(false);
+  async function choose() {
+    if (await selectJourneyCharacter(selected.id)) onOpenChange(false);
   }
 
   return (

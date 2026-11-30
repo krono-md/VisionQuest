@@ -1,4 +1,4 @@
-import { todayISO, weekKey } from "./date";
+import { todayISO, weekKey } from "./date.js";
 
 export function isTaskDone(task, today = todayISO()) {
   const completedDates = task.completedDates ?? [];

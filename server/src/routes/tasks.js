@@ -1,0 +1,138 @@
+import { Router } from "express";
+
+import { events, tasks, users } from "../db.js";
+import { toTask, toUser, toggleTask } from "../domain.js";
+import { HttpError, asText, route } from "../http.js";
+import { requireAuth } from "../session.js";
+import { DEFAULT_XP, FREQUENCIES, TASK_TYPES } from "../../../client/src/lib/gamification.js";
+import { uid } from "../../../client/src/lib/id.js";
+
+export const tasksRouter = Router();
+
+tasksRouter.use(requireAuth);
+
+function validateTaskInput(body, { partial = false } = {}) {
+  const out = {};
+  const has = (key) => body?.[key] !== undefined;
+
+  if (!partial || has("title")) {
+    const title = asText(body?.title);
+    if (!title) throw new HttpError(400, "Give your quest a title.");
+    out.title = title.slice(0, 140);
+  }
+
+  if (!partial || has("description")) {
+    out.description = asText(body?.description).slice(0, 600);
+  }
+
+  if (!partial || has("taskType")) {
+    if (!TASK_TYPES.includes(body?.taskType)) throw new HttpError(400, "Pick a quest type.");
+    out.taskType = body.taskType;
+  }
+
+  if (!partial || has("frequency")) {
+    if (!FREQUENCIES.includes(body?.frequency)) throw new HttpError(400, "Pick a frequency.");
+    out.frequency = body.frequency;
+  }
+
+  if (!partial || has("dueDate")) {
+    const value = body?.dueDate;
+    out.dueDate = value ? String(value) : null;
+  }
+
+  if (!partial || has("xpReward")) {
+    const xp = Number(body?.xpReward);
+    const fallback = DEFAULT_XP[out.frequency ?? body?.frequency] ?? 10;
+    out.xpReward = Number.isFinite(xp) && xp > 0 ? Math.min(Math.round(xp), 500) : fallback;
+  }
+
+  if (!partial || has("eventId")) {
+    out.eventId = body?.eventId ? String(body.eventId) : null;
+  }
+
+  return out;
+}
+
+tasksRouter.post("/", route(async (req, res) => {
+  const input = validateTaskInput(req.body);
+  const requestedId = asText(req.body?.id);
+  const task = {
+    _id: requestedId || uid(),
+    userId: req.userDoc._id,
+    ...input,
+    completedDates: Array.isArray(req.body?.completedDates)
+      ? [...new Set(req.body.completedDates.filter((date) => typeof date === "string"))]
+      : [],
+    createdAt: req.body?.createdAt ? String(req.body.createdAt) : new Date().toISOString(),
+  };
+
+  const existing = await tasks().findOne({ _id: task._id });
+  if (existing) {
+    if (existing.userId !== req.userDoc._id) throw new HttpError(409, "That quest id is already taken.");
+    res.json({ task: toTask(existing) });
+    return;
+  }
+
+  await tasks().insertOne(task);
+  res.status(201).json({ task: toTask(task) });
+}));
+
+tasksRouter.patch("/:id", route(async (req, res) => {
+  const task = await tasks().findOne({ _id: req.params.id, userId: req.userDoc._id });
+  if (!task) throw new HttpError(404, "Quest not found.");
+
+  const input = validateTaskInput(req.body, { partial: true });
+  if (!Object.keys(input).length) throw new HttpError(400, "Nothing to update.");
+
+  const updated = await tasks().findOneAndUpdate(
+    { _id: task._id, userId: req.userDoc._id },
+    { $set: input },
+    { returnDocument: "after" }
+  );
+  res.json({ task: toTask(updated) });
+}));
+
+tasksRouter.delete("/:id", route(async (req, res) => {
+  const task = await tasks().findOneAndDelete({ _id: req.params.id, userId: req.userDoc._id });
+  if (!task) throw new HttpError(404, "Quest not found.");
+  res.json({ task: toTask(task) });
+}));
+
+tasksRouter.post("/:id/toggle", route(async (req, res) => {
+  const task = await tasks().findOne({ _id: req.params.id, userId: req.userDoc._id });
+  if (!task) throw new HttpError(404, "Quest not found.");
+
+  const [taskDocs, eventDocs] = await Promise.all([
+    tasks().find({ userId: req.userDoc._id }).toArray(),
+    events().find({ userId: req.userDoc._id }).toArray(),
+  ]);
+
+  const result = toggleTask({
+    user: req.userDoc,
+    tasks: taskDocs,
+    events: eventDocs,
+    task,
+  });
+
+  await Promise.all([
+    tasks().updateOne({ _id: result.task._id }, { $set: { completedDates: result.task.completedDates } }),
+    users().updateOne(
+      { _id: req.userDoc._id },
+      { $set: { totalXP: result.user.totalXP, unlockedBadges: result.user.unlockedBadges, journey: result.user.journey } }
+    ),
+  ]);
+
+  res.json({
+    task: toTask(result.task),
+    user: toUser({
+      ...req.userDoc,
+      totalXP: result.user.totalXP,
+      unlockedBadges: result.user.unlockedBadges,
+      journey: result.user.journey,
+    }),
+    newBadges: result.newBadges,
+    lastAward: result.lastAward,
+    reopened: result.reopened,
+    activityAfter: result.activityAfter,
+  });
+}));
