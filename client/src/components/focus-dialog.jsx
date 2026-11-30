@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, X } from "lucide-react";
 
 import {
@@ -13,7 +13,9 @@ import { todayISO } from "@/lib/date";
 import { isTaskDone } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
-const LENGTHS = [15, 25, 50];
+const PRESETS = [15, 25, 50];
+const DEFAULT_CUSTOM = { hours: 0, minutes: 30, seconds: 0 };
+const CUSTOM_STORAGE_KEY = "vq-focus-custom";
 const RADIUS = 62;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -23,53 +25,162 @@ const FREQUENCY_LABEL = {
   "one-time": "One-time",
 };
 
+function clampUnit(value, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.min(max, Math.max(0, Math.floor(number)));
+}
+
+function partsToSeconds({ hours = 0, minutes = 0, seconds = 0 }) {
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+function loadCustomTime() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY));
+    if (!saved || typeof saved !== "object") return { ...DEFAULT_CUSTOM };
+    return {
+      hours: clampUnit(saved.hours, 23),
+      minutes: clampUnit(saved.minutes, 59),
+      seconds: clampUnit(saved.seconds, 59),
+    };
+  } catch {
+    return { ...DEFAULT_CUSTOM };
+  }
+}
+
 function formatClock(totalSeconds) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
+  const total = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function TimeField({ unit, label, value, max, disabled, onChange }) {
+  return (
+    <label className="flex items-center gap-1">
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={2}
+        value={String(value).padStart(2, "0")}
+        onChange={(event) => {
+          const digits = event.target.value.replace(/\D/g, "").slice(-2);
+          onChange(digits ? Math.min(max, Number(digits)) : 0);
+        }}
+        onFocus={(event) => event.currentTarget.select()}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          const step = event.key === "ArrowUp" ? 1 : -1;
+          onChange(Math.min(max, Math.max(0, value + step)));
+        }}
+        disabled={disabled}
+        aria-label={label}
+        className="h-10 w-10 rounded-xl border border-white/[0.09] bg-black/20 text-center font-mono text-[1.1rem] tabular-nums text-[#F7EFDD] outline-none transition-colors focus:border-[#E9B84A]/45 focus:ring-2 focus:ring-[#E9B84A]/15 disabled:opacity-45"
+      />
+      <span
+        aria-hidden
+        className="text-[0.55rem] font-semibold uppercase tracking-[0.12em] text-[#6E6555]"
+      >
+        {unit}
+      </span>
+    </label>
+  );
+}
+
 export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
-  const [minutes, setMinutes] = useState(25);
+  const [duration, setDuration] = useState(25 * 60);
   const [remaining, setRemaining] = useState(25 * 60);
   const [running, setRunning] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [custom, setCustom] = useState(loadCustomTime);
+  const endAtRef = useRef(0);
 
-  const duration = minutes * 60;
   const done = task ? isTaskDone(task, todayISO()) : false;
   const finished = remaining === 0;
+  const activePreset = PRESETS.find((value) => value * 60 === duration);
   const elapsed = duration > 0 ? (duration - remaining) / duration : 0;
   const progress = Math.max(0, Math.min(1, elapsed));
 
   useEffect(() => {
     if (!open) return;
-    setMinutes(25);
+    setDuration(25 * 60);
     setRemaining(25 * 60);
     setRunning(false);
+    setCustomOpen(false);
+    endAtRef.current = 0;
   }, [open, task?.id]);
 
   useEffect(() => {
     if (!open || !running) return undefined;
 
-    const interval = window.setInterval(() => {
-      setRemaining((value) => Math.max(0, value - 1));
-    }, 1000);
+    const tick = () => {
+      const next = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(next);
+      if (next === 0) setRunning(false);
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 250);
 
     return () => window.clearInterval(interval);
   }, [open, running]);
 
-  useEffect(() => {
-    if (remaining === 0) setRunning(false);
-  }, [remaining]);
-
-  function chooseLength(nextMinutes) {
+  function selectPreset(nextMinutes) {
     if (running) return;
-    setMinutes(nextMinutes);
-    setRemaining(nextMinutes * 60);
+    const nextDuration = nextMinutes * 60;
+    setCustomOpen(false);
+    setDuration(nextDuration);
+    setRemaining(nextDuration);
+  }
+
+  function selectCustom() {
+    if (running) return;
+    const nextDuration = partsToSeconds(custom);
+    setCustomOpen(true);
+    setDuration(nextDuration);
+    setRemaining(nextDuration);
+  }
+
+  function updateCustom(unit, value) {
+    if (running) return;
+    const next = { ...custom, [unit]: value };
+    const nextDuration = partsToSeconds(next);
+    setCustom(next);
+    setDuration(nextDuration);
+    setRemaining(nextDuration);
+    try {
+      localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* Storage can be unavailable in private browsing. */
+    }
+  }
+
+  function toggleTimer() {
+    if (running) {
+      const next = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(next);
+      setRunning(false);
+      return;
+    }
+
+    if (remaining <= 0) return;
+    endAtRef.current = Date.now() + remaining * 1000;
+    setRunning(true);
   }
 
   function reset() {
     setRunning(false);
     setRemaining(duration);
+    endAtRef.current = 0;
   }
 
   function handleComplete() {
@@ -152,28 +263,39 @@ export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
                 strokeLinecap="round"
                 strokeDasharray={CIRCUMFERENCE}
                 strokeDashoffset={CIRCUMFERENCE * (1 - progress)}
-                className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+                className="transition-[stroke-dashoffset] duration-300 ease-linear"
               />
             </svg>
 
             <div className="relative text-center" aria-label={`${formatClock(remaining)} remaining`}>
-              <span className="block font-mono text-[2.75rem] font-medium leading-none tracking-[-0.04em] tabular-nums text-[#F7EFDD]">
+              <span
+                className={cn(
+                  "block font-mono font-medium leading-none tracking-[-0.04em] tabular-nums text-[#F7EFDD]",
+                  duration >= 3600 ? "text-[2.15rem]" : "text-[2.75rem]"
+                )}
+              >
                 {formatClock(remaining)}
               </span>
               <span className="mt-2 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-[#8F8574]">
-                {finished ? "Time" : running ? "In progress" : "Ready"}
+                {duration === 0
+                  ? "Set time"
+                  : finished
+                    ? "Time"
+                    : running
+                      ? "In progress"
+                      : "Ready"}
               </span>
             </div>
           </div>
 
           <div className="mt-5 flex justify-center gap-1.5">
-            {LENGTHS.map((value) => {
-              const active = minutes === value;
+            {PRESETS.map((value) => {
+              const active = !customOpen && activePreset === value;
               return (
                 <button
                   key={value}
                   type="button"
-                  onClick={() => chooseLength(value)}
+                  onClick={() => selectPreset(value)}
                   disabled={running}
                   aria-pressed={active}
                   className={cn(
@@ -187,12 +309,68 @@ export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={selectCustom}
+              disabled={running}
+              aria-pressed={customOpen}
+              className={cn(
+                "h-8 rounded-full border px-3 text-[0.68rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40 disabled:cursor-not-allowed disabled:opacity-45",
+                customOpen
+                  ? "border-[#E9B84A]/45 bg-[#E9B84A]/10 text-[#E9C46A]"
+                  : "border-white/[0.08] text-[#8F8574] hover:border-white/20 hover:text-[#D8CDB6]"
+              )}
+            >
+              Custom
+            </button>
           </div>
+
+          {customOpen && (
+            <div
+              role="group"
+              aria-label="Custom timer duration"
+              className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-3 py-2.5"
+            >
+              <div className="flex items-center justify-center gap-1.5">
+                <TimeField
+                  unit="h"
+                  label="Hours"
+                  value={custom.hours}
+                  max={23}
+                  disabled={running}
+                  onChange={(value) => updateCustom("hours", value)}
+                />
+                <span aria-hidden className="text-[0.9rem] text-[#6E6555]">
+                  :
+                </span>
+                <TimeField
+                  unit="m"
+                  label="Minutes"
+                  value={custom.minutes}
+                  max={59}
+                  disabled={running}
+                  onChange={(value) => updateCustom("minutes", value)}
+                />
+                <span aria-hidden className="text-[0.9rem] text-[#6E6555]">
+                  :
+                </span>
+                <TimeField
+                  unit="s"
+                  label="Seconds"
+                  value={custom.seconds}
+                  max={59}
+                  disabled={running}
+                  onChange={(value) => updateCustom("seconds", value)}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="mt-4 flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setRunning((value) => !value)}
+              onClick={toggleTimer}
               disabled={finished}
               className={cn(
                 "flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-[0.86rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40 disabled:cursor-not-allowed disabled:opacity-45",
@@ -206,7 +384,13 @@ export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
               ) : (
                 <Play className="size-3.5" strokeWidth={2.4} />
               )}
-              {running ? "Pause" : remaining < duration ? "Resume" : "Begin"}
+              {duration === 0
+                ? "Set a time"
+                : running
+                  ? "Pause"
+                  : remaining < duration
+                    ? "Resume"
+                    : "Begin"}
             </button>
 
             <button

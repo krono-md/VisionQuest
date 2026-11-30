@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowDown,
-  ArrowUp,
   CalendarDays,
   Check,
   CornerDownLeft,
@@ -298,20 +296,6 @@ export default function CommandPalette({ open, onOpenChange }) {
               </div>
             ))
           )}
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] px-3 py-2 text-[0.6rem] text-[#6E6555]">
-          <span className="flex items-center gap-1.5">
-            <span className="flex items-center gap-0.5">
-              <ArrowUp className="size-3" strokeWidth={1.8} />
-              <ArrowDown className="size-3" strokeWidth={1.8} />
-            </span>
-            navigate
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CornerDownLeft className="size-3" strokeWidth={1.8} />
-            open
-          </span>
         </div>
       </DialogContent>
     </Dialog>
