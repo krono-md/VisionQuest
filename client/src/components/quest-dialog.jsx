@@ -114,7 +114,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
               maxLength={160}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What does done look like?"
+              placeholder="Walk around house"
               className={cn(fieldTextareaClass, "min-h-[4.25rem]")}
             />
           </div>

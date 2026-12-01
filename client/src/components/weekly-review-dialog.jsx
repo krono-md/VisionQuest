@@ -192,7 +192,7 @@ export default function WeeklyReviewDialog({
                     >
                       <span
                         className={cn(
-                          "vq-week-bar w-full max-w-[1.05rem] rounded-full",
+                          "vq-week-bar w-full rounded-full",
                           day.completed > 0
                             ? "bg-[linear-gradient(180deg,#F3D488,#B47C1C)] shadow-[0_0_14px_rgba(233,184,74,0.2)]"
                             : "bg-white/[0.05]"

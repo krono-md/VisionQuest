@@ -2,6 +2,7 @@ import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { reactClickToComponent } from "vite-plugin-react-click-to-component";
 
 const apiProxy = {
   "/api": {
@@ -15,7 +16,7 @@ const apiProxy = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), reactClickToComponent()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

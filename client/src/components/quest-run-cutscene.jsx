@@ -427,7 +427,6 @@ export default function QuestRunCutscene({ award, task, onClose }) {
                 className="vq-cutscene-continue"
               >
                 Continue
-                <ArrowRight className="size-4" strokeWidth={2.2} />
               </button>
             ) : (
               <p className="vq-cutscene-running-label">
