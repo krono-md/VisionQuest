@@ -1,15 +1,31 @@
 import { characterById, DEFAULT_CHARACTER_ID } from "@/lib/journey";
 import { cn } from "@/lib/utils";
 
-const HIP_Y = 94;
-const ANKLE_Y = 128;
+const HIP_Y = 101;
+const RIM = "var(--vq-runner-rim, #E9B84A)";
 
-function Leg({ side = "front", x, y = HIP_Y, thigh = 18, shin = ANKLE_Y - HIP_Y - 18, width = 11, foot = 13 }) {
+function roundedPolyD(pts) {
+  const n = pts.length;
+  let d = "";
+  for (let i = 0; i < n; i += 1) {
+    const prev = pts[(i - 1 + n) % n];
+    const cur = pts[i];
+    const next = pts[(i + 1) % n];
+    const mx1 = (prev[0] + cur[0]) / 2;
+    const my1 = (prev[1] + cur[1]) / 2;
+    const mx2 = (cur[0] + next[0]) / 2;
+    const my2 = (cur[1] + next[1]) / 2;
+    d += i === 0 ? `M${mx1} ${my1}` : `L${mx1} ${my1}`;
+    d += `Q${cur[0]} ${cur[1]} ${mx2} ${my2}`;
+  }
+  return `${d}Z`;
+}
+
+function Leg({ side = "front", x, y = HIP_Y, thigh = 15, shin = 14, width = 12.5, foot = 12 }) {
   const kneeY = y + thigh;
   const ankleY = kneeY + shin;
   const back = side === "back";
-  const half = width / 2;
-  const lower = Math.max(width - 3, 7) / 2;
+  const lower = Math.max(width - 2.5, 7);
 
   return (
     <g
@@ -17,21 +33,30 @@ function Leg({ side = "front", x, y = HIP_Y, thigh = 18, shin = ANKLE_Y - HIP_Y 
       style={{ transformOrigin: `${x}px ${y}px` }}
     >
       <path
-        d={`M${x - half} ${y} L${x + half} ${y} L${x + half - 1} ${kneeY} L${x - half + 1} ${kneeY} Z`}
-        fill="var(--vq-runner-body)"
+        d={`M${x} ${y} L${x} ${kneeY}`}
+        stroke="var(--vq-runner-body)"
+        strokeWidth={width}
+        strokeLinecap="round"
+        fill="none"
       />
       <g className="vq-runner-shin" style={{ transformOrigin: `${x}px ${kneeY}px` }}>
         <path
-          d={`M${x - lower} ${kneeY} L${x + lower} ${kneeY} L${x + lower - 1} ${ankleY} L${x - lower + 1} ${ankleY} Z`}
-          fill="var(--vq-runner-body)"
+          d={`M${x} ${kneeY} L${x} ${ankleY}`}
+          stroke="var(--vq-runner-body)"
+          strokeWidth={lower}
+          strokeLinecap="round"
+          fill="none"
         />
         <g
           className="vq-runner-foot"
           style={{ transformBox: "view-box", transformOrigin: `${x}px ${ankleY}px` }}
         >
           <path
-            d={`M${x - lower - 1} ${ankleY} L${x + foot} ${ankleY} L${x + foot} ${ankleY + 5} L${x - lower - 1} ${ankleY + 5} Z`}
-            fill="var(--vq-runner-body)"
+            d={`M${x - 2} ${ankleY + 2} L${x + foot} ${ankleY + 2.5}`}
+            stroke="var(--vq-runner-body)"
+            strokeWidth={Math.max(width - 3, 6)}
+            strokeLinecap="round"
+            fill="none"
           />
         </g>
       </g>
@@ -39,13 +64,10 @@ function Leg({ side = "front", x, y = HIP_Y, thigh = 18, shin = ANKLE_Y - HIP_Y 
   );
 }
 
-function Arm({ side = "front", x, y, elbowDrop = 16, handY = 31, width = 7 }) {
+function Arm({ side = "front", x, y, upper = 15, lower = 13, width = 9 }) {
   const back = side === "back";
-  const dir = 1;
-  const elbowX = x + dir * 8;
-  const elbowY = y + elbowDrop + 6;
-  const handX = x + dir * 4;
-  const handYPos = y + handY + 7;
+  const elbowY = y + upper;
+  const handY = elbowY + lower;
 
   return (
     <g
@@ -53,24 +75,21 @@ function Arm({ side = "front", x, y, elbowDrop = 16, handY = 31, width = 7 }) {
       style={{ transformOrigin: `${x}px ${y}px` }}
     >
       <path
-        d={`M${x} ${y} L${elbowX} ${elbowY}`}
-        fill="none"
+        d={`M${x} ${y} L${x} ${elbowY}`}
         stroke="var(--vq-runner-body)"
         strokeWidth={width}
-        strokeLinecap="butt"
+        strokeLinecap="round"
+        fill="none"
       />
-      <g className="vq-runner-forearm" style={{ transformOrigin: `${elbowX}px ${elbowY}px` }}>
+      <g className="vq-runner-forearm" style={{ transformOrigin: `${x}px ${elbowY}px` }}>
         <path
-          d={`M${elbowX} ${elbowY} L${handX} ${handYPos}`}
-          fill="none"
+          d={`M${x} ${elbowY} L${x} ${handY}`}
           stroke="var(--vq-runner-body)"
-          strokeWidth={Math.max(width - 1, 5)}
-          strokeLinecap="butt"
+          strokeWidth={Math.max(width - 1.5, 5)}
+          strokeLinecap="round"
+          fill="none"
         />
-        <path
-          d={`M${handX - 3} ${handYPos - 2.5} L${handX + 3} ${handYPos - 2.5} L${handX + 3} ${handYPos + 2.5} L${handX - 3} ${handYPos + 2.5} Z`}
-          fill="var(--vq-runner-body)"
-        />
+        <circle cx={x} cy={handY} r={width * 0.55} fill="var(--vq-runner-body)" />
       </g>
     </g>
   );
@@ -79,18 +98,19 @@ function Arm({ side = "front", x, y, elbowDrop = 16, handY = 31, width = 7 }) {
 function Figure({
   head,
   torso,
-  hipX = 64,
+  accent = null,
+  hipX = 71,
   hipY = HIP_Y,
-  shoulderX = 76,
-  shoulderY = 56,
-  thigh = 18,
-  shin = 16,
-  legWidth = 11,
+  shoulderX = 80,
+  shoulderY = 63,
+  thigh = 15,
+  shin = 14,
+  legWidth = 12.5,
   backFoot = 11,
   frontFoot = 13,
-  armWidth = 7,
-  armDrop = 16,
-  handY = 31,
+  armWidth = 9,
+  armUpper = 15,
+  armLower = 13,
 }) {
   return (
     <g className="vq-runner-core">
@@ -100,11 +120,12 @@ function Figure({
         style={{ transformBox: "view-box", transformOrigin: `${hipX}px ${hipY}px` }}
       >
         {torso}
-        <Arm side="back" x={shoulderX - 8} y={shoulderY} elbowDrop={armDrop} handY={handY + 1} width={armWidth - 1} />
+        <Arm side="back" x={shoulderX - 7} y={shoulderY} upper={armUpper} lower={armLower} width={armWidth - 1} />
         <g className="vq-runner-head" style={{ transformBox: "fill-box", transformOrigin: "center bottom" }}>
           {head}
+          {accent}
         </g>
-        <Arm side="front" x={shoulderX + 2} y={shoulderY} elbowDrop={armDrop} handY={handY} width={armWidth} />
+        <Arm side="front" x={shoulderX + 2} y={shoulderY} upper={armUpper} lower={armLower} width={armWidth} />
       </g>
       <Leg side="front" x={hipX + 5} y={hipY} thigh={thigh} shin={shin} width={legWidth} foot={frontFoot} />
     </g>
@@ -114,17 +135,8 @@ function Figure({
 function Pebble() {
   return (
     <Figure
-      head={<circle cx="78" cy="32" r="16" fill="var(--vq-runner-body)" />}
-      torso={<path d="M62 49 L83 49 L89 94 L55 94 Z" fill="var(--vq-runner-body)" />}
-      hipX={66}
-      hipY={94}
-      shoulderX={82}
-      thigh={17}
-      shin={17}
-      legWidth={12}
-      armWidth={8}
-      backFoot={10}
-      frontFoot={13}
+      head={<circle cx="80" cy="41" r="18.5" fill="var(--vq-runner-body)" />}
+      torso={<rect x="52" y="56" width="43" height="50" rx="20" fill="var(--vq-runner-body)" />}
     />
   );
 }
@@ -132,18 +144,30 @@ function Pebble() {
 function Wedge() {
   return (
     <Figure
-      head={<path d="M58 42 L94 23 L84 48 Z" fill="var(--vq-runner-body)" />}
-      torso={<path d="M61 50 L84 47 L91 92 L55 96 Z" fill="var(--vq-runner-body)" />}
-      hipX={66}
-      hipY={94}
-      shoulderX={82}
-      shoulderY={55}
-      thigh={19}
+      head={<path d={roundedPolyD([[70, 64], [70, 33], [102, 23], [84, 52]])} fill="var(--vq-runner-body)" />}
+      torso={
+        <rect
+          x="54"
+          y="55"
+          width="38"
+          height="48"
+          rx="17"
+          fill="var(--vq-runner-body)"
+          transform="rotate(-3 73 79)"
+        />
+      }
+      hipX={70}
+      hipY={100}
+      shoulderX={79}
+      shoulderY={62}
+      thigh={17}
       shin={15}
-      legWidth={10}
-      armWidth={7}
+      legWidth={12.5}
+      armWidth={9.5}
       backFoot={11}
       frontFoot={14}
+      armUpper={16}
+      armLower={14}
     />
   );
 }
@@ -151,18 +175,30 @@ function Wedge() {
 function Pillar() {
   return (
     <Figure
-      head={<rect x="69" y="23" width="20" height="26" fill="var(--vq-runner-body)" transform="rotate(2 79 36)" />}
-      torso={<path d="M61 50 L79 49 L82 94 L57 94 Z" fill="var(--vq-runner-body)" />}
-      hipX={67}
-      hipY={94}
-      shoulderX={80}
-      shoulderY={55}
-      thigh={20}
-      shin={14}
-      legWidth={9}
-      armWidth={6}
-      backFoot={12}
-      frontFoot={14}
+      head={
+        <rect
+          x="67"
+          y="19"
+          width="24"
+          height="32"
+          rx="9"
+          fill="var(--vq-runner-body)"
+          transform="rotate(2 79 35)"
+        />
+      }
+      torso={<rect x="56" y="52" width="31" height="52" rx="13" fill="var(--vq-runner-body)" />}
+      hipX={70}
+      hipY={101}
+      shoulderX={77}
+      shoulderY={61}
+      thigh={17}
+      shin={15}
+      legWidth={12}
+      armWidth={9}
+      backFoot={11}
+      frontFoot={13}
+      armUpper={16}
+      armLower={14}
     />
   );
 }
@@ -170,19 +206,35 @@ function Pillar() {
 function Scout() {
   return (
     <Figure
-      head={<circle cx="79" cy="30" r="13" fill="var(--vq-runner-body)" />}
-      torso={<path d="M64 45 L80 44 L82 92 L60 94 Z" fill="var(--vq-runner-body)" />}
-      hipX={67}
-      hipY={92}
-      shoulderX={80}
-      shoulderY={52}
-      thigh={22}
-      shin={14}
-      legWidth={8}
-      armWidth={6}
-      backFoot={12}
-      frontFoot={15}
-      handY={35}
+      head={
+        <g>
+          <circle cx="81" cy="40" r="15.5" fill="var(--vq-runner-body)" />
+          <path d={roundedPolyD([[85, 30], [97, 15], [89, 33]])} fill="var(--vq-runner-body)" />
+        </g>
+      }
+      torso={
+        <rect
+          x="59"
+          y="55"
+          width="32"
+          height="47"
+          rx="15"
+          fill="var(--vq-runner-body)"
+          transform="rotate(-2 75 78.5)"
+        />
+      }
+      hipX={71}
+      hipY={99}
+      shoulderX={79}
+      shoulderY={61}
+      thigh={16}
+      shin={15}
+      legWidth={11.5}
+      armWidth={9}
+      backFoot={10}
+      frontFoot={13}
+      armUpper={15.5}
+      armLower={13.5}
     />
   );
 }
@@ -190,18 +242,20 @@ function Scout() {
 function Stack() {
   return (
     <Figure
-      head={<ellipse cx="76" cy="32" rx="14" ry="12" fill="var(--vq-runner-body)" />}
-      torso={<ellipse cx="65" cy="72" rx="30" ry="26" fill="var(--vq-runner-body)" />}
-      hipX={65}
-      hipY={96}
-      shoulderX={88}
-      shoulderY={52}
-      thigh={15}
-      shin={17}
-      legWidth={12}
-      armWidth={7}
-      backFoot={9}
+      head={<circle cx="78" cy="41" r="16.5" fill="var(--vq-runner-body)" />}
+      torso={<circle cx="68" cy="85" r="26.5" fill="var(--vq-runner-body)" />}
+      hipX={68}
+      hipY={104}
+      shoulderX={85}
+      shoulderY={65}
+      thigh={13}
+      shin={12}
+      legWidth={15}
+      armWidth={10}
+      backFoot={10}
       frontFoot={12}
+      armUpper={14}
+      armLower={12}
     />
   );
 }
@@ -209,18 +263,41 @@ function Stack() {
 function Totem() {
   return (
     <Figure
-      head={<rect x="68" y="21" width="27" height="25" fill="var(--vq-runner-body)" transform="rotate(-2 81 33)" />}
-      torso={<path d="M56 49 L84 47 L93 94 L47 94 Z" fill="var(--vq-runner-body)" />}
-      hipX={64}
-      hipY={94}
-      shoulderX={87}
-      shoulderY={55}
-      thigh={16}
-      shin={18}
-      legWidth={15}
-      armWidth={9}
-      backFoot={13}
-      frontFoot={17}
+      head={
+        <g>
+          <rect
+            x="63"
+            y="20"
+            width="33"
+            height="30"
+            rx="8"
+            fill="var(--vq-runner-body)"
+            transform="rotate(-2 79.5 35)"
+          />
+          <rect
+            x="66"
+            y="31"
+            width="27"
+            height="7.5"
+            rx="3.7"
+            fill={RIM}
+            transform="rotate(-2 79.5 34.75)"
+          />
+        </g>
+      }
+      torso={<rect x="51" y="52" width="43" height="53" rx="15" fill="var(--vq-runner-body)" />}
+      hipX={68}
+      hipY={101}
+      shoulderX={83}
+      shoulderY={62}
+      thigh={15}
+      shin={14}
+      legWidth={17}
+      armWidth={11.5}
+      backFoot={12}
+      frontFoot={15}
+      armUpper={15.5}
+      armLower={13.5}
     />
   );
 }

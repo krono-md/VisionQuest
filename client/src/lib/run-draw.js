@@ -63,7 +63,7 @@ const BLADE_LAYERS = [
   {
     key: "mid",
     parallax: PARALLAX.grassMid,
-    rootY: -20,
+    rootY: -32,
     minH: 30,
     maxH: 62,
     minW: 3,
@@ -76,7 +76,7 @@ const BLADE_LAYERS = [
   {
     key: "near",
     parallax: PARALLAX.grassNear,
-    rootY: 10,
+    rootY: 22,
     minH: 52,
     maxH: 104,
     minW: 4,
@@ -89,7 +89,7 @@ const BLADE_LAYERS = [
   {
     key: "lens",
     parallax: PARALLAX.grassLens,
-    rootY: 46,
+    rootY: 30,
     minH: 130,
     maxH: 285,
     minW: 7,
@@ -103,46 +103,50 @@ const BLADE_LAYERS = [
 
 const CHARACTERS = {
   pebble: {
-    head: { type: "circle", cx: 78, cy: 32, r: 16 },
-    torso: { type: "path", d: "M62 49 L83 49 L89 94 L55 94 Z" },
-    hip: [66, 94], shoulder: [82, 56],
-    thigh: 17, shin: 17, legWidth: 15, armWidth: 10, backFoot: 11, frontFoot: 14,
-    armDrop: 16, handY: 31,
+    head: [{ type: "circle", cx: 80, cy: 41, r: 18.5 }],
+    torso: { type: "rrect", x: 52, y: 56, w: 43, h: 50, r: 20 },
+    hip: [71, 101], shoulder: [80, 63],
+    thigh: 15, shin: 14, legWidth: 15.5, armWidth: 11, backFoot: 11, frontFoot: 13,
+    armUpper: 15, armLower: 13,
   },
   wedge: {
-    head: { type: "path", d: "M58 42 L94 23 L84 48 Z" },
-    torso: { type: "path", d: "M61 50 L84 47 L91 92 L55 96 Z" },
-    hip: [66, 94], shoulder: [82, 55],
-    thigh: 19, shin: 15, legWidth: 13, armWidth: 9, backFoot: 12, frontFoot: 15,
-    armDrop: 16, handY: 31,
+    head: [{ type: "poly", pts: [[70, 64], [70, 33], [102, 23], [84, 52]] }],
+    torso: { type: "rrect", x: 54, y: 55, w: 38, h: 48, r: 17, rot: -3 },
+    hip: [70, 100], shoulder: [79, 62],
+    thigh: 17, shin: 15, legWidth: 12.5, armWidth: 9.5, backFoot: 11, frontFoot: 14,
+    armUpper: 16, armLower: 14,
   },
   pillar: {
-    head: { type: "rect", x: 69, y: 23, w: 20, h: 26, rot: 2 },
-    torso: { type: "path", d: "M61 50 L79 49 L82 94 L57 94 Z" },
-    hip: [67, 94], shoulder: [80, 55],
-    thigh: 20, shin: 14, legWidth: 12, armWidth: 8, backFoot: 13, frontFoot: 15,
-    armDrop: 16, handY: 31,
+    head: [{ type: "rrect", x: 67, y: 19, w: 24, h: 32, r: 9, rot: 2 }],
+    torso: { type: "rrect", x: 56, y: 52, w: 31, h: 52, r: 13 },
+    hip: [70, 101], shoulder: [77, 61],
+    thigh: 17, shin: 15, legWidth: 12, armWidth: 9, backFoot: 11, frontFoot: 13,
+    armUpper: 16, armLower: 14,
   },
   scout: {
-    head: { type: "circle", cx: 79, cy: 30, r: 13 },
-    torso: { type: "path", d: "M64 45 L80 44 L82 92 L60 94 Z" },
-    hip: [67, 92], shoulder: [80, 52],
-    thigh: 22, shin: 14, legWidth: 11, armWidth: 8, backFoot: 13, frontFoot: 16,
-    armDrop: 16, handY: 35,
+    head: [
+      { type: "circle", cx: 81, cy: 40, r: 15.5 },
+      { type: "poly", pts: [[85, 30], [97, 15], [89, 33]] },
+    ],
+    torso: { type: "rrect", x: 59, y: 55, w: 32, h: 47, r: 15, rot: -2 },
+    hip: [71, 99], shoulder: [79, 61],
+    thigh: 16, shin: 15, legWidth: 11.5, armWidth: 9, backFoot: 10, frontFoot: 13,
+    armUpper: 15.5, armLower: 13.5,
   },
   stack: {
-    head: { type: "ellipse", cx: 76, cy: 32, rx: 14, ry: 12 },
-    torso: { type: "ellipse", cx: 65, cy: 72, rx: 30, ry: 26 },
-    hip: [65, 96], shoulder: [88, 52],
-    thigh: 15, shin: 17, legWidth: 15, armWidth: 9, backFoot: 10, frontFoot: 13,
-    armDrop: 16, handY: 31,
+    head: [{ type: "circle", cx: 78, cy: 41, r: 16.5 }],
+    torso: { type: "circle", cx: 68, cy: 85, r: 26.5 },
+    hip: [68, 104], shoulder: [85, 65],
+    thigh: 13, shin: 12, legWidth: 15, armWidth: 10, backFoot: 10, frontFoot: 12,
+    armUpper: 14, armLower: 12,
   },
   totem: {
-    head: { type: "rect", x: 68, y: 21, w: 27, h: 25, rot: -2 },
-    torso: { type: "path", d: "M56 49 L84 47 L93 94 L47 94 Z" },
-    hip: [64, 94], shoulder: [87, 55],
-    thigh: 16, shin: 18, legWidth: 18, armWidth: 11, backFoot: 14, frontFoot: 18,
-    armDrop: 16, handY: 31,
+    head: [{ type: "rrect", x: 63, y: 20, w: 33, h: 30, r: 8, rot: -2 }],
+    accent: { type: "rrect", x: 66, y: 31, w: 27, h: 7.5, r: 3.7, rot: -2 },
+    torso: { type: "rrect", x: 51, y: 52, w: 43, h: 53, r: 15 },
+    hip: [68, 101], shoulder: [83, 62],
+    thigh: 15, shin: 14, legWidth: 17, armWidth: 11.5, backFoot: 12, frontFoot: 15,
+    armUpper: 15.5, armLower: 13.5,
   },
 };
 
@@ -245,7 +249,7 @@ export function buildScene(variant = "cutscene") {
 
 function withParallax(ctx, cam, factor, fn) {
   ctx.save();
-  ctx.translate(cam.x * (1 - factor), cam.y * (1 - factor));
+  ctx.translate(cam.x * (1 - factor), 0);
   fn();
   ctx.restore();
 }
@@ -258,9 +262,9 @@ function ridgeY(ridge, x) {
   return y;
 }
 
-function drawHills(ctx, ridge, color, cam, view) {
-  const left = cam.x * PARALLAX.hillsFar - view.hw;
-  const right = cam.x * PARALLAX.hillsFar + view.hw;
+function drawHills(ctx, ridge, color, cam, view, factor) {
+  const left = cam.x * factor - view.hw;
+  const right = cam.x * factor + view.hw;
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(left, -40);
@@ -370,39 +374,113 @@ function drawGroundTexture(ctx, scene, cam, view) {
   }
 }
 
+const pathTopY = (x) => -26 + Math.sin(x * 0.011 + 1.2) * 3.2 + Math.sin(x * 0.032 + 2.04) * 1.5;
+const pathBottomY = (x) => 8 + Math.sin(x * 0.009 + 3.4) * 3.6 + Math.sin(x * 0.028 + 5.78) * 1.7;
+
+function drawPath(ctx, cam, view) {
+  const scroll = cam.x * PARALLAX.ground;
+  const left = scroll - view.hw - 80;
+  const right = scroll + view.hw + 80;
+  const top = pathTopY;
+  const bottom = pathBottomY;
+
+  ctx.fillStyle = "#E1CC99";
+  ctx.beginPath();
+  ctx.moveTo(left, top(left));
+  for (let x = left + 24; x <= right; x += 24) ctx.lineTo(x, top(x));
+  for (let x = right; x >= left; x -= 24) ctx.lineTo(x, bottom(x));
+  ctx.closePath();
+  ctx.fill();
+
+  const coreTop = (x) => -11 + Math.sin(x * 0.013 + 0.6) * 2.4 + Math.sin(x * 0.036 + 1.02) * 1.1;
+  const coreBottom = (x) => 3 + Math.sin(x * 0.01 + 2.2) * 2.5 + Math.sin(x * 0.03 + 3.74) * 1.2;
+  ctx.fillStyle = "rgba(240,222,178,0.55)";
+  ctx.beginPath();
+  ctx.moveTo(left, coreTop(left));
+  for (let x = left + 24; x <= right; x += 24) ctx.lineTo(x, coreTop(x));
+  for (let x = right; x >= left; x -= 24) ctx.lineTo(x, coreBottom(x));
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(122,92,42,0.13)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(left, top(left));
+  for (let x = left + 24; x <= right; x += 24) ctx.lineTo(x, top(x));
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(122,92,42,0.16)";
+  for (let x = Math.floor(left / 130) * 130; x < right; x += 130) {
+    const h1 = Math.abs(Math.sin(x * 12.9898) * 43758.5453) % 1;
+    const h2 = Math.abs(Math.sin(x * 78.233) * 12543.123) % 1;
+    const px = x + h1 * 110;
+    const py = top(px) + 5 + h2 * (bottom(px) - top(px) - 10);
+    ctx.beginPath();
+    ctx.ellipse(px, py, 1.8 + h2 * 3.2, 1.1 + h1 * 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawShape(ctx, shape, fill) {
+  if (Array.isArray(shape)) {
+    for (const s of shape) drawShape(ctx, s, fill);
+    return;
+  }
   ctx.fillStyle = fill;
   if (shape.type === "circle") {
     ctx.beginPath();
     ctx.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
     ctx.fill();
-  } else if (shape.type === "ellipse") {
-    ctx.beginPath();
-    ctx.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (shape.type === "rect") {
+    return;
+  }
+  if (shape.type === "rrect") {
     ctx.save();
     ctx.translate(shape.x + shape.w / 2, shape.y + shape.h / 2);
     ctx.rotate(((shape.rot ?? 0) * Math.PI) / 180);
-    ctx.fillRect(-shape.w / 2, -shape.h / 2, shape.w, shape.h);
+    const w = shape.w;
+    const h = shape.h;
+    const r = Math.min(shape.r ?? h / 2, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + r, -h / 2);
+    ctx.arcTo(w / 2, -h / 2, w / 2, h / 2, r);
+    ctx.arcTo(w / 2, h / 2, -w / 2, h / 2, r);
+    ctx.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r);
+    ctx.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
-  } else {
-    ctx.fill(new Path2D(shape.d));
+    return;
   }
-}
-
-function drawSegment(ctx, x, y, angle, len, wTop, wBot, fill) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-angle);
-  ctx.fillStyle = fill;
+  const pts = shape.pts ?? [];
+  const n = pts.length;
+  if (!n) return;
   ctx.beginPath();
-  ctx.moveTo(-wTop / 2, 0);
-  ctx.lineTo(wTop / 2, 0);
-  ctx.lineTo(wBot / 2, len);
-  ctx.lineTo(-wBot / 2, len);
+  for (let i = 0; i < n; i += 1) {
+    const prev = pts[(i - 1 + n) % n];
+    const cur = pts[i];
+    const next = pts[(i + 1) % n];
+    const mx1 = (prev[0] + cur[0]) / 2;
+    const my1 = (prev[1] + cur[1]) / 2;
+    const mx2 = (cur[0] + next[0]) / 2;
+    const my2 = (cur[1] + next[1]) / 2;
+    if (i === 0) ctx.moveTo(mx1, my1);
+    else ctx.lineTo(mx1, my1);
+    ctx.quadraticCurveTo(cur[0], cur[1], mx2, my2);
+  }
   ctx.closePath();
   ctx.fill();
+}
+
+function capsule(ctx, x1, y1, x2, y2, width, fill) {
+  ctx.save();
+  ctx.strokeStyle = fill;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -410,53 +488,44 @@ function drawFoot(ctx, x, y, angle, len, width, fill) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-angle);
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.moveTo(-width * 0.5, -2);
-  ctx.lineTo(len, -1);
-  ctx.lineTo(len, 4);
-  ctx.lineTo(-width * 0.5, 5);
-  ctx.closePath();
-  ctx.fill();
+  capsule(ctx, -width * 0.35, 2, len, 2.5, width, fill);
   ctx.restore();
 }
 
 function drawLeg(ctx, ch, hipX, hipY, leg, footLen, fill) {
   const kneeX = hipX + Math.sin(leg.thigh) * ch.thigh;
   const kneeY = hipY + Math.cos(leg.thigh) * ch.thigh;
-  drawSegment(ctx, hipX, hipY, leg.thigh, ch.thigh, ch.legWidth, ch.legWidth - 2, fill);
   const shinAngle = leg.thigh - leg.knee;
   const ankleX = kneeX + Math.sin(shinAngle) * ch.shin;
   const ankleY = kneeY + Math.cos(shinAngle) * ch.shin;
-  drawSegment(ctx, kneeX, kneeY, shinAngle, ch.shin, ch.legWidth - 2, ch.legWidth - 4, fill);
+  capsule(ctx, hipX, hipY, kneeX, kneeY, ch.legWidth, fill);
+  capsule(ctx, kneeX, kneeY, ankleX, ankleY, ch.legWidth - 2.5, fill);
   drawFoot(ctx, ankleX, ankleY + 1, shinAngle + leg.foot, footLen, ch.legWidth - 3, fill);
 }
 
 function drawArm(ctx, ch, shoulderX, shoulderY, arm, fill) {
+  const upper = ch.armUpper ?? 21;
+  const lower = ch.armLower ?? 17;
   const upperAngle = arm.shoulder;
-  const elbowX = shoulderX + Math.sin(upperAngle) * 21;
-  const elbowY = shoulderY + Math.cos(upperAngle) * 21;
-  drawSegment(ctx, shoulderX, shoulderY, upperAngle, 21, ch.armWidth, ch.armWidth - 1, fill);
-
+  const elbowX = shoulderX + Math.sin(upperAngle) * upper;
+  const elbowY = shoulderY + Math.cos(upperAngle) * upper;
   const foreAngle = upperAngle + arm.elbow;
-  const handX = elbowX + Math.sin(foreAngle) * 17;
-  const handY = elbowY + Math.cos(foreAngle) * 17;
-  drawSegment(ctx, elbowX, elbowY, foreAngle, 17, ch.armWidth - 1, ch.armWidth - 2, fill);
-
-  ctx.save();
-  ctx.translate(handX, handY);
-  ctx.rotate(-foreAngle);
+  const handX = elbowX + Math.sin(foreAngle) * lower;
+  const handY = elbowY + Math.cos(foreAngle) * lower;
+  capsule(ctx, shoulderX, shoulderY, elbowX, elbowY, ch.armWidth, fill);
+  capsule(ctx, elbowX, elbowY, handX, handY, ch.armWidth - 1.5, fill);
   ctx.fillStyle = fill;
-  ctx.fillRect(-3, -1, 6, 6.5);
-  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(handX, handY, ch.armWidth * 0.55, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-function drawRunnerBody(ctx, ch, pose, fill) {
+function drawRunnerBody(ctx, ch, pose, fill, accent = false) {
   const [hipX, hipY] = ch.hip;
   const [shoulderX, shoulderY] = ch.shoulder;
 
   drawLeg(ctx, ch, hipX - 6, hipY, pose.legs[1], ch.backFoot, fill);
-  drawArm(ctx, ch, shoulderX - 8, shoulderY, pose.arms[1], fill);
+  drawArm(ctx, ch, shoulderX - 7, shoulderY, pose.arms[1], fill);
 
   ctx.save();
   ctx.translate(hipX, hipY);
@@ -470,6 +539,7 @@ function drawRunnerBody(ctx, ch, pose, fill) {
   ctx.rotate(pose.headTilt - pose.lean * 0.6);
   ctx.translate(-shoulderX, -headPivotY);
   drawShape(ctx, ch.head, fill);
+  if (accent && ch.accent) drawShape(ctx, ch.accent, COLORS.rim);
   ctx.restore();
   ctx.restore();
 
@@ -488,7 +558,7 @@ export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0) {
   ctx.translate(-70, -72);
   drawRunnerBody(ctx, ch, pose, COLORS.rim);
   ctx.restore();
-  drawRunnerBody(ctx, ch, pose, bodyColor);
+  drawRunnerBody(ctx, ch, pose, bodyColor, true);
   ctx.restore();
 }
 
@@ -669,10 +739,10 @@ export function drawFrame(ctx, options) {
   withParallax(ctx, cam, PARALLAX.clouds, () => drawClouds(ctx, scene, time, cam, view));
 
   withParallax(ctx, cam, PARALLAX.hillsFar, () =>
-    drawHills(ctx, scene.hills.far, COLORS.hillsFar, cam, view)
+    drawHills(ctx, scene.hills.far, COLORS.hillsFar, cam, view, PARALLAX.hillsFar)
   );
   withParallax(ctx, cam, PARALLAX.hillsNear, () =>
-    drawHills(ctx, scene.hills.near, COLORS.hillsNear, cam, view)
+    drawHills(ctx, scene.hills.near, COLORS.hillsNear, cam, view, PARALLAX.hillsNear)
   );
 
   withParallax(ctx, cam, PARALLAX.ground, () => {
@@ -692,6 +762,7 @@ export function drawFrame(ctx, options) {
   );
 
   withParallax(ctx, cam, PARALLAX.ground, () => {
+    drawPath(ctx, cam, view);
     drawDust(ctx, scene, runnerX, time, speed);
     if (trail) drawTrail(ctx, trail);
 
