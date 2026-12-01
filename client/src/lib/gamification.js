@@ -8,6 +8,53 @@ export const DEFAULT_XP = {
   "one-time": 20,
 };
 
+export const XP_REWARD_BOUNDS = {
+  daily: { min: 5, max: 20 },
+  weekly: { min: 10, max: 50 },
+  "one-time": { min: 10, max: 50 },
+};
+
+export const DAILY_XP_FULL_CAP = 150;
+export const DAILY_XP_HARD_CAP = 300;
+
+export function clampXpReward(frequency, value) {
+  const fallback = DEFAULT_XP[frequency] ?? 10;
+  const bounds = XP_REWARD_BOUNDS[frequency];
+  const xp = Number(value);
+  const reward = Number.isFinite(xp) && xp > 0 ? Math.round(xp) : fallback;
+  if (!bounds) return Math.min(Math.max(reward, 1), DAILY_XP_HARD_CAP);
+  return Math.min(Math.max(reward, bounds.min), bounds.max);
+}
+
+// Awards full XP up to 150/day, half XP until the 300/day ceiling, then none.
+export function dailyXpAward(baseXp, earnedToday = 0) {
+  const base = Math.max(0, Math.round(Number(baseXp) || 0));
+  const earned = Math.max(0, Number(earnedToday) || 0);
+  if (!base || earned >= DAILY_XP_HARD_CAP) return 0;
+
+  const full = Math.max(0, Math.min(base, DAILY_XP_FULL_CAP - earned));
+  const remaining = base - full;
+  const softRoom = Math.max(0, DAILY_XP_HARD_CAP - (earned + full));
+  const soft = Math.min(remaining * 0.5, softRoom);
+
+  return Math.min(
+    DAILY_XP_HARD_CAP,
+    Math.max(0, Math.round(full + soft))
+  );
+}
+
+export function xpAwardedOn(task, date) {
+  const recorded = task?.xpAwards?.[date];
+  if (Number.isFinite(Number(recorded))) return Math.max(0, Number(recorded));
+  return (task?.completedDates ?? []).includes(date)
+    ? Math.max(0, Number(task?.xpReward) || 0)
+    : 0;
+}
+
+export function xpEarnedOn(tasks = [], date) {
+  return tasks.reduce((total, task) => total + xpAwardedOn(task, date), 0);
+}
+
 export const TASK_TYPES = ["routine", "habit", "event"];
 export const FREQUENCIES = ["daily", "weekly", "one-time"];
 

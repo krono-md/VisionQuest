@@ -123,6 +123,11 @@ export default function JourneyCard({
   useEffect(() => {
     if (!lastAward) return undefined;
 
+    if (!lastAward.meters) {
+      clearLastAward();
+      return undefined;
+    }
+
     if (Date.now() - lastAward.createdAt > 20000) {
       clearLastAward();
       return undefined;

@@ -1,5 +1,11 @@
 import { todayISO, weekKey } from "../../client/src/lib/date.js";
-import { computeActivityStreak, earnedBadgeIds } from "../../client/src/lib/gamification.js";
+import {
+  computeActivityStreak,
+  dailyXpAward,
+  earnedBadgeIds,
+  xpAwardedOn,
+  xpEarnedOn,
+} from "../../client/src/lib/gamification.js";
 import { uid } from "../../client/src/lib/id.js";
 import {
   DEFAULT_CHARACTER_ID,
@@ -41,6 +47,7 @@ export function toTask(doc) {
     dueDate: doc.dueDate ?? null,
     xpReward: doc.xpReward,
     completedDates: doc.completedDates ?? [],
+    xpAwards: doc.xpAwards ?? {},
     eventId: doc.eventId ?? null,
     createdAt: doc.createdAt,
   };
@@ -72,37 +79,59 @@ export function syncBadges(user, tasks, events) {
 }
 
 // Mirrors the client toggle rule: completing adds today (weekly dedupes to one
-// completion per ISO week), reopening removes the matching run.
+// completion per ISO week), reopening removes the matching run. XP is awarded
+// through a daily soft cap and snapshotted per date so edits cannot rewrite it.
 export function toggleTask({ user, tasks, events, task }) {
   const today = todayISO();
   const alreadyDone = isTaskDone({ ...task, id: task._id }, today);
-  let completedDates = task.completedDates ?? [];
-  let removedCount = 0;
+  const previousDates = task.completedDates ?? [];
+  const xpAwards = { ...(task.xpAwards ?? {}) };
+  let completedDates = previousDates;
+  let removedDates = [];
 
   if (!alreadyDone) {
-    completedDates = [...completedDates, today];
+    completedDates = [...previousDates, today];
   } else if (task.frequency === "weekly") {
     const currentWeek = weekKey(today);
-    completedDates = completedDates.filter((date) => weekKey(date) !== currentWeek);
-    removedCount = (task.completedDates ?? []).length - completedDates.length;
+    completedDates = previousDates.filter((date) => weekKey(date) !== currentWeek);
+    removedDates = previousDates.filter((date) => weekKey(date) === currentWeek);
   } else if (task.frequency === "daily") {
-    completedDates = completedDates.filter((date) => date !== today);
-    removedCount = (task.completedDates ?? []).length - completedDates.length;
+    completedDates = previousDates.filter((date) => date !== today);
+    removedDates = previousDates.filter((date) => date === today);
   } else {
     completedDates = [];
-    removedCount = (task.completedDates ?? []).length;
+    removedDates = [...previousDates];
   }
 
-  const xpDelta = alreadyDone
-    ? -task.xpReward * Math.max(removedCount, 1)
-    : task.xpReward;
+  removedDates.forEach((date) => {
+    delete xpAwards[date];
+  });
 
-  const nextTask = { ...task, completedDates };
-  const allTasks = tasks.map((item) => (item._id === task._id ? nextTask : item));
-  let nextUser = { ...user, totalXP: Math.max(0, (user.totalXP ?? 0) + xpDelta) };
+  const earnedToday =
+    user.xpToday?.date === today
+      ? Math.max(0, Number(user.xpToday.earned) || 0)
+      : xpEarnedOn(tasks, today);
+  const removedXp = removedDates.reduce((sum, date) => sum + xpAwardedOn(task, date), 0);
+  const removedTodayXp = removedDates
+    .filter((date) => date === today)
+    .reduce((sum, date) => sum + xpAwardedOn(task, date), 0);
+
+  const xpToday = {
+    date: today,
+    earned: alreadyDone
+      ? Math.max(0, earnedToday - removedTodayXp)
+      : earnedToday,
+  };
 
   if (alreadyDone) {
-    const removedDates = (task.completedDates ?? []).filter((date) => !completedDates.includes(date));
+    const xpDelta = -removedXp;
+    const nextTask = { ...task, completedDates, xpAwards };
+    const allTasks = tasks.map((item) => (item._id === task._id ? nextTask : item));
+    let nextUser = {
+      ...user,
+      totalXP: Math.max(0, (user.totalXP ?? 0) + xpDelta),
+      xpToday,
+    };
     const removedMeters = removedDates.reduce(
       (sum, date) => sum + (journeyOf(nextUser).awards?.[task._id]?.[date]?.meters ?? 0),
       0
@@ -122,11 +151,26 @@ export function toggleTask({ user, tasks, events, task }) {
     };
   }
 
+  const xpRequested = Math.max(0, Number(task.xpReward) || 0);
+  const xpAwarded = dailyXpAward(xpRequested, earnedToday);
+  xpAwards[today] = xpAwarded;
+  xpToday.earned = earnedToday + xpAwarded;
+
+  const nextTask = { ...task, completedDates, xpAwards };
+  const allTasks = tasks.map((item) => (item._id === task._id ? nextTask : item));
+  let nextUser = {
+    ...user,
+    totalXP: Math.max(0, (user.totalXP ?? 0) + xpAwarded),
+    xpToday,
+  };
+
   const activityAfter = computeActivityStreak(allTasks).current;
   const multiplier = distanceMultiplier(activityAfter);
-  const award = awardForTask(task, multiplier);
+  const award = awardForTask({ ...task, xpReward: xpAwarded }, multiplier);
   const totalBefore = totalDistanceForUser(nextUser);
-  nextUser = addJourneyAward(nextUser, task._id, today, award);
+  if (award.meters > 0) {
+    nextUser = addJourneyAward(nextUser, task._id, today, award);
+  }
   const totalAfter = totalDistanceForUser(nextUser);
   const milestones = crossedMilestones(totalBefore, totalAfter);
   const { user: synced, fresh } = syncBadges(nextUser, allTasks, events);
@@ -140,6 +184,12 @@ export function toggleTask({ user, tasks, events, task }) {
       taskTitle: task.title,
       meters: award.meters,
       multiplier: award.multiplier,
+      xpAwarded,
+      xpRequested,
+      dailyXPBefore: earnedToday,
+      dailyXPAfter: xpToday.earned,
+      softCapped: xpAwarded < xpRequested,
+      hardCapped: xpRequested > 0 && xpAwarded === 0,
       totalBefore,
       totalAfter,
       milestone: milestones.length ? milestones[milestones.length - 1] : null,

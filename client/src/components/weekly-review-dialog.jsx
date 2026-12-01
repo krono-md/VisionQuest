@@ -8,6 +8,7 @@ import {
   dialogShellClass,
 } from "@/components/dialog-kit";
 import { formatDate, formatRange, isoDaysFromNow, todayISO } from "@/lib/date";
+import { xpAwardedOn } from "@/lib/gamification";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -62,11 +63,7 @@ export default function WeeklyReviewDialog({
         0
       );
       const xp = tasks.reduce(
-        (total, task) =>
-          total +
-          ((task.completedDates ?? []).includes(iso)
-            ? task.xpReward ?? 0
-            : 0),
+        (total, task) => total + xpAwardedOn(task, iso),
         0
       );
 

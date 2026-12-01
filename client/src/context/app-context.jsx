@@ -264,13 +264,25 @@ export function AppProvider({ children }) {
           ? `${current}-${result.task.frequency === "weekly" ? "week" : "day"} streak`
           : null;
 
+    const awardedXP = result.lastAward?.xpAwarded ?? result.task.xpReward;
+    const capNote = result.lastAward?.hardCapped
+      ? " · daily XP cap reached, still counts"
+      : result.lastAward?.softCapped
+        ? " · daily soft cap applied"
+        : "";
+    const distanceNote = result.lastAward?.meters
+      ? ` · ${formatDistanceGain(result.lastAward.meters)}`
+      : "";
+
     notify({
-      title: (
+      title: awardedXP > 0 ? (
         <>
-          <span className="text-[#E9C46A]">+{result.task.xpReward} XP</span> earned
+          <span className="text-[#E9C46A]">+{awardedXP} XP</span> earned
         </>
+      ) : (
+        "Quest complete"
       ),
-      description: `“${result.task.title}” completed · ${formatDistanceGain(result.lastAward.meters)}${
+      description: `“${result.task.title}” completed${distanceNote}${capNote}${
         streakLabel ? ` · ${streakLabel}` : ""
       }`,
       icon: Zap,

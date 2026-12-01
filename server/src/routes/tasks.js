@@ -4,14 +4,14 @@ import { events, tasks, users } from "../db.js";
 import { toTask, toUser, toggleTask } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
 import { requireAuth } from "../session.js";
-import { DEFAULT_XP, FREQUENCIES, TASK_TYPES } from "../../../client/src/lib/gamification.js";
+import { DEFAULT_XP, FREQUENCIES, TASK_TYPES, clampXpReward } from "../../../client/src/lib/gamification.js";
 import { uid } from "../../../client/src/lib/id.js";
 
 export const tasksRouter = Router();
 
 tasksRouter.use(requireAuth);
 
-function validateTaskInput(body, { partial = false } = {}) {
+function validateTaskInput(body, { partial = false, existing = null } = {}) {
   const out = {};
   const has = (key) => body?.[key] !== undefined;
 
@@ -40,10 +40,11 @@ function validateTaskInput(body, { partial = false } = {}) {
     out.dueDate = value ? String(value) : null;
   }
 
-  if (!partial || has("xpReward")) {
-    const xp = Number(body?.xpReward);
-    const fallback = DEFAULT_XP[out.frequency ?? body?.frequency] ?? 10;
-    out.xpReward = Number.isFinite(xp) && xp > 0 ? Math.min(Math.round(xp), 500) : fallback;
+  if (!partial || has("xpReward") || has("frequency")) {
+    const frequency = out.frequency ?? existing?.frequency ?? body?.frequency ?? "daily";
+    const fallback = DEFAULT_XP[frequency] ?? 10;
+    const xp = has("xpReward") ? body?.xpReward : existing?.xpReward ?? fallback;
+    out.xpReward = clampXpReward(frequency, xp);
   }
 
   if (!partial || has("eventId")) {
@@ -53,16 +54,31 @@ function validateTaskInput(body, { partial = false } = {}) {
   return out;
 }
 
+// Preserve the exact XP each date was worth so editing a reward later cannot
+// change the amount subtracted when a quest is reopened.
+function sanitizeXpAwards(raw, completedDates) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const dates = new Set(completedDates);
+
+  return Object.fromEntries(
+    Object.entries(raw)
+      .filter(([date, value]) => dates.has(date) && Number.isFinite(Number(value)) && Number(value) >= 0)
+      .map(([date, value]) => [date, Math.min(Math.round(Number(value)), 500)])
+  );
+}
+
 tasksRouter.post("/", route(async (req, res) => {
   const input = validateTaskInput(req.body);
   const requestedId = asText(req.body?.id);
+  const completedDates = Array.isArray(req.body?.completedDates)
+    ? [...new Set(req.body.completedDates.filter((date) => typeof date === "string"))]
+    : [];
   const task = {
     _id: requestedId || uid(),
     userId: req.userDoc._id,
     ...input,
-    completedDates: Array.isArray(req.body?.completedDates)
-      ? [...new Set(req.body.completedDates.filter((date) => typeof date === "string"))]
-      : [],
+    completedDates,
+    xpAwards: sanitizeXpAwards(req.body?.xpAwards, completedDates),
     createdAt: req.body?.createdAt ? String(req.body.createdAt) : new Date().toISOString(),
   };
 
@@ -81,7 +97,7 @@ tasksRouter.patch("/:id", route(async (req, res) => {
   const task = await tasks().findOne({ _id: req.params.id, userId: req.userDoc._id });
   if (!task) throw new HttpError(404, "Quest not found.");
 
-  const input = validateTaskInput(req.body, { partial: true });
+  const input = validateTaskInput(req.body, { partial: true, existing: task });
   if (!Object.keys(input).length) throw new HttpError(400, "Nothing to update.");
 
   const updated = await tasks().findOneAndUpdate(
@@ -115,10 +131,20 @@ tasksRouter.post("/:id/toggle", route(async (req, res) => {
   });
 
   await Promise.all([
-    tasks().updateOne({ _id: result.task._id }, { $set: { completedDates: result.task.completedDates } }),
+    tasks().updateOne(
+      { _id: result.task._id },
+      { $set: { completedDates: result.task.completedDates, xpAwards: result.task.xpAwards } }
+    ),
     users().updateOne(
       { _id: req.userDoc._id },
-      { $set: { totalXP: result.user.totalXP, unlockedBadges: result.user.unlockedBadges, journey: result.user.journey } }
+      {
+        $set: {
+          totalXP: result.user.totalXP,
+          unlockedBadges: result.user.unlockedBadges,
+          journey: result.user.journey,
+          xpToday: result.user.xpToday,
+        },
+      }
     ),
   ]);
 

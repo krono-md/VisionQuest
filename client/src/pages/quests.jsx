@@ -245,7 +245,11 @@ export default function Quests() {
     if (!pending || !lastAward || lastAward.id === pending.previousAwardId) return;
 
     pendingCutsceneRef.current = null;
-    setCutscene({ award: lastAward, task: pending.task });
+    if (!lastAward.meters) return;
+    setCutscene({
+      award: lastAward,
+      task: { ...pending.task, xpReward: lastAward.xpAwarded ?? pending.task.xpReward },
+    });
   }, [lastAward]);
 
   usePageAdd({ addLabel: "Add quest", onAdd: () => setAddOpen(true) });
