@@ -11,6 +11,7 @@ import {
   demoSeed,
   starterTasks,
 } from "../seed.js";
+import { removeUserUploads } from "../photos.js";
 import { hashPassword, verifyPassword } from "../security.js";
 import { createSession, destroySession, requireAuth } from "../session.js";
 import { createJourney } from "../../../client/src/lib/journey.js";
@@ -98,6 +99,7 @@ authRouter.post("/demo", route(async (req, res) => {
       sessions().deleteMany({ userId: existing._id }),
       users().deleteOne({ _id: existing._id }),
     ]);
+    await removeUserUploads(existing._id);
   }
 
   const seeded = demoSeed();

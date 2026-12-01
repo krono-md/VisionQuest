@@ -8,6 +8,10 @@ const apiProxy = {
     target: process.env.VQ_API_URL ?? "http://127.0.0.1:4000",
     changeOrigin: true,
   },
+  "/uploads": {
+    target: process.env.VQ_API_URL ?? "http://127.0.0.1:4000",
+    changeOrigin: true,
+  },
 };
 
 export default defineConfig({

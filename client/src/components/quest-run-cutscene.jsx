@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const SCENE_TILE = 480;
+const HUD_UPDATE_MS = 90;
 
 function moveTrack(element, px) {
   if (!element) return;
@@ -162,6 +163,10 @@ export default function QuestRunCutscene({ award, task, onClose }) {
   const farTrackRef = useRef(null);
   const nearTrackRef = useRef(null);
   const groundTrackRef = useRef(null);
+  const totalRef = useRef(null);
+  const progressRef = useRef(null);
+  const previousRef = useRef(null);
+  const nextRef = useRef(null);
   const before = award?.totalBefore ?? 0;
   const after = award?.totalAfter ?? before;
   const xp = Number(task?.xpReward) || 0;
@@ -187,6 +192,7 @@ export default function QuestRunCutscene({ award, task, onClose }) {
     let timer = 0;
     let runTimer = 0;
     let startedAt = 0;
+    let hudAt = 0;
     let finished = false;
     const duration = runDurationForMeters(award.meters ?? 0);
     const baseTravel = (after - before) * WORLD_PX_PER_METER;
@@ -212,11 +218,32 @@ export default function QuestRunCutscene({ award, task, onClose }) {
       );
     }
 
+    function updateHud(value) {
+      const total = Math.round(before + (after - before) * value);
+      const progress = nextMilestone(total);
+      const previousName = progress.previous?.name ?? "Trailhead";
+      const nextName = progress.next
+        ? `${formatDistance(progress.remaining)} to ${progress.next.name}`
+        : "All markers cleared";
+
+      if (totalRef.current) totalRef.current.textContent = formatDistance(total);
+      if (progressRef.current) {
+        progressRef.current.style.width = `${Math.round(progress.progress * 100)}%`;
+      }
+      if (previousRef.current && previousRef.current.textContent !== previousName) {
+        previousRef.current.textContent = previousName;
+      }
+      if (nextRef.current && nextRef.current.textContent !== nextName) {
+        nextRef.current.textContent = nextName;
+      }
+    }
+
     function finish() {
       if (finished) return;
       finished = true;
       window.cancelAnimationFrame(frame);
       window.clearTimeout(runTimer);
+      updateHud(1);
       setDisplayTotal(after);
       showWorld(startPx + travel);
       setPhase("celebrating");
@@ -227,7 +254,10 @@ export default function QuestRunCutscene({ award, task, onClose }) {
       if (finished) return;
       if (!startedAt) startedAt = now;
       const value = Math.min((now - startedAt) / duration, 1);
-      setDisplayTotal(Math.round(before + (after - before) * value));
+      if (now - hudAt >= HUD_UPDATE_MS) {
+        hudAt = now;
+        updateHud(value);
+      }
       showWorld(startPx + travel * runProgressAt(value));
       paceRunner(runnerShellRef.current?.querySelector(".vq-runner"), value);
 
@@ -363,7 +393,7 @@ export default function QuestRunCutscene({ award, task, onClose }) {
             <div className="vq-cutscene-meter-top">
               <div>
                 <p className="vq-cutscene-label">Total distance</p>
-                <p className="vq-cutscene-total tabular-nums">
+                <p ref={totalRef} className="vq-cutscene-total tabular-nums">
                   {formatDistance(displayTotal)}
                 </p>
               </div>
@@ -376,12 +406,15 @@ export default function QuestRunCutscene({ award, task, onClose }) {
             </div>
 
             <div className="vq-cutscene-bar" aria-hidden="true">
-              <span style={{ width: `${Math.round(progress.progress * 100)}%` }} />
+              <span
+                ref={progressRef}
+                style={{ width: `${Math.round(progress.progress * 100)}%` }}
+              />
             </div>
 
             <div className="vq-cutscene-meter-meta">
-              <span className="truncate">{previousLabel}</span>
-              <span className="truncate text-right">{nextLabel}</span>
+              <span ref={previousRef} className="truncate">{previousLabel}</span>
+              <span ref={nextRef} className="truncate text-right">{nextLabel}</span>
             </div>
           </div>
 

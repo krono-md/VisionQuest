@@ -33,7 +33,7 @@ export default function AppLayout() {
   return (
     <ShellAddContext.Provider value={setAddConfig}>
       <AppShell
-        active={ROUTE_IDS[pathname] ?? "home"}
+        active={pathname.startsWith("/events") ? "events" : ROUTE_IDS[pathname] ?? "home"}
         onNavigate={handleNavigate}
         addLabel={addConfig?.addLabel}
         onAdd={addConfig?.onAdd}

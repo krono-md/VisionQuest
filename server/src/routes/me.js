@@ -3,6 +3,7 @@ import { Router } from "express";
 import { events, sessions, tasks, users } from "../db.js";
 import { toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
+import { removeUserUploads } from "../photos.js";
 import { requireAuth } from "../session.js";
 import { DEFAULT_PREFERENCES } from "../seed.js";
 import {
@@ -95,5 +96,6 @@ meRouter.delete("/", route(async (req, res) => {
     sessions().deleteMany({ userId }),
     users().deleteOne({ _id: userId }),
   ]);
+  await removeUserUploads(userId);
   res.json({ ok: true });
 }));

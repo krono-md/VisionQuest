@@ -57,6 +57,8 @@ export function toEvent(doc) {
     startDate: doc.startDate ?? null,
     endDate: doc.endDate ?? null,
     items: doc.items ?? [],
+    photos: doc.photos ?? [],
+    coverPhotoId: doc.coverPhotoId ?? null,
     createdAt: doc.createdAt,
   };
 }

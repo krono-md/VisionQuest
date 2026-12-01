@@ -11,6 +11,7 @@ import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
 import Quests from "@/pages/quests";
 import Events from "@/pages/events";
+import EventAlbum from "@/pages/event-album";
 import Profile from "@/pages/profile";
 
 function AppRoutes() {
@@ -20,6 +21,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/quests" element={<Quests />} />
         <Route path="/events" element={<Events />} />
+        <Route path="/events/:eventId/album" element={<EventAlbum />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
       <Route path="/" element={<Landing />} />

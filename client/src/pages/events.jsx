@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Bell, Check, ChevronLeft, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronLeft, Images, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { CommandTrigger } from "@/components/command-palette";
 import EventCalendar from "@/components/event-calendar";
@@ -22,20 +22,10 @@ import {
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
 import { dayDiff, formatDateLong, todayISO } from "@/lib/date";
-import { eventCoversDate } from "@/lib/events";
+import { eventCoversDate, eventHasStarted, formatEventDates } from "@/lib/events";
+import { eventCover } from "@/lib/photos";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
-
-function formatShortDate(iso) {
-  if (!iso) return "";
-  const [year, month, day] = iso.split("-").map(Number);
-  if (!year || !month || !day) return "";
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: year === new Date().getFullYear() ? undefined : "numeric",
-  });
-}
 
 function eventTiming(event, today) {
   if (!event.startDate) return null;
@@ -50,16 +40,13 @@ function eventTiming(event, today) {
   return "Happening now";
 }
 
-function formatEventDates(event) {
-  const start = formatShortDate(event.startDate);
-  if (!start) return "Date to be decided";
-  const end = formatShortDate(event.endDate);
-  if (end && end !== start) return start + " – " + end;
-  return start;
-}
-
-function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, onDelete }) {
+function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, onDelete, onOpenAlbum }) {
   const timing = eventTiming(event, today);
+  const started = eventHasStarted(event, today);
+  const cover = eventCover(event);
+  const stripPhotos = cover
+    ? [cover, ...event.photos.filter((photo) => photo.id !== cover.id)].slice(0, 4)
+    : (event.photos ?? []).slice(0, 4);
   const totalItems = event.items?.length ?? 0;
   const doneItems = event.items?.filter((item) => item.done).length ?? 0;
   const progress = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
@@ -83,8 +70,20 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
           </p>
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {started && (
+            <button
+              type="button"
+              onClick={() => onOpenAlbum(event.id)}
+              aria-label={"Photos for " + event.title}
+              className="-my-0.5 grid size-11 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+            >
+              <Images className="size-[18px]" strokeWidth={1.8} />
+            </button>
+          )}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
             <button
               type="button"
               aria-label={"Options for " + event.title}
@@ -113,8 +112,9 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
               <Trash2 className="size-3.5" />
               Delete
             </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {totalItems > 0 && (
@@ -184,6 +184,26 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
         </div>
       ) : (
         <p className="mt-8 text-[0.82rem] text-[#7F7565]">No checklist items yet.</p>
+      )}
+
+      {event.photos?.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onOpenAlbum(event.id)}
+          aria-label={"Photos for " + event.title}
+          className="mt-5 flex w-full gap-1 overflow-hidden rounded-[0.9rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+        >
+          {stripPhotos.map((photo) => (
+            <img
+              key={photo.id}
+              src={photo.thumbSrc}
+              alt=""
+              loading="lazy"
+              draggable={false}
+              className="h-24 min-w-0 flex-1 object-cover"
+            />
+          ))}
+        </button>
       )}
     </article>
   );
@@ -401,6 +421,7 @@ export default function Events() {
                     onToggleItem={toggleEventItem}
                     onEdit={openEdit}
                     onDelete={setDeleteTarget}
+                    onOpenAlbum={(id) => navigate(`/events/${id}/album`)}
                   />
                 ))}
               </div>
@@ -433,6 +454,7 @@ export default function Events() {
               onToggleItem={toggleEventItem}
               onEdit={openEdit}
               onDelete={setDeleteTarget}
+              onOpenAlbum={(id) => navigate(`/events/${id}/album`)}
             />
           ))}
         </div>
@@ -466,7 +488,11 @@ export default function Events() {
           <DialogHeaderBlock
             eyebrow="Remove event"
             title="Delete this event?"
-            description="You can undo this right after."
+            description={
+              deleteTarget?.photos?.length
+                ? "Its photo album will be removed too. You can undo this right after."
+                : "You can undo this right after."
+            }
           />
 
           <div className="relative px-6 pt-5">

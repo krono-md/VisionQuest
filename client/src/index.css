@@ -94,7 +94,7 @@
   --sidebar-ring: oklch(0.925 0.008 82.7);
   --font-sans: "Inter Variable", sans-serif;
   --font-heading: "Inter Variable", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: "Inter Variable", sans-serif;
   --radius: 0.75rem;
   --shadow-2xs: 0 1px 0 0 oklch(0.55 0.025 82.7 / 0.05);
   --shadow-xs: 0 1px 2px 0 oklch(0.55 0.025 82.7 / 0.05);
@@ -476,7 +476,7 @@
     height: 0;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
   }
   ::selection {
     background: color-mix(in oklch, var(--primary) 30%, transparent);

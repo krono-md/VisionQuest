@@ -84,7 +84,7 @@ function TimeField({ unit, label, value, max, disabled, onChange }) {
         }}
         disabled={disabled}
         aria-label={label}
-        className="h-10 w-10 rounded-xl border border-white/[0.09] bg-black/20 text-center font-mono text-[1.1rem] tabular-nums text-[#F7EFDD] outline-none transition-colors focus:border-[#E9B84A]/45 focus:ring-2 focus:ring-[#E9B84A]/15 disabled:opacity-45"
+        className="h-10 w-10 rounded-xl border border-white/[0.09] bg-black/20 text-center font-sans text-[1.1rem] tabular-nums text-[#F7EFDD] outline-none transition-colors focus:border-[#E9B84A]/45 focus:ring-2 focus:ring-[#E9B84A]/15 disabled:opacity-45"
       />
       <span
         aria-hidden
@@ -270,7 +270,7 @@ export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
             <div className="relative text-center" aria-label={`${formatClock(remaining)} remaining`}>
               <span
                 className={cn(
-                  "block font-mono font-medium leading-none tracking-[-0.04em] tabular-nums text-[#F7EFDD]",
+                  "block font-sans font-medium leading-none tracking-[-0.04em] tabular-nums text-[#F7EFDD]",
                   duration >= 3600 ? "text-[2.15rem]" : "text-[2.75rem]"
                 )}
               >

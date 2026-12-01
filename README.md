@@ -37,4 +37,4 @@ whole app runs from <http://localhost:4000>.
 ## config
 
 Environment variables for the server: `PORT` (default `4000`), `MONGODB_URI`
-(default `mongodb://127.0.0.1:27017`), and `MONGODB_DB`
+(default `mongodb://127.0.0.1:27017`), and `MONGODB_DB`.

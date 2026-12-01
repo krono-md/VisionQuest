@@ -81,12 +81,22 @@ export function moveScenery(world, farTrees, nearTrees, px) {
   moveLayerPx(nearTrees, px * NEAR_TREE_PARALLAX, NEAR_TREE_TILE);
 }
 
+const animationCache = new WeakMap();
 export function paceRunner(runner, value) {
   if (!runner) return;
   const rate = RUN_BASE_CYCLE / runCadenceAt(value);
-  const animations = runner.getAnimations?.({ subtree: true }) ?? [];
+  let animations = animationCache.get(runner);
+
+  if (!animations) {
+    animations = (runner.getAnimations?.({ subtree: true }) ?? []).filter((animation) =>
+      animation.animationName?.startsWith("vq-runner-")
+    );
+    // CSS animations can appear a frame after the running class is applied.
+    if (!animations.length) return;
+    animationCache.set(runner, animations);
+  }
+
   animations.forEach((animation) => {
-    if (!animation.animationName?.startsWith("vq-runner-")) return;
     if (typeof animation.updatePlaybackRate === "function") {
       animation.updatePlaybackRate(rate);
     } else if (!animation.pending) {

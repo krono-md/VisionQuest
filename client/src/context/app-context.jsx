@@ -394,7 +394,7 @@ export function AppProvider({ children }) {
       description: event.title,
       icon: Trash2,
       tone: "neutral",
-      duration: 8000,
+      duration: event.photos?.length ? 15000 : 8000,
       action: {
         label: "Undo",
         onClick: async () => {
@@ -413,6 +413,54 @@ export function AppProvider({ children }) {
         },
       },
     });
+  }
+
+  async function addEventPhoto(eventId, payload) {
+    try {
+      const { event, user, newBadges } = await api.addEventPhoto(eventId, payload);
+      setState((prev) => ({
+        ...prev,
+        user,
+        events: prev.events.map((item) => (item.id === eventId ? event : item)),
+      }));
+      notifyBadges(newBadges, user);
+      return event;
+    } catch (error) {
+      showError(error);
+      return null;
+    }
+  }
+
+  async function deleteEventPhoto(eventId, photoId) {
+    try {
+      const { event, user, newBadges } = await api.deleteEventPhoto(eventId, photoId);
+      setState((prev) => ({
+        ...prev,
+        user,
+        events: prev.events.map((item) => (item.id === eventId ? event : item)),
+      }));
+      notifyBadges(newBadges, user);
+      return event;
+    } catch (error) {
+      showError(error);
+      return null;
+    }
+  }
+
+  async function setEventCover(eventId, photoId) {
+    try {
+      const { event, user, newBadges } = await api.setEventCover(eventId, photoId);
+      setState((prev) => ({
+        ...prev,
+        user,
+        events: prev.events.map((item) => (item.id === eventId ? event : item)),
+      }));
+      notifyBadges(newBadges, user);
+      return event;
+    } catch (error) {
+      showError(error);
+      return null;
+    }
   }
 
   function addEventItem(eventId, text) {
@@ -464,6 +512,9 @@ export function AppProvider({ children }) {
     addEventItem,
     toggleEventItem,
     removeEventItem,
+    addEventPhoto,
+    deleteEventPhoto,
+    setEventCover,
   };
 
   if (!ready) {
