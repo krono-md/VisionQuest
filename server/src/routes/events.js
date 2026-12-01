@@ -77,14 +77,13 @@ async function restoredPhotos(raw, userId, eventId) {
     if (!isSafeSegment(id) || seen.has(id)) continue;
     if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) continue;
 
-    const expected = photoUrls(userId, eventId, id);
-    if (asText(item?.src) !== expected.src || asText(item?.thumbSrc) !== expected.thumbSrc) continue;
     if (!(await photoFileExists(userId, eventId, id))) continue;
 
+    const urls = photoUrls(userId, eventId, id);
     photos.push({
       id,
-      src: expected.src,
-      thumbSrc: expected.thumbSrc,
+      src: urls.src,
+      thumbSrc: urls.thumbSrc,
       width,
       height,
       createdAt: asText(item?.createdAt) || new Date().toISOString(),
@@ -228,7 +227,7 @@ eventsRouter.patch("/:id", route(async (req, res) => {
   await respondWithUser(req, res, updated);
 }));
 
-// Files stay on disk so the short-lived undo can put the photos back. Orphaned
+// Photos stay in storage so the short-lived undo can put them back. Orphaned
 // folders are pruned on server start.
 eventsRouter.delete("/:id", route(async (req, res) => {
   const event = await events().findOneAndDelete({ _id: req.params.id, userId: req.userDoc._id });

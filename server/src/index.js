@@ -10,7 +10,7 @@ import { HttpError } from "./http.js";
 import { authRouter } from "./routes/auth.js";
 import { eventsRouter } from "./routes/events.js";
 import { meRouter } from "./routes/me.js";
-import { UPLOAD_DIR, ensureUploadDir, pruneOrphanUploads } from "./photos.js";
+import { PHOTO_STORAGE, UPLOAD_DIR, ensureUploadDir, pruneOrphanUploads } from "./photos.js";
 import { tasksRouter } from "./routes/tasks.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -30,7 +30,12 @@ app.use("/uploads", (req, res) => {
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, service: "visionquest", time: new Date().toISOString() });
+  res.json({
+    ok: true,
+    service: "visionquest",
+    photoStorage: PHOTO_STORAGE,
+    time: new Date().toISOString(),
+  });
 });
 
 app.use("/api/auth", authRouter);
@@ -72,6 +77,7 @@ async function main() {
   await ensureUploadDir();
   pruneOrphanUploads().catch(() => {});
   console.log("Connected to MongoDB.");
+  console.log(`Photo storage: ${PHOTO_STORAGE}.`);
   app.listen(PORT, () => {
     console.log(`VisionQuest API listening on http://127.0.0.1:${PORT}`);
   });

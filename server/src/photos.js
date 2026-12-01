@@ -2,7 +2,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { events } from "./db.js";
+import { v2 as cloudinary } from "cloudinary";
+
+import { events, users } from "./db.js";
 import { HttpError } from "./http.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -13,12 +15,34 @@ export const UPLOAD_DIR = process.env.UPLOAD_DIR
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_THUMB_BYTES = 1.5 * 1024 * 1024;
+const CLOUDINARY_ROOT = "visionquest";
+const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
+
+let cloudinaryConfig = {};
+try {
+  cloudinaryConfig = cloudinary.config({ secure: true });
+} catch (error) {
+  throw new Error(`Cloudinary configuration is invalid: ${error.message}`);
+}
+
+const hasCloudinaryCredentials = Boolean(
+  cloudinaryConfig.cloud_name && cloudinaryConfig.api_key && cloudinaryConfig.api_secret
+);
+
+if (process.env.CLOUDINARY_URL && !hasCloudinaryCredentials) {
+  throw new Error(
+    "CLOUDINARY_URL is set but could not be parsed. Use cloudinary://<api_key>:<api_secret>@<cloud_name>."
+  );
+}
+
+export const PHOTO_STORAGE = hasCloudinaryCredentials ? "cloudinary" : "local";
 
 export function isSafeSegment(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{6,80}$/.test(value);
 }
 
 export async function ensureUploadDir() {
+  if (PHOTO_STORAGE === "cloudinary") return;
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
 }
 
@@ -47,7 +71,32 @@ function photoDir(userId, eventId) {
   return path.join(UPLOAD_DIR, userId, eventId);
 }
 
+function cloudinaryIds(userId, eventId, photoId) {
+  if (!isSafeSegment(userId) || !isSafeSegment(eventId)) {
+    throw new HttpError(400, "Invalid photo location.");
+  }
+  if (!isSafeSegment(photoId)) throw new HttpError(400, "Invalid photo.");
+
+  const base = `${CLOUDINARY_ROOT}/${userId}/${eventId}/${photoId}`;
+  return {
+    photo: base,
+    thumb: `${base}-thumb`,
+  };
+}
+
+function cloudinaryUrl(publicId) {
+  return `https://res.cloudinary.com/${cloudinaryConfig.cloud_name}/image/upload/${publicId}.jpg`;
+}
+
 export function photoUrls(userId, eventId, photoId) {
+  if (PHOTO_STORAGE === "cloudinary") {
+    const ids = cloudinaryIds(userId, eventId, photoId);
+    return {
+      src: cloudinaryUrl(ids.photo),
+      thumbSrc: cloudinaryUrl(ids.thumb),
+    };
+  }
+
   if (!isSafeSegment(photoId)) throw new HttpError(400, "Invalid photo.");
   return {
     src: `/uploads/${userId}/${eventId}/${photoId}.jpg`,
@@ -55,9 +104,80 @@ export function photoUrls(userId, eventId, photoId) {
   };
 }
 
+function uploadCloudinary(buffer, publicId) {
+  return new Promise((resolve, reject) => {
+    const upload = cloudinary.uploader.upload_stream(
+      {
+        public_id: publicId,
+        resource_type: "image",
+        format: "jpg",
+        overwrite: false,
+        invalidate: true,
+      },
+      (error, result) => {
+        if (error) reject(error);
+        else resolve(result);
+      }
+    );
+
+    upload.on("error", reject);
+    upload.end(buffer);
+  });
+}
+
+async function deleteCloudinaryAssets(publicIds) {
+  try {
+    await cloudinary.api.delete_resources(publicIds, {
+      resource_type: "image",
+      type: "upload",
+      invalidate: true,
+    });
+  } catch (error) {
+    console.warn(`Could not delete Cloudinary assets: ${error.message}`);
+  }
+}
+
+async function deleteCloudinaryPrefix(prefix) {
+  try {
+    await cloudinary.api.delete_resources_by_prefix(prefix, {
+      resource_type: "image",
+      type: "upload",
+      invalidate: true,
+    });
+  } catch (error) {
+    console.warn(`Could not delete Cloudinary folder ${prefix}: ${error.message}`);
+  }
+}
+
 export async function saveEventPhoto({ userId, eventId, photoId, photo, thumb }) {
   const full = decodeJpeg(photo, MAX_PHOTO_BYTES, "photo");
   const small = decodeJpeg(thumb, MAX_THUMB_BYTES, "thumbnail");
+
+  if (PHOTO_STORAGE === "cloudinary") {
+    const ids = cloudinaryIds(userId, eventId, photoId);
+    let fullUpload = null;
+    let thumbUpload = null;
+
+    try {
+      fullUpload = await uploadCloudinary(full, ids.photo);
+      thumbUpload = await uploadCloudinary(small, ids.thumb);
+    } catch (error) {
+      console.error("Cloudinary photo upload failed:", error.message);
+      await deleteCloudinaryAssets([ids.photo, ids.thumb]);
+      throw new HttpError(502, "Could not save that photo.");
+    }
+
+    if (!fullUpload?.secure_url || !thumbUpload?.secure_url) {
+      await deleteCloudinaryAssets([ids.photo, ids.thumb]);
+      throw new HttpError(502, "Could not save that photo.");
+    }
+
+    return {
+      src: fullUpload.secure_url,
+      thumbSrc: thumbUpload.secure_url,
+    };
+  }
+
   const urls = photoUrls(userId, eventId, photoId);
   const dir = photoDir(userId, eventId);
 
@@ -77,10 +197,27 @@ export async function saveEventPhoto({ userId, eventId, photoId, photo, thumb })
 }
 
 export async function photoFileExists(userId, eventId, photoId) {
+  const ids = cloudinaryIds(userId, eventId, photoId);
+
+  if (PHOTO_STORAGE === "cloudinary") {
+    try {
+      const result = await cloudinary.api.resources_by_ids([ids.photo, ids.thumb], {
+        resource_type: "image",
+        type: "upload",
+        max_results: 2,
+      });
+      return (result.resources ?? []).length === 2;
+    } catch {
+      return false;
+    }
+  }
+
   try {
-    const urls = photoUrls(userId, eventId, photoId);
-    const file = path.join(UPLOAD_DIR, urls.src.replace(/^\/uploads\//, ""));
-    await fs.access(file);
+    const dir = photoDir(userId, eventId);
+    await Promise.all([
+      fs.access(path.join(dir, `${photoId}.jpg`)),
+      fs.access(path.join(dir, `${photoId}-thumb.jpg`)),
+    ]);
     return true;
   } catch {
     return false;
@@ -88,6 +225,12 @@ export async function photoFileExists(userId, eventId, photoId) {
 }
 
 export async function removePhotoFiles(userId, eventId, photoId) {
+  if (PHOTO_STORAGE === "cloudinary") {
+    const ids = cloudinaryIds(userId, eventId, photoId);
+    await deleteCloudinaryAssets([ids.photo, ids.thumb]);
+    return;
+  }
+
   try {
     const dir = photoDir(userId, eventId);
     await Promise.allSettled([
@@ -101,6 +244,13 @@ export async function removePhotoFiles(userId, eventId, photoId) {
 }
 
 export async function removeEventUploads(userId, eventId) {
+  if (!isSafeSegment(userId) || !isSafeSegment(eventId)) return;
+
+  if (PHOTO_STORAGE === "cloudinary") {
+    await deleteCloudinaryPrefix(`${CLOUDINARY_ROOT}/${userId}/${eventId}/`);
+    return;
+  }
+
   try {
     await fs.rm(photoDir(userId, eventId), { recursive: true, force: true });
   } catch {
@@ -110,13 +260,101 @@ export async function removeEventUploads(userId, eventId) {
 
 export async function removeUserUploads(userId) {
   if (!isSafeSegment(userId)) return;
+
+  if (PHOTO_STORAGE === "cloudinary") {
+    await deleteCloudinaryPrefix(`${CLOUDINARY_ROOT}/${userId}/`);
+    return;
+  }
+
   await fs.rm(path.join(UPLOAD_DIR, userId), { recursive: true, force: true }).catch(() => {});
 }
 
-// A deleted event keeps its files briefly so an undo restores the photos. Clean
-// up folders that no longer belong to an event once they are a day old.
-export async function pruneOrphanUploads() {
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+async function cloudinarySubfolders(folder) {
+  const result = await cloudinary.api.sub_folders(folder, { max_results: 500 });
+  return Array.isArray(result?.folders) ? result.folders : [];
+}
+
+async function cloudinaryResources(prefix) {
+  const result = await cloudinary.api.resources({
+    type: "upload",
+    resource_type: "image",
+    prefix,
+    max_results: 500,
+  });
+  return Array.isArray(result?.resources) ? result.resources : [];
+}
+
+async function pruneCloudinaryUploads() {
+  const cutoff = Date.now() - ORPHAN_AGE_MS;
+  let userFolders = [];
+
+  try {
+    userFolders = await cloudinarySubfolders(CLOUDINARY_ROOT);
+  } catch (error) {
+    console.warn(`Could not list Cloudinary folders: ${error.message}`);
+    return;
+  }
+
+  for (const userFolder of userFolders) {
+    const userId = String(userFolder?.name ?? "");
+    if (!isSafeSegment(userId)) continue;
+    const userPath = `${CLOUDINARY_ROOT}/${userId}`;
+
+    let userExists = false;
+    try {
+      userExists = Boolean(await users().findOne({ _id: userId }, { projection: { _id: 1 } }));
+    } catch {
+      continue;
+    }
+
+    if (!userExists) {
+      await deleteCloudinaryPrefix(`${userPath}/`);
+      continue;
+    }
+
+    let eventFolders = [];
+    try {
+      eventFolders = await cloudinarySubfolders(userPath);
+    } catch {
+      continue;
+    }
+
+    for (const eventFolder of eventFolders) {
+      const eventId = String(eventFolder?.name ?? "");
+      if (!isSafeSegment(eventId)) continue;
+      const prefix = `${userPath}/${eventId}/`;
+
+      let eventExists = true;
+      try {
+        eventExists = Boolean(
+          await events().countDocuments({ _id: eventId, userId })
+        );
+      } catch {
+        continue;
+      }
+      if (eventExists) continue;
+
+      let assets = [];
+      try {
+        assets = await cloudinaryResources(prefix);
+      } catch {
+        continue;
+      }
+      if (!assets.length) continue;
+
+      const times = assets
+        .map((asset) => Date.parse(asset?.created_at ?? ""))
+        .filter(Number.isFinite);
+      const oldest = times.length ? Math.min(...times) : 0;
+      if (oldest > cutoff) continue;
+
+      await deleteCloudinaryPrefix(prefix);
+    }
+  }
+}
+
+async function pruneLocalUploads() {
+  const cutoff = Date.now() - ORPHAN_AGE_MS;
   let userDirs = [];
   try {
     userDirs = await fs.readdir(UPLOAD_DIR, { withFileTypes: true });
@@ -151,4 +389,14 @@ export async function pruneOrphanUploads() {
       }
     }
   }
+}
+
+// A deleted event keeps its photos briefly so an undo restores them. Clean up
+// orphaned folders that no longer belong to an event once they are a day old.
+export async function pruneOrphanUploads() {
+  if (PHOTO_STORAGE === "cloudinary") {
+    await pruneCloudinaryUploads();
+    return;
+  }
+  await pruneLocalUploads();
 }

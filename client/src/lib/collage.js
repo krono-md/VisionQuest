@@ -13,6 +13,7 @@ const FONT = '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", san
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const image = new Image();
+    image.crossOrigin = "anonymous";
     image.decoding = "async";
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("Photo could not be loaded."));
