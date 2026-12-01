@@ -211,22 +211,46 @@ export async function renderEventCollage({ event, photos }) {
   return canvas;
 }
 
-export function downloadCollage(canvas, event) {
+function isIosDevice() {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function canvasToBlob(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error("Could not export the collage."));
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${slugify(event.title) || "event"}-collage.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      resolve();
+      if (blob) resolve(blob);
+      else reject(new Error("Could not export the collage."));
     }, "image/jpeg", 0.94);
   });
+}
+
+export async function downloadCollage(canvas, event) {
+  const blob = await canvasToBlob(canvas);
+  const filename = `${slugify(event.title) || "event"}-collage.jpg`;
+
+  // iOS Safari often opens blob URLs instead of downloading them. The native
+  // share sheet gives iPhone users a reliable "Save Image" path.
+  if (isIosDevice() && typeof navigator.share === "function") {
+    try {
+      const file = new File([blob], filename, { type: "image/jpeg" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: event.title });
+        return;
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      // Fall through to the normal download if sharing is unavailable.
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
