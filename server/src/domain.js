@@ -78,9 +78,6 @@ export function syncBadges(user, tasks, events) {
   return { user: { ...user, unlockedBadges: [...(user.unlockedBadges ?? []), ...fresh] }, fresh };
 }
 
-// Mirrors the client toggle rule: completing adds today (weekly dedupes to one
-// completion per ISO week), reopening removes the matching run. XP is awarded
-// through a daily soft cap and snapshotted per date so edits cannot rewrite it.
 export function toggleTask({ user, tasks, events, task }) {
   const today = todayISO();
   const alreadyDone = isTaskDone({ ...task, id: task._id }, today);

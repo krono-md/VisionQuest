@@ -26,7 +26,6 @@ export function clampXpReward(frequency, value) {
   return Math.min(Math.max(reward, bounds.min), bounds.max);
 }
 
-// Awards full XP up to 150/day, half XP until the 300/day ceiling, then none.
 export function dailyXpAward(baseXp, earnedToday = 0) {
   const base = Math.max(0, Math.round(Number(baseXp) || 0));
   const earned = Math.max(0, Number(earnedToday) || 0);

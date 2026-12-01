@@ -1,30 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Flame, MapPin, Palette, Plus } from "lucide-react";
 
-import ShapeRunner from "@/components/shape-runner";
+import RunScene from "@/components/run-scene";
 import { useApp } from "@/context/app-context";
 import { todayISO } from "@/lib/date";
-import { habitInfo } from "@/lib/gamification";
+import { dailyXpAward, habitInfo, xpEarnedOn } from "@/lib/gamification";
 import {
+  awardForTask,
   characterById,
   distanceForTask,
   distanceMultiplier,
   formatDistance,
   formatDistanceGain,
+  journeyAwards,
   nextMilestone,
   todayDistanceForUser,
   totalDistanceForUser,
 } from "@/lib/journey";
-import {
-  CELEBRATION_MS,
-  moveScenery,
-  paceRunner,
-  runDurationForMeters,
-  runProgressAt,
-  WORLD_PX_PER_METER,
-  WORLD_SPEED_PX_PER_S,
-  WORLD_TILE,
-} from "@/lib/journey-run";
+import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { isTaskDone } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
@@ -33,25 +26,6 @@ const FREQUENCY_LABEL = {
   weekly: "Weekly",
   "one-time": "One-time",
 };
-
-function TrailPine({ x, scale = 1 }) {
-  return (
-    <g transform={`translate(${x} 166) scale(${scale})`}>
-      <path d="M-1.2 0H1.2V-9H-1.2Z" />
-      <path d="M0-36L-8-24H-4L-12-15H-6L-15-6H15L6-15H12L4-24H8Z" />
-    </g>
-  );
-}
-
-function TrailTree({ x, scale = 1 }) {
-  return (
-    <g transform={`translate(${x} 166) scale(${scale})`}>
-      <path d="M-1.3 0H1.3V-24H-1.3Z" />
-      <path d="M-18-24C-17-29-12-32-6-31C-4-36 5-37 10-33C16-32 19-28 18-23C13-26 7-27 2-26C-5-28-12-27-18-24Z" />
-      <path d="M-9-27C-10-30-6-32-3-30C-1-33 5-32 6-28C10-28 11-25 8-24C3-25-2-25-6-25Z" opacity=".65" />
-    </g>
-  );
-}
 
 export default function JourneyCard({
   tasks,
@@ -66,6 +40,10 @@ export default function JourneyCard({
   const today = todayISO();
   const totalMeters = totalDistanceForUser(currentUser);
   const todayMeters = todayDistanceForUser(currentUser);
+  const earnedToday =
+    currentUser?.xpToday?.date === today
+      ? Math.max(0, Number(currentUser.xpToday.earned) || 0)
+      : xpEarnedOn(userTasks ?? [], today);
   const streakDays = streak?.current ?? 0;
   const activeToday = (userTasks ?? []).some((task) =>
     (task.completedDates ?? []).includes(today)
@@ -82,6 +60,7 @@ export default function JourneyCard({
   const [visibleTaskIds, setVisibleTaskIds] = useState(() => tasks.slice(0, 3).map((task) => task.id));
   const [displayTotal, setDisplayTotal] = useState(totalMeters);
   const [runState, setRunState] = useState("idle");
+  const [runSpec, setRunSpec] = useState(null);
   const [gain, setGain] = useState(null);
   const visibleQuests = visibleTaskIds
     .map((id) => tasks.find((task) => task.id === id))
@@ -89,24 +68,14 @@ export default function JourneyCard({
   const progress = nextMilestone(displayTotal);
   const isRunning = runState === "running";
   const isCelebrating = runState === "celebrating";
-  const frameRef = useRef(0);
   const timerRef = useRef(0);
-  const worldRef = useRef(null);
-  const farTreeRef = useRef(null);
-  const nearTreeRef = useRef(null);
-  const stageRef = useRef(null);
 
   useEffect(() => {
     if (lastAward) return;
-    moveScenery(
-      worldRef.current,
-      farTreeRef.current,
-      nearTreeRef.current,
-      totalMeters * WORLD_PX_PER_METER
-    );
     setDisplayTotal(totalMeters);
     setGain(null);
     setRunState("idle");
+    setRunSpec(null);
   }, [lastAward, totalMeters]);
 
   useEffect(() => {
@@ -137,15 +106,22 @@ export default function JourneyCard({
     const after = lastAward.totalAfter;
     setGain(lastAward);
 
-    if (preferences.reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      moveScenery(
-        worldRef.current,
-        farTreeRef.current,
-        nearTreeRef.current,
-        after * WORLD_PX_PER_METER
-      );
+    function settle() {
+      window.clearTimeout(timerRef.current);
       setDisplayTotal(after);
       setRunState("celebrating");
+      timerRef.current = window.setTimeout(() => {
+        setRunState("idle");
+        setGain(null);
+        setRunSpec(null);
+        clearLastAward();
+      }, CELEBRATION_MS);
+    }
+
+    if (preferences.reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setDisplayTotal(after);
+      setRunState("celebrating");
+      setRunSpec(null);
       timerRef.current = window.setTimeout(() => {
         setRunState("idle");
         setGain(null);
@@ -156,56 +132,34 @@ export default function JourneyCard({
 
     setDisplayTotal(before);
     setRunState("running");
-    moveScenery(
-      worldRef.current,
-      farTreeRef.current,
-      nearTreeRef.current,
-      before * WORLD_PX_PER_METER
-    );
-    const duration = runDurationForMeters(lastAward.meters);
-    // The ground repeats every WORLD_TILE px, so the run can cover extra
-    // full tiles at speedster pace and still settle every layer on its mark.
-    const baseTravel = (after - before) * WORLD_PX_PER_METER;
-    const targetTravel = (duration / 1000) * WORLD_SPEED_PX_PER_S;
-    const extraTiles = Math.max(0, Math.round((targetTravel - baseTravel) / WORLD_TILE));
-    const travel = baseTravel + extraTiles * WORLD_TILE;
-    const startPx = before * WORLD_PX_PER_METER;
-    let startedAt = 0;
+    setRunSpec({
+      id: lastAward.id ?? `${before}-${after}`,
+      from: before,
+      to: after,
+      durationMs: runDurationForMeters(lastAward.meters),
+    });
 
-
-    function tick(now) {
-      if (!startedAt) startedAt = now;
-      const value = Math.min((now - startedAt) / duration, 1);
-      const shown = before + (after - before) * value;
-      setDisplayTotal(Math.round(shown));
-      moveScenery(
-        worldRef.current,
-        farTreeRef.current,
-        nearTreeRef.current,
-        startPx + travel * runProgressAt(value)
-      );
-      paceRunner(stageRef.current?.querySelector(".vq-runner"), value);
-
-      if (value < 1) {
-        frameRef.current = window.requestAnimationFrame(tick);
-        return;
-      }
-
-      setRunState("celebrating");
-      timerRef.current = window.setTimeout(() => {
-        setRunState("idle");
-        setGain(null);
-        clearLastAward();
-      }, CELEBRATION_MS);
-    }
-
-    frameRef.current = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.cancelAnimationFrame(frameRef.current);
-      window.clearTimeout(timerRef.current);
-    };
+    return () => window.clearTimeout(timerRef.current);
   }, [lastAward?.id]);
+
+  function handleProgress(value) {
+    if (!lastAward) return;
+    const shown = lastAward.totalBefore + (lastAward.totalAfter - lastAward.totalBefore) * value;
+    setDisplayTotal(Math.round(shown));
+  }
+
+  function handleRunEnd() {
+    if (!lastAward) return;
+    window.clearTimeout(timerRef.current);
+    setDisplayTotal(lastAward.totalAfter);
+    setRunState("celebrating");
+    timerRef.current = window.setTimeout(() => {
+      setRunState("idle");
+      setGain(null);
+      setRunSpec(null);
+      clearLastAward();
+    }, CELEBRATION_MS);
+  }
 
   const milestone = lastAward?.milestone;
   const previousLabel = progress.previous
@@ -221,88 +175,23 @@ export default function JourneyCard({
       className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/20 bg-[#0B0804] shadow-[0_28px_80px_-42px_rgba(233,184,74,0.36)]"
     >
       <div
-        ref={stageRef}
         className={cn(
           "vq-journey-stage relative h-[12rem] overflow-hidden sm:h-[12.5rem]",
           isRunning && "is-running",
           isCelebrating && "is-celebrating"
         )}
       >
-        <svg
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full"
-          viewBox="0 0 480 200"
-          preserveAspectRatio="none"
-        >
-          <rect width="480" height="200" fill="#D8C39A" />
-          <path d="M0 112H480" stroke="#2A1D0F" strokeOpacity=".14" />
-
-          <g ref={farTreeRef} className="vq-journey-trees">
-            {[-360, 0, 360, 720].map((offset) => (
-              <g key={offset} transform={`translate(${offset} 0)`} fill="#6E5A3B" opacity=".3">
-                <TrailPine x={34} scale={0.55} />
-                <TrailTree x={92} scale={0.5} />
-                <TrailPine x={158} scale={0.72} />
-                <TrailPine x={174} scale={0.45} />
-                <TrailTree x={242} scale={0.62} />
-                <TrailPine x={318} scale={0.58} />
-              </g>
-            ))}
-          </g>
-
-          <rect y="166" width="480" height="34" fill="#CFB88D" />
-          <path d="M0 166H480" stroke="#24190E" strokeWidth="1.2" />
-
-          <g ref={worldRef} className="vq-journey-world">
-            {[-240, 0, 240, 480, 720].map((offset) => (
-              <g key={offset} transform={`translate(${offset} 0)`}>
-                <path
-                  d="M0 176H240"
-                  stroke="#3B2C18"
-                  strokeOpacity=".3"
-                  strokeWidth="1.5"
-                  strokeDasharray="8 22"
-                />
-                <g fill="#3A2A14" opacity=".6">
-                  <path d="M22 166C25 157 24 151 20 146C27 152 29 158 29 166Z" />
-                  <path d="M27 166C30 160 33 156 38 154C34 158 32 162 31 166Z" />
-                  <path d="M118 166L122 157L127 160L130 166Z" />
-                  <path d="M126 166L131 160L138 163L141 166Z" />
-                  <path d="M205 166C208 159 207 153 203 148C210 154 211 159 211 166Z" />
-                  <path d="M210 166C213 160 217 156 223 155C218 159 215 163 214 166Z" />
-                  <path d="M84 166L87 160L94 158L99 162L98 166Z" />
-                </g>
-                <g stroke="#46331A" strokeOpacity=".52" strokeWidth="1.8">
-                  <path d="M172 166V138" />
-                  <path d="M164 138H180" />
-                </g>
-                <path d="M172 138H182L178 144H172Z" fill="#46331A" fillOpacity=".5" stroke="none" />
-                <g fill="#3B2C18" opacity=".35">
-                  <circle cx="68" cy="169" r="1.8" />
-                  <circle cx="151" cy="171" r="1.2" />
-                  <circle cx="224" cy="168" r="1.5" />
-                  <circle cx="98" cy="173" r="1" />
-                  <circle cx="198" cy="172" r="1.8" />
-                </g>
-              </g>
-            ))}
-          </g>
-
-          <g ref={nearTreeRef} className="vq-journey-trees">
-            {[-300, 0, 300, 600].map((offset) => (
-              <g key={offset} transform={`translate(${offset} 0)`} fill="#352612" opacity=".52">
-                <ellipse cx="44" cy="166" rx="23" ry="1.8" fill="#24190E" opacity=".18" />
-                <ellipse cx="136" cy="166" rx="19" ry="1.5" fill="#24190E" opacity=".16" />
-                <ellipse cx="214" cy="166" rx="14" ry="1.3" fill="#24190E" opacity=".14" />
-                <ellipse cx="270" cy="166" rx="12" ry="1.2" fill="#24190E" opacity=".12" />
-                <TrailPine x={44} scale={1.45} />
-                <TrailTree x={136} scale={1.15} />
-                <TrailPine x={214} scale={0.9} />
-                <TrailTree x={270} scale={0.8} />
-              </g>
-            ))}
-          </g>
-        </svg>
+        <RunScene
+          variant="card"
+          characterId={character.id}
+          meters={totalMeters}
+          run={runSpec}
+          celebrating={isCelebrating}
+          reduceMotion={Boolean(preferences.reduceMotion)}
+          onProgress={handleProgress}
+          onRunEnd={handleRunEnd}
+          className="absolute inset-0"
+        />
 
         <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-end px-4 pt-3.5 sm:px-5">
           <button
@@ -313,16 +202,6 @@ export default function JourneyCard({
             <Palette className="size-3.5" strokeWidth={1.9} />
             Change
           </button>
-        </div>
-
-        <div className="absolute inset-x-0 bottom-[1.05rem] z-10 flex justify-start pl-[17%] sm:pl-[21%]">
-          <ShapeRunner
-            key={lastAward?.id ?? "idle"}
-            characterId={character.id}
-            running={isRunning}
-            celebrating={isCelebrating}
-            className="h-[8.8rem] w-auto sm:h-[9.6rem]"
-          />
         </div>
 
         {gain && (
@@ -432,10 +311,14 @@ export default function JourneyCard({
                       ? "Due today"
                       : null
                   : null;
-              const distance = distanceForTask(
-                task,
-                done ? streakDays : projectedStreakDays
-              );
+
+              const distance = done
+                ? (journeyAwards(currentUser)[task.id]?.[today]?.meters ??
+                  distanceForTask(task, streakDays))
+                : awardForTask(
+                    { ...task, xpReward: dailyXpAward(task.xpReward, earnedToday) },
+                    distanceMultiplier(projectedStreakDays)
+                  ).meters;
               const meta = [
                 FREQUENCY_LABEL[task.frequency] ?? "Quest",
                 dueCopy,

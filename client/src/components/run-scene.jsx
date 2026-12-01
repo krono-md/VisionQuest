@@ -1,0 +1,255 @@
+import { useEffect, useRef } from "react";
+
+import { characterById } from "@/lib/journey";
+import {
+  cameraAt,
+  clamp,
+  computePose,
+  initTrail,
+  stepTrail,
+} from "@/lib/journey-cinema";
+import {
+  CELEBRATION_MS,
+  runCadenceAt,
+  runDurationForMeters,
+  runProgressAt,
+  runSpeedAt,
+  WORLD_PX_PER_METER,
+} from "@/lib/journey-run";
+import { buildScene, drawFrame, RUNNER_CHARACTERS } from "@/lib/run-draw";
+import { cn } from "@/lib/utils";
+
+const HUD_EMIT_MS = 90;
+
+const sceneCache = new Map();
+function getScene(variant) {
+  if (!sceneCache.has(variant)) sceneCache.set(variant, buildScene(variant));
+  return sceneCache.get(variant);
+}
+
+export default function RunScene({
+  variant = "cutscene",
+  characterId = "pebble",
+  meters = 0,
+  run = null,
+  celebrating = false,
+  reduceMotion = false,
+  onProgress,
+  onRunEnd,
+  className,
+}) {
+  const canvasRef = useRef(null);
+  const metersRef = useRef(meters);
+  const celebratingRef = useRef(celebrating);
+  const onProgressRef = useRef(onProgress);
+  const onRunEndRef = useRef(onRunEnd);
+
+  const worldXRef = useRef(null);
+  const trailRef = useRef(null);
+  const clockRef = useRef(0);
+
+  metersRef.current = meters;
+  celebratingRef.current = celebrating;
+  onProgressRef.current = onProgress;
+  onRunEndRef.current = onRunEnd;
+
+  const runId = run?.id ?? null;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
+
+    const scene = getScene(variant);
+    const character = characterById(characterId);
+    const ch = RUNNER_CHARACTERS[character.id] ?? RUNNER_CHARACTERS.pebble;
+    if (!trailRef.current) trailRef.current = initTrail();
+    const trail = trailRef.current;
+    const reduce = reduceMotion;
+
+    if (worldXRef.current == null) {
+      worldXRef.current = metersRef.current * WORLD_PX_PER_METER;
+    }
+
+    const runStartX = worldXRef.current;
+
+    let raf = 0;
+    let started = 0;
+    let previous = 0;
+    let cycle = 0;
+    let ended = false;
+    let lastEmit = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    const activeRun = run && !reduce ? run : null;
+    const duration = activeRun?.durationMs ?? runDurationForMeters(10);
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+
+    function anchorTrail(runnerX) {
+      const anchorX = runnerX + (ch.shoulder[0] - 8) - 60;
+      const anchorY = ch.shoulder[1] - 2 - 133;
+      stepTrail(trail, anchorX, anchorY, {
+        dt: 1 / 60,
+        speed: 0.4,
+        time: 0,
+        resting: true,
+      });
+    }
+
+    function render(now) {
+
+      const dt = previous ? Math.min(Math.max((now - previous) / 1000, 0), 0.05) : 1 / 60;
+      const time = started ? Math.max((now - started) / 1000, 0) : 0;
+      previous = now;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let value = 1;
+      let speed = 0;
+      let mode = "idle";
+      let celebrateT = 0;
+      let runnerX = worldXRef.current;
+
+      if (activeRun) {
+        value = Math.min(Math.max((now - started) / duration, 0), 1);
+        const travel = runProgressAt(value);
+
+        const travelPx = (activeRun.to - activeRun.from) * WORLD_PX_PER_METER;
+        runnerX = runStartX + travelPx * travel;
+        speed = runSpeedAt(value);
+        mode = value < 1 ? "run" : "celebrate";
+        if (value >= 1) {
+          celebrateT = (now - started - duration) / 1000;
+          if (!ended) {
+            ended = true;
+            onRunEndRef.current?.();
+          }
+        } else if (now - lastEmit >= HUD_EMIT_MS) {
+          lastEmit = now;
+          onProgressRef.current?.(value);
+        }
+      } else if (celebratingRef.current) {
+        mode = "celebrate";
+        speed = 0;
+        celebrateT = Math.min(time, CELEBRATION_MS / 1000);
+      } else {
+        mode = "idle";
+        speed = 0;
+      }
+
+      worldXRef.current = runnerX;
+      clockRef.current += dt;
+      const sceneTime = clockRef.current;
+
+      const cadence = runCadenceAt(Math.min(value, 0.999));
+      if (mode === "run") {
+        cycle += dt / cadence;
+      } else {
+        cycle += dt * 0.25;
+      }
+
+      const pose = computePose({
+        mode,
+        cycle,
+        speed,
+        time: sceneTime,
+      });
+
+      stepTrail(trail, runnerX + (ch.shoulder[0] - 8) - 60, ch.shoulder[1] - 2 - 133, {
+        dt,
+        speed: mode === "run" ? speed : 0.12,
+        time: sceneTime,
+        resting: mode !== "run",
+      });
+
+      const cam = cameraAt(value, variant, { idle: mode === "idle", time: sceneTime });
+
+      const zoomFit = variant === "card" ? height / 200 : clamp(height / 640, 0.8, 1.35);
+      drawFrame(ctx, {
+        scene,
+        width,
+        height,
+        camera: { ...cam, x: runnerX + cam.offX, y: cam.offY, zoom: cam.zoom * zoomFit },
+        runnerX,
+        pose,
+        characterId: character.id,
+        bodyColor: character.body,
+        time: sceneTime,
+        speed: mode === "run" ? speed : 0.06,
+        trail,
+        celebrateT,
+      });
+
+      raf = window.requestAnimationFrame(render);
+    }
+
+    function renderStatic() {
+      const pose = computePose({
+        mode: celebratingRef.current ? "celebrate" : "run",
+        cycle: 0.22,
+        speed: 0.55,
+        time: 0.8,
+      });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      anchorTrail(worldXRef.current);
+      const cam = cameraAt(celebratingRef.current ? 1 : 0.96, variant);
+      const runnerX = worldXRef.current;
+      const zoomFit = variant === "card" ? height / 200 : clamp(height / 640, 0.8, 1.35);
+      drawFrame(ctx, {
+        scene,
+        width,
+        height,
+        camera: { ...cam, x: runnerX + cam.offX, y: cam.offY, zoom: cam.zoom * zoomFit },
+        runnerX,
+        pose,
+        characterId: character.id,
+        bodyColor: character.body,
+        time: 1.2,
+        speed: 0.4,
+        trail,
+        celebrateT: celebratingRef.current ? 0.5 : 0,
+      });
+    }
+
+    const observer = new ResizeObserver(() => {
+      resize();
+      if (reduce) renderStatic();
+    });
+    observer.observe(canvas);
+    resize();
+
+    if (reduce) {
+      renderStatic();
+    } else {
+      started = performance.now();
+      previous = started;
+      anchorTrail(worldXRef.current);
+      raf = window.requestAnimationFrame(render);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [variant, characterId, reduceMotion, runId]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={cn("block h-full w-full", className)}
+    />
+  );
+}
+
+export { CELEBRATION_MS };

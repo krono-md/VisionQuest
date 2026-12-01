@@ -24,8 +24,6 @@ export const tasks = () => db().collection("tasks");
 export const events = () => db().collection("events");
 export const sessions = () => db().collection("sessions");
 
-// Snapshot the XP that existing completions were worth once. Without this,
-// editing a quest's reward could change what reopening an old completion removes.
 async function backfillXpAwards() {
   const docs = await tasks().find({ completedDates: { $ne: [] } }).toArray();
   const operations = [];

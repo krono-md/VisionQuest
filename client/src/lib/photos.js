@@ -8,7 +8,7 @@ async function loadSource(file) {
       const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
       return { source: bitmap, close: () => bitmap.close?.() };
     } catch {
-      // Fall through to an <img> for formats the bitmap decoder rejects.
+
     }
   }
 

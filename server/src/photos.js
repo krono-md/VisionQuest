@@ -239,7 +239,7 @@ export async function removePhotoFiles(userId, eventId, photoId) {
     ]);
     await fs.rmdir(dir).catch(() => {});
   } catch {
-    // Missing files are already gone.
+
   }
 }
 
@@ -254,7 +254,7 @@ export async function removeEventUploads(userId, eventId) {
   try {
     await fs.rm(photoDir(userId, eventId), { recursive: true, force: true });
   } catch {
-    // Nothing to remove.
+
   }
 }
 
@@ -385,14 +385,12 @@ async function pruneLocalUploads() {
           await fs.rm(path.join(userPath, eventDir.name), { recursive: true, force: true });
         }
       } catch {
-        // Leave folders we cannot inspect.
+
       }
     }
   }
 }
 
-// A deleted event keeps its photos briefly so an undo restores them. Clean up
-// orphaned folders that no longer belong to an event once they are a day old.
 export async function pruneOrphanUploads() {
   if (PHOTO_STORAGE === "cloudinary") {
     await pruneCloudinaryUploads();

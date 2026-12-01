@@ -54,8 +54,6 @@ function validateTaskInput(body, { partial = false, existing = null } = {}) {
   return out;
 }
 
-// Preserve the exact XP each date was worth so editing a reward later cannot
-// change the amount subtracted when a quest is reopened.
 function sanitizeXpAwards(raw, completedDates) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const dates = new Set(completedDates);

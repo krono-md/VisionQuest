@@ -161,8 +161,7 @@ export async function renderEventCollage({ event, photos }) {
       height
     );
   } else if (loaded.length === 2 && !loaded.every((image) => !image || image.width >= image.height)) {
-    // A pair of portrait or mixed photos reads better side by side than as two
-    // panoramic slices. Center the block in the page matte.
+
     const cellWidth = (area.width - GAP) / 2;
     const cellHeight = Math.min(area.height, Math.round((cellWidth * 4) / 3));
     const rowY = area.y + Math.round((area.height - cellHeight) / 2);
@@ -230,8 +229,6 @@ export async function downloadCollage(canvas, event) {
   const blob = await canvasToBlob(canvas);
   const filename = `${slugify(event.title) || "event"}-collage.jpg`;
 
-  // iOS Safari often opens blob URLs instead of downloading them. The native
-  // share sheet gives iPhone users a reliable "Save Image" path.
   if (isIosDevice() && typeof navigator.share === "function") {
     try {
       const file = new File([blob], filename, { type: "image/jpeg" });
@@ -241,7 +238,7 @@ export async function downloadCollage(canvas, event) {
       }
     } catch (error) {
       if (error?.name === "AbortError") return;
-      // Fall through to the normal download if sharing is unavailable.
+
     }
   }
 

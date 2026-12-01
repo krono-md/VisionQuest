@@ -20,7 +20,7 @@ export function saveToken(token) {
   try {
     localStorage.setItem(TOKEN_KEY, token);
   } catch {
-    // Storage can be unavailable in private modes; the session stays in memory.
+
   }
 }
 
@@ -28,7 +28,7 @@ export function clearToken() {
   try {
     localStorage.removeItem(TOKEN_KEY);
   } catch {
-    // Ignore storage failures.
+
   }
 }
 

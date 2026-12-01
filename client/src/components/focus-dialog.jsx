@@ -160,7 +160,7 @@ export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
     try {
       localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      /* Storage can be unavailable in private browsing. */
+      
     }
   }
 

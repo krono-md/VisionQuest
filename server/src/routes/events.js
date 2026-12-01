@@ -63,8 +63,6 @@ function validateDimensions(body) {
   return { width, height };
 }
 
-// Undo re-creates an event from the client copy, so photos may come back with it.
-// Only metadata that points at files this user owns for this event is trusted.
 async function restoredPhotos(raw, userId, eventId) {
   if (!Array.isArray(raw)) return [];
   const photos = [];
@@ -227,8 +225,6 @@ eventsRouter.patch("/:id", route(async (req, res) => {
   await respondWithUser(req, res, updated);
 }));
 
-// Photos stay in storage so the short-lived undo can put them back. Orphaned
-// folders are pruned on server start.
 eventsRouter.delete("/:id", route(async (req, res) => {
   const event = await events().findOneAndDelete({ _id: req.params.id, userId: req.userDoc._id });
   if (!event) throw new HttpError(404, "Event not found.");

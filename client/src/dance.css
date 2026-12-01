@@ -1,10 +1,6 @@
-/* Runner states: a planted idle stance and a two-jump "hooray" finish.
-   Mounted after index.css so it supersedes the older dance loop. */
+
 .vq-runner { --vq-dance: 2.2s; }
 
-/* Idle. The character is drawn slightly forward of the hips; lean the
-   body back at the ground and counter-rotate the legs so the feet stay
-   planted instead of turning with the torso. */
 .vq-runner.is-idle .vq-runner-core {
   transform: rotate(-6deg);
 }

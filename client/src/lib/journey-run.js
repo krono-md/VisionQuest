@@ -1,7 +1,8 @@
 export const CELEBRATION_MS = 2200;
-export const MIN_RUN_MS = 7000;
+export const MIN_RUN_MS = 4000;
 export const MAX_RUN_MS = 14000;
-export const WORLD_PX_PER_METER = 0.48;
+
+export const WORLD_PX_PER_METER = 8.4;
 export const WORLD_TILE = 240;
 export const FAR_TREE_TILE = 360;
 export const NEAR_TREE_TILE = 300;
@@ -28,6 +29,7 @@ function runSpeedAt(value) {
 }
 
 const RUN_SPEED_PEAK = runSpeedAt(RUN_BRAKE_START);
+export { runSpeedAt };
 const RUN_PROGRESS_TABLE = (() => {
   const table = new Float64Array(RUN_CURVE_SAMPLES + 1);
   let distance = 0;
@@ -48,7 +50,8 @@ const RUN_PROGRESS_TABLE = (() => {
 })();
 
 export function runDurationForMeters(meters) {
-  return Math.max(MIN_RUN_MS, Math.min(MAX_RUN_MS, Number(meters) * 6));
+
+  return Math.max(MIN_RUN_MS, Math.min(MAX_RUN_MS, Number(meters) * 12));
 }
 
 export function runProgressAt(value) {
@@ -58,7 +61,7 @@ export function runProgressAt(value) {
   return RUN_PROGRESS_TABLE[index] + (RUN_PROGRESS_TABLE[index + 1] - RUN_PROGRESS_TABLE[index]) * mix;
 }
 
-function runCadenceAt(value) {
+export function runCadenceAt(value) {
   const speed = Math.min(runSpeedAt(value) / RUN_SPEED_PEAK, 1);
   const base = RUN_CYCLE_SLOW + (RUN_CYCLE_FAST - RUN_CYCLE_SLOW) * speed;
   const brakeT = Math.min(
@@ -91,7 +94,7 @@ export function paceRunner(runner, value) {
     animations = (runner.getAnimations?.({ subtree: true }) ?? []).filter((animation) =>
       animation.animationName?.startsWith("vq-runner-")
     );
-    // CSS animations can appear a frame after the running class is applied.
+
     if (!animations.length) return;
     animationCache.set(runner, animations);
   }

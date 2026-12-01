@@ -1384,7 +1384,6 @@ html[data-reduce-motion="true"] .vq-journey-sparks {
   }
 }
 
-/* Runner and dance keyframes (restored from last build) */
 @layer components {
 .vq-journey-stage{
 background:#d8c39a}
@@ -2208,7 +2207,6 @@ to{
 opacity:0;transform:translate(-50%,-5px)scale(.98)}
 }
 
-
 html:has(.vq-cutscene){overflow:hidden}
 html:has(.vq-cutscene) body{overflow:hidden;overscroll-behavior:none}
 html:has(.vq-cutscene) [data-sonner-toaster]{opacity:0;visibility:hidden;pointer-events:none}
@@ -2217,6 +2215,9 @@ position:fixed;inset:0;z-index:1000;isolation:isolate;overflow:hidden;background
 animation:vq-cutscene-in .45s ease both}
 .vq-cutscene-scene{
 position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.vq-cutscene-canvas{
+position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
+animation:vq-cutscene-in .45s ease both}
 .vq-cutscene-sky{
 position:absolute;inset:0;background:linear-gradient(180deg,#ead7ad 0%,#e2cda0 42%,#d8c39a 64%,#cbb286 100%)}
 .vq-cutscene-sun{
