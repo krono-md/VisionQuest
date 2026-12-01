@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR-SERVICE.onrender.com/api/:path*"
+      "destination": "https://visionquest-jr0j.onrender.com/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://YOUR-SERVICE.onrender.com/uploads/:path*"
+      "destination": "https://visionquest-jr0j.onrender.com/uploads/:path*"
     },
     {
       "source": "/(.*)",
