@@ -337,14 +337,23 @@ export default function ShapeRunner({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <ellipse className="vq-runner-shadow" cx="67" cy="136" rx="32" ry="3.2" fill="#171009" opacity=".28" />
+      <ellipse
+        className="vq-runner-shadow"
+        cx="67"
+        cy="136"
+        rx="32"
+        ry="3.2"
+        fill="#171009"
+        opacity=".28"
+        aria-hidden="true"
+      />
       <g className="vq-runner-dust" fill="#4A3319" aria-hidden="true">
         <ellipse cx="44" cy="132" rx="7" ry="3" />
         <ellipse cx="31" cy="130" rx="5" ry="2.2" />
         <ellipse cx="54" cy="129" rx="4" ry="1.8" />
       </g>
       <Shape />
-      <g className="vq-runner-speed" stroke="#6F5028" strokeWidth="2" strokeLinecap="square" opacity="0">
+      <g className="vq-runner-speed" stroke="#6F5028" strokeWidth="2" strokeLinecap="square" opacity="0" aria-hidden="true">
         <path d="M24 67H42" />
         <path d="M16 82H34" />
         <path d="M28 96H45" />

@@ -3,9 +3,8 @@ import {
   clamp,
   easeInOutQuart,
   mulberry32,
-  smoothstep,
-  stepTrail,
 } from "./journey-cinema.js";
+import { meadowTheme, withAlpha } from "./biomes.js";
 
 const SCENE_SEED = 1337;
 const BLADE_TILE = 640;
@@ -22,28 +21,7 @@ const PARALLAX = {
   grassNear: 1.12,
   grassLens: 1.32,
   pollen: 1.26,
-};
-
-const COLORS = {
-  skyTop: "#7FB4DC",
-  skyMid: "#A9CFE4",
-  skyHorizon: "#F2E3B6",
-  sunCore: "rgba(255,238,188,0.95)",
-  sunHalo: "rgba(255,226,150,0.5)",
-  cloud: "#FFFBF2",
-  cloudShade: "#E8D3AC",
-  hillsFar: "#A3BC7E",
-  hillsNear: "#82A75F",
-  groundTop: "#8BB057",
-  groundBottom: "#4E7329",
-  groundStreak: "#3F6121",
-  dust: "#D9C08A",
-  pollen: "#FFF3C8",
-  streak: "rgba(255,246,223,",
-  rim: "rgba(240,192,110,0.75)",
-  spark: "#F4CC62",
-  vignetteInner: "rgba(0,0,0,0)",
-  vignetteOuter: "rgba(28,18,8,0.34)",
+  valley: 0.16,
 };
 
 const BLADE_LAYERS = [
@@ -56,8 +34,6 @@ const BLADE_LAYERS = [
     minW: 2.4,
     maxW: 4.2,
     count: 150,
-    base: "#A2BD69",
-    highlight: "#BCCF80",
     sway: 1.6,
   },
   {
@@ -69,34 +45,28 @@ const BLADE_LAYERS = [
     minW: 3,
     maxW: 5.4,
     count: 165,
-    base: "#7FA44B",
-    highlight: "#98B95B",
     sway: 2.6,
   },
   {
     key: "near",
     parallax: PARALLAX.grassNear,
-    rootY: 22,
+    rootY: 24,
     minH: 52,
     maxH: 104,
     minW: 4,
     maxW: 7.4,
     count: 130,
-    base: "#5C8132",
-    highlight: "#77A043",
     sway: 4.2,
   },
   {
     key: "lens",
     parallax: PARALLAX.grassLens,
-    rootY: 30,
+    rootY: 32,
     minH: 130,
     maxH: 285,
     minW: 7,
     maxW: 15,
     count: 30,
-    base: "#3E5C1F",
-    highlight: "#4F7129",
     sway: 8,
   },
 ];
@@ -244,8 +214,96 @@ export function buildScene(variant = "cutscene") {
     delay: random() * 0.22,
   }));
 
-  return { clouds, hills, blades, dust, pollen, streaks, sparks, card };
+  const stars = Array.from({ length: card ? 24 : 52 }, () => ({
+    x: random() * CLOUD_TILE,
+    y: -240 + random() * 170,
+    r: 0.6 + random() * 1.5,
+    phase: random() * Math.PI * 2,
+  }));
+
+  const flowers = {
+    far: Array.from({ length: card ? 26 : 52 }, () => ({
+      x: random() * BLADE_TILE,
+      y: -58 + random() * 24,
+      h: 8 + random() * 9,
+      r: 2 + random() * 2,
+      color: Math.floor(random() * 4),
+      phase: random() * Math.PI * 2,
+    })),
+    near: Array.from({ length: card ? 16 : 32 }, () => ({
+      x: random() * BLADE_TILE,
+      y: 30 + random() * 14,
+      h: 8 + random() * 8,
+      r: 2.6 + random() * 2.6,
+      color: Math.floor(random() * 4),
+      phase: random() * Math.PI * 2,
+    })),
+  };
+
+  const rocks = Array.from({ length: card ? 7 : 13 }, () => ({
+    x: random() * BLADE_TILE,
+    y: random() < 0.5 ? -26 - random() * 8 : 21 + random() * 9,
+    w: 8 + random() * 18,
+    h: 5 + random() * 9,
+    seed: 1 + Math.floor(random() * 900),
+  }));
+
+  const treeClumps = (count) =>
+    Array.from({ length: count }, () => ({
+      x: random() * BLADE_TILE,
+      s: 0.7 + random() * 0.7,
+      blobs: Array.from({ length: 2 + Math.floor(random() * 3) }, () => ({
+        dx: (random() - 0.5) * 44,
+        r: 12 + random() * 14,
+      })),
+    }));
+  const trees = { far: treeClumps(card ? 3 : 5), near: treeClumps(card ? 2 : 4) };
+
+  const props = Array.from({ length: card ? 14 : 26 }, () => ({
+    x: random() * BLADE_TILE,
+    y: -54 + random() * 22,
+    size: 16 + random() * 26,
+    phase: random() * Math.PI * 2,
+    hash: random(),
+  }));
+
+  const birds = Array.from({ length: card ? 4 : 8 }, () => ({
+    x: random() * CLOUD_TILE,
+    y: -330 + random() * 150,
+    s: 0.6 + random() * 0.8,
+    phase: random() * Math.PI * 2,
+    speed: 6 + random() * 10,
+    hash: random(),
+  }));
+
+  const butterflies = Array.from({ length: card ? 4 : 8 }, () => ({
+    x: random() * BLADE_TILE,
+    y: 12 + random() * 26,
+    s: 0.8 + random() * 0.7,
+    phase: random() * Math.PI * 2,
+    hash: random(),
+  }));
+
+  return {
+    clouds,
+    hills,
+    blades,
+    dust,
+    pollen,
+    streaks,
+    sparks,
+    stars,
+    flowers,
+    rocks,
+    trees,
+    props,
+    birds,
+    butterflies,
+    card,
+  };
 }
+
+const densityAlpha = (hash, density) => clamp((density + 0.18 - hash) / 0.18, 0, 1);
 
 function withParallax(ctx, cam, factor, fn) {
   ctx.save();
@@ -276,7 +334,7 @@ function drawHills(ctx, ridge, color, cam, view, factor) {
   ctx.fill();
 }
 
-function drawClouds(ctx, scene, time, cam, view) {
+function drawClouds(ctx, scene, time, cam, view, C) {
   const drift = time * 5;
   const left = cam.x * PARALLAX.clouds - view.hw - 200;
   const right = cam.x * PARALLAX.clouds + view.hw + 200;
@@ -291,14 +349,14 @@ function drawClouds(ctx, scene, time, cam, view) {
       ctx.translate(x, cloud.y);
       ctx.scale(cloud.scale, cloud.scale);
       ctx.globalAlpha = cloud.alpha;
-      ctx.fillStyle = COLORS.cloud;
+      ctx.fillStyle = C.cloud;
       for (const puff of cloud.cloud.puffs) {
         ctx.beginPath();
         ctx.ellipse(puff.dx, puff.dy, puff.r, puff.r * 0.72, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      ctx.fillStyle = COLORS.cloudShade;
+      ctx.fillStyle = C.cloudShade;
       ctx.globalAlpha = cloud.alpha * 0.4;
       ctx.beginPath();
       ctx.ellipse(0, cloud.cloud.flat * 0.4, 88, cloud.cloud.flat, 0, 0, Math.PI * 2);
@@ -309,13 +367,20 @@ function drawClouds(ctx, scene, time, cam, view) {
   ctx.globalAlpha = 1;
 }
 
-function drawBladeLayer(ctx, layer, blades, time, cam, view, lensBoost) {
+function drawBladeLayer(ctx, layer, blades, time, cam, view, lensBoost, colors, glow) {
   const scroll = cam.x * layer.parallax;
   const left = scroll - view.hw - 30;
   const right = scroll + view.hw + 30;
   const tile0 = Math.floor(left / BLADE_TILE);
   const tile1 = Math.ceil(right / BLADE_TILE);
   const windTime = time * (1.35 + layer.sway * 0.06);
+
+  const bladeGeom = (blade, x, h) => {
+    const sway =
+      Math.sin(windTime + blade.phase + x * 0.012) * (layer.sway + h * 0.045) +
+      layer.sway * 0.6;
+    return { sway, tipX: x + blade.bend + sway, tipY: layer.rootY - h };
+  };
 
   const buildPath = (highlightOnly) => {
     ctx.beginPath();
@@ -326,11 +391,7 @@ function drawBladeLayer(ctx, layer, blades, time, cam, view, lensBoost) {
         const x = baseX + blade.x;
         if (x < left || x > right) continue;
         const h = blade.h * lensBoost;
-        const sway =
-          Math.sin(windTime + blade.phase + x * 0.012) * (layer.sway + h * 0.045) +
-          layer.sway * 0.6;
-        const tipX = x + blade.bend + sway;
-        const tipY = layer.rootY - h;
+        const { sway, tipX, tipY } = bladeGeom(blade, x, h);
         ctx.moveTo(x - blade.w * 0.5, layer.rootY);
         ctx.quadraticCurveTo(
           x + blade.bend * 0.3 + sway * 0.3,
@@ -349,21 +410,357 @@ function drawBladeLayer(ctx, layer, blades, time, cam, view, lensBoost) {
     }
   };
 
-  ctx.fillStyle = layer.base;
+  ctx.fillStyle = colors.base;
   buildPath(false);
   ctx.fill();
-  ctx.fillStyle = layer.highlight;
+  ctx.fillStyle = colors.highlight;
   buildPath(true);
+  ctx.fill();
+
+  if (glow > 0.01) {
+    ctx.fillStyle = colors.tipGlow;
+    for (let tile = tile0; tile <= tile1; tile += 1) {
+      const baseX = tile * BLADE_TILE;
+      for (const blade of blades) {
+        if ((blade.phase * 3.7) % 1 >= 0.3) continue;
+        const x = baseX + blade.x;
+        if (x < left || x > right) continue;
+        const h = blade.h * lensBoost;
+        const { tipX, tipY } = bladeGeom(blade, x, h);
+        ctx.globalAlpha = glow * (0.4 + 0.3 * Math.sin(time * 1.8 + blade.phase * 5));
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 1.4 + h * 0.012, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawPlant(ctx, shape, x, y, s, P, sway) {
+  if (shape === "conifer") {
+    const h = 30 * s;
+    ctx.fillStyle = P.dark;
+    ctx.fillRect(x - 1.6 * s + sway * 0.3, y - h * 0.3, 3.2 * s, h * 0.32);
+    ctx.fillStyle = P.main;
+    for (let i = 0; i < 3; i += 1) {
+      const w = (22 - i * 5.4) * s;
+      const y0 = y - h * (0.3 + i * 0.24);
+      const sx = x + sway * (0.3 + i * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(sx - w / 2, y0);
+      ctx.lineTo(sx + w / 2, y0);
+      ctx.lineTo(x + sway * (0.5 + i * 0.25), y0 - h * 0.3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = P.light;
+    const w2 = 11 * s;
+    ctx.beginPath();
+    ctx.moveTo(x - w2 / 2 + sway, y - h * 0.78);
+    ctx.lineTo(x + sway, y - h * 1.02);
+    ctx.lineTo(x + w2 / 2 + sway, y - h * 0.78);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+  if (shape === "cacti") {
+    const h = 26 * s;
+    ctx.fillStyle = P.dark;
+    ctx.fillRect(x - 7 * s, y - 1.5 * s, 14 * s, 3 * s);
+    capsule(ctx, x, y, x, y - h, 8 * s, P.main);
+    capsule(ctx, x - 6.5 * s, y - h * 0.42, x - 6.5 * s, y - h * 0.66, 5 * s, P.main);
+    capsule(ctx, x - 6.5 * s, y - h * 0.42, x - 2 * s, y - h * 0.42, 5 * s, P.main);
+    capsule(ctx, x + 6.5 * s, y - h * 0.5, x + 6.5 * s, y - h * 0.72, 5 * s, P.main);
+    capsule(ctx, x + 2 * s, y - h * 0.5, x + 6.5 * s, y - h * 0.5, 5 * s, P.main);
+    capsule(ctx, x - 2.2 * s, y - h * 0.88, x - 2.2 * s, y - h * 0.3, 2 * s, P.light);
+    return;
+  }
+  if (shape === "birch") {
+    const h = 24 * s;
+    capsule(ctx, x, y, x - 1.5 * s, y - h, 3.4 * s, P.main);
+    ctx.fillStyle = P.accent;
+    for (let i = 0; i < 3; i += 1) {
+      ctx.fillRect(x - 2.6 * s, y - h * (0.3 + i * 0.22), 4.2 * s, 1.2 * s);
+    }
+    ctx.fillStyle = P.light;
+    ctx.beginPath();
+    ctx.ellipse(x - 1.5 * s + sway, y - h - 3 * s, 5.5 * s, 3.8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  ctx.fillStyle = P.main;
+  ctx.beginPath();
+  ctx.ellipse(x + sway, y - 9 * s, 9 * s, 8 * s, 0, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function drawGroundTexture(ctx, scene, cam, view) {
+function drawProps(ctx, props, P, time, cam, view, parallax) {
+  if (P.density <= 0.01 || P.shape === "none") return;
+  const scroll = cam.x * parallax;
+  const left = scroll - view.hw - 40;
+  const right = scroll + view.hw + 40;
+  const tile0 = Math.floor(left / BLADE_TILE);
+  const tile1 = Math.ceil(right / BLADE_TILE);
+  for (let tile = tile0; tile <= tile1; tile += 1) {
+    for (const prop of props) {
+      const x = tile * BLADE_TILE + prop.x;
+      if (x < left || x > right) continue;
+      const alpha = densityAlpha(prop.hash, P.density);
+      if (alpha <= 0.01) continue;
+      const sway = Math.sin(time * 0.9 + prop.phase) * 1.2;
+      ctx.globalAlpha = alpha;
+      drawPlant(
+        ctx,
+        P.shape,
+        x + sway * 0.4,
+        prop.y,
+        prop.size / 26,
+        { main: P.main, light: P.light, dark: P.accent },
+        sway
+      );
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawBirds(ctx, birds, B, time, cam, view) {
+  if (B.density <= 0.01) return;
+  const scroll = cam.x * PARALLAX.clouds;
+  const left = scroll - view.hw - 120;
+  const right = scroll + view.hw + 120;
+  const tile0 = Math.floor(left / CLOUD_TILE);
+  const tile1 = Math.ceil(right / CLOUD_TILE);
+  for (let tile = tile0; tile <= tile1; tile += 1) {
+    for (const bird of birds) {
+      const x = tile * CLOUD_TILE + bird.x + time * bird.speed;
+      if (x < left || x > right) continue;
+      const alpha = densityAlpha(bird.hash, B.density);
+      if (alpha <= 0.01) continue;
+      const y = bird.y + Math.sin(time * 0.5 + bird.phase) * 12;
+      const flap = Math.sin(time * 4.2 + bird.phase);
+      const s = bird.s;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = B.color;
+      ctx.lineWidth = 1.5 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x - 7 * s, y + flap * 4 * s);
+      ctx.quadraticCurveTo(x - 3.4 * s, y - 2.4 * s, x, y);
+      ctx.quadraticCurveTo(x + 3.4 * s, y - 2.4 * s, x + 7 * s, y + flap * 4 * s);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawButterflies(ctx, butterflies, B, time, cam, view, parallax) {
+  if (B.density <= 0.01) return;
+  const scroll = cam.x * parallax;
+  const left = scroll - view.hw - 80;
+  const right = scroll + view.hw + 80;
+  const tile0 = Math.floor(left / BLADE_TILE);
+  const tile1 = Math.ceil(right / BLADE_TILE);
+  for (let tile = tile0; tile <= tile1; tile += 1) {
+    for (const b of butterflies) {
+      const x = tile * BLADE_TILE + b.x + Math.sin(time * 0.35 + b.phase) * 26;
+      if (x < left || x > right) continue;
+      const alpha = densityAlpha(b.hash, B.density);
+      if (alpha <= 0.01) continue;
+      const y = b.y + Math.sin(time * 1.1 + b.phase * 1.7) * 7;
+      const flap = 0.35 + 0.65 * Math.abs(Math.sin(time * 6 + b.phase));
+      const s = b.s;
+      ctx.globalAlpha = alpha;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * 0.8 + b.phase) * 0.3);
+      ctx.fillStyle = B.colorA;
+      ctx.beginPath();
+      ctx.ellipse(-2.6 * s * flap, -1.2 * s, 3.2 * s * flap, 4.4 * s, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = B.colorB;
+      ctx.beginPath();
+      ctx.ellipse(2.6 * s * flap, -1.2 * s, 3.2 * s * flap, 4.4 * s, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = B.colorA;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.6 * s, 1.2 * s, 3 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawValley(ctx, V, time, cam, view) {
+  if (V.density <= 0.01) return;
+  const scroll = cam.x * PARALLAX.valley;
+  const left = scroll - view.hw - 320;
+  const right = scroll + view.hw + 320;
+  const w = right - left;
+  ctx.globalAlpha = V.density;
+  ctx.fillStyle = V.lake;
+  ctx.fillRect(left, -112, w, 28);
+  for (let i = 0; i < 7; i += 1) {
+    const x = left + ((((i * 233 + time * 9) % w) + w) % w);
+    const y = -106 + (i % 3) * 7;
+    ctx.globalAlpha = (0.3 + 0.3 * Math.sin(time * 0.9 + i)) * V.density;
+    ctx.fillStyle = V.shimmer;
+    ctx.fillRect(x, y, 42 + (i % 4) * 18, 2);
+  }
+  ctx.globalAlpha = V.density;
+  const grad = ctx.createLinearGradient(0, -150, 0, -30);
+  grad.addColorStop(0, withAlpha(V.haze, 0));
+  grad.addColorStop(0.55, V.haze);
+  grad.addColorStop(1, withAlpha(V.haze, 0));
+  ctx.fillStyle = grad;
+  ctx.fillRect(left, -150, w, 120);
+  ctx.globalAlpha = 1;
+}
+
+function drawFlowers(ctx, flowers, F, time, cam, view, parallax) {
+  const scroll = cam.x * parallax;
+  const left = scroll - view.hw - 30;
+  const right = scroll + view.hw + 30;
+  const tile0 = Math.floor(left / BLADE_TILE);
+  const tile1 = Math.ceil(right / BLADE_TILE);
+  for (let tile = tile0; tile <= tile1; tile += 1) {
+    for (const f of flowers) {
+      const x = tile * BLADE_TILE + f.x;
+      if (x < left || x > right) continue;
+      const alpha = densityAlpha((f.phase / (Math.PI * 2)) % 1, F.density);
+      if (alpha <= 0.01) continue;
+      const sway = Math.sin(time * 1.1 + f.phase) * 1.6;
+      const bloomX = x + sway;
+      const bloomY = f.y - f.h;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = F.stem;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, f.y);
+      ctx.quadraticCurveTo(x + sway * 0.4, f.y - f.h * 0.55, bloomX, bloomY);
+      ctx.stroke();
+      const bloom = [F.bloomA, F.bloomB, F.bloomC, F.bloomD][f.color];
+      ctx.fillStyle = bloom;
+      ctx.beginPath();
+      ctx.arc(bloomX, bloomY, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = F.center;
+      ctx.beginPath();
+      ctx.arc(bloomX, bloomY, f.r * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawRocks(ctx, rocks, R, cam, view) {
+  const scroll = cam.x * PARALLAX.ground;
+  const left = scroll - view.hw - 40;
+  const right = scroll + view.hw + 40;
+  const tile0 = Math.floor(left / BLADE_TILE);
+  const tile1 = Math.ceil(right / BLADE_TILE);
+  for (let tile = tile0; tile <= tile1; tile += 1) {
+    for (const rock of rocks) {
+      const x = tile * BLADE_TILE + rock.x;
+      if (x < left || x > right) continue;
+      const alpha = densityAlpha((rock.seed * 0.613) % 1, R.density);
+      if (alpha <= 0.01) continue;
+      ctx.globalAlpha = alpha;
+      const { y, w, h, seed } = rock;
+      ctx.fillStyle = R.shade;
+      ctx.beginPath();
+      ctx.ellipse(x, y + h * 0.34, w * 0.56, h * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const blob = (cx, cy, rx, ry, fill) => {
+        const n = 8;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        for (let i = 0; i < n; i += 1) {
+          const a = (i / n) * Math.PI * 2;
+          const j = 0.82 + 0.2 * Math.abs(Math.sin(seed * (i + 2) * 1.37));
+          const px = cx + Math.cos(a) * rx * j;
+          const py = cy + Math.sin(a) * ry * j;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      };
+      blob(x, y, w * 0.5, h * 0.5, R.base);
+      blob(x - w * 0.1, y - h * 0.16, w * 0.3, h * 0.28, R.light);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawTreeClumps(ctx, clumps, ridge, T, cam, view, factor) {
+  const left = cam.x * factor - view.hw - 200;
+  const right = cam.x * factor + view.hw + 200;
+  const tile0 = Math.floor(left / BLADE_TILE);
+  const tile1 = Math.ceil(right / BLADE_TILE);
+  for (let tile = tile0; tile <= tile1; tile += 1) {
+    for (const clump of clumps) {
+      const x = tile * BLADE_TILE + clump.x;
+      if (x < left || x > right) continue;
+      const alpha = densityAlpha((clump.x * 0.0137 + clump.s * 0.41) % 1, T.density);
+      if (alpha <= 0.01) continue;
+      ctx.globalAlpha = alpha;
+      const baseY = ridgeY(ridge, x);
+      const s = clump.s;
+      if (T.shape === "conifer") {
+        for (const b of clump.blobs) {
+          drawPlant(
+            ctx,
+            "conifer",
+            x + b.dx * s,
+            baseY,
+            (b.r / 16) * s,
+            { main: T.canopy, light: T.light, dark: T.trunk },
+            0
+          );
+        }
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.fillStyle = T.trunk;
+      for (const b of clump.blobs) {
+        ctx.beginPath();
+        ctx.ellipse(x + b.dx * s, baseY - b.r * s * 0.9, b.r * s, b.r * s * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = T.canopy;
+      for (const b of clump.blobs) {
+        ctx.beginPath();
+        ctx.ellipse(x + b.dx * s, baseY - b.r * s * 1.05, b.r * s * 0.94, b.r * s * 0.86, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = T.light;
+      for (const b of clump.blobs) {
+        ctx.beginPath();
+        ctx.ellipse(
+          x + b.dx * s - b.r * s * 0.24,
+          baseY - b.r * s * 1.28,
+          b.r * s * 0.5,
+          b.r * s * 0.4,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawGroundTexture(ctx, scene, cam, view, C) {
   const scroll = cam.x * PARALLAX.ground;
   const left = scroll - view.hw;
   const right = scroll + view.hw;
   const step = 46;
   const start = Math.floor(left / step) * step;
-  ctx.strokeStyle = "rgba(63,97,33,0.16)";
+  ctx.strokeStyle = C.groundTexture;
   ctx.lineWidth = 2.4;
   for (let x = start; x < right; x += step) {
     const wobble = Math.sin(x * 0.013) * 12;
@@ -374,17 +771,18 @@ function drawGroundTexture(ctx, scene, cam, view) {
   }
 }
 
-const pathTopY = (x) => -26 + Math.sin(x * 0.011 + 1.2) * 3.2 + Math.sin(x * 0.032 + 2.04) * 1.5;
-const pathBottomY = (x) => 8 + Math.sin(x * 0.009 + 3.4) * 3.6 + Math.sin(x * 0.028 + 5.78) * 1.7;
+const pathHalf = (x) => 16 + Math.sin(x * 0.011 + 1.2) * 2.4 + Math.sin(x * 0.032 + 2.04) * 1.1;
+const pathTopY = (x) => -pathHalf(x);
+const pathBottomY = (x) => pathHalf(x);
 
-function drawPath(ctx, cam, view) {
+function drawPath(ctx, cam, view, C) {
   const scroll = cam.x * PARALLAX.ground;
   const left = scroll - view.hw - 80;
   const right = scroll + view.hw + 80;
   const top = pathTopY;
   const bottom = pathBottomY;
 
-  ctx.fillStyle = "#E1CC99";
+  ctx.fillStyle = C.pathBase;
   ctx.beginPath();
   ctx.moveTo(left, top(left));
   for (let x = left + 24; x <= right; x += 24) ctx.lineTo(x, top(x));
@@ -392,9 +790,10 @@ function drawPath(ctx, cam, view) {
   ctx.closePath();
   ctx.fill();
 
-  const coreTop = (x) => -11 + Math.sin(x * 0.013 + 0.6) * 2.4 + Math.sin(x * 0.036 + 1.02) * 1.1;
-  const coreBottom = (x) => 3 + Math.sin(x * 0.01 + 2.2) * 2.5 + Math.sin(x * 0.03 + 3.74) * 1.2;
-  ctx.fillStyle = "rgba(240,222,178,0.55)";
+  const coreHalf = (x) => 7 + Math.sin(x * 0.013 + 0.6) * 1.6 + Math.sin(x * 0.036 + 1.02) * 0.8;
+  const coreTop = (x) => -coreHalf(x);
+  const coreBottom = (x) => coreHalf(x);
+  ctx.fillStyle = C.pathCore;
   ctx.beginPath();
   ctx.moveTo(left, coreTop(left));
   for (let x = left + 24; x <= right; x += 24) ctx.lineTo(x, coreTop(x));
@@ -402,14 +801,14 @@ function drawPath(ctx, cam, view) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(122,92,42,0.13)";
+  ctx.strokeStyle = C.pathEdge;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(left, top(left));
   for (let x = left + 24; x <= right; x += 24) ctx.lineTo(x, top(x));
   ctx.stroke();
 
-  ctx.fillStyle = "rgba(122,92,42,0.16)";
+  ctx.fillStyle = C.pathPebble;
   for (let x = Math.floor(left / 130) * 130; x < right; x += 130) {
     const h1 = Math.abs(Math.sin(x * 12.9898) * 43758.5453) % 1;
     const h2 = Math.abs(Math.sin(x * 78.233) * 12543.123) % 1;
@@ -520,7 +919,7 @@ function drawArm(ctx, ch, shoulderX, shoulderY, arm, fill) {
   ctx.fill();
 }
 
-function drawRunnerBody(ctx, ch, pose, fill, accent = false) {
+function drawRunnerBody(ctx, ch, pose, fill, accent = false, C = meadowTheme.colors) {
   const [hipX, hipY] = ch.hip;
   const [shoulderX, shoulderY] = ch.shoulder;
 
@@ -539,7 +938,7 @@ function drawRunnerBody(ctx, ch, pose, fill, accent = false) {
   ctx.rotate(pose.headTilt - pose.lean * 0.6);
   ctx.translate(-shoulderX, -headPivotY);
   drawShape(ctx, ch.head, fill);
-  if (accent && ch.accent) drawShape(ctx, ch.accent, COLORS.rim);
+  if (accent && ch.accent) drawShape(ctx, ch.accent, C.rim);
   ctx.restore();
   ctx.restore();
 
@@ -547,7 +946,7 @@ function drawRunnerBody(ctx, ch, pose, fill, accent = false) {
   drawLeg(ctx, ch, hipX + 5, hipY, pose.legs[0], ch.frontFoot, fill);
 }
 
-export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0) {
+export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = meadowTheme.colors) {
   const ch = CHARACTERS[characterId] ?? CHARACTERS.pebble;
   ctx.save();
   ctx.translate(runnerX - CENTER_X, -GROUND_Y);
@@ -556,9 +955,9 @@ export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0) {
   ctx.translate(70, 72);
   ctx.scale(1.08, 1.08);
   ctx.translate(-70, -72);
-  drawRunnerBody(ctx, ch, pose, COLORS.rim);
+  drawRunnerBody(ctx, ch, pose, C.rim, false, C);
   ctx.restore();
-  drawRunnerBody(ctx, ch, pose, bodyColor, true);
+  drawRunnerBody(ctx, ch, pose, bodyColor, true, C);
   ctx.restore();
 }
 
@@ -586,13 +985,13 @@ function drawTrail(ctx, trail, color = "rgba(20,14,8,0.88)") {
   }
 }
 
-function drawDust(ctx, scene, runnerX, time, speed) {
+function drawDust(ctx, scene, runnerX, time, speed, C) {
   for (const puff of scene.dust) {
     const cycle = (time * (0.7 + speed * 1.6) + puff.phase) % 1;
     const x = runnerX - puff.dx - cycle * (26 + speed * 60);
     const y = -puff.dy - cycle * 12;
     ctx.globalAlpha = (1 - cycle) * (0.16 + speed * 0.22);
-    ctx.fillStyle = COLORS.dust;
+    ctx.fillStyle = C.dust;
     ctx.beginPath();
     ctx.ellipse(x, y, puff.r * (1 + cycle * 1.7), puff.r * 0.5 * (1 + cycle), 0, 0, Math.PI * 2);
     ctx.fill();
@@ -600,28 +999,51 @@ function drawDust(ctx, scene, runnerX, time, speed) {
   ctx.globalAlpha = 1;
 }
 
-function drawPollen(ctx, scene, time, cam, view) {
+function drawPollen(ctx, scene, time, cam, view, theme) {
+  const P = theme.particle;
+  const C = theme.colors;
   const scroll = cam.x * PARALLAX.pollen;
   const left = scroll - view.hw;
   const right = scroll + view.hw;
   const tile0 = Math.floor(left / BLADE_TILE);
   const tile1 = Math.ceil(right / BLADE_TILE);
-  ctx.fillStyle = COLORS.pollen;
+  ctx.fillStyle = C.pollen;
   for (let tile = tile0; tile <= tile1; tile += 1) {
     for (const mote of scene.pollen) {
-      const x = tile * BLADE_TILE + mote.x + time * mote.drift;
-      const y = mote.y + Math.sin(time * 0.8 + mote.phase) * 14;
+      const x = tile * BLADE_TILE + mote.x + time * mote.drift * P.drift;
+      const span = 340;
+      const top = -260;
+      const yBase =
+        P.fall > 0.01
+          ? top + ((((mote.y - top + time * P.fall) % span) + span) % span)
+          : mote.y;
+      const y =
+        yBase +
+        Math.sin(time * 0.8 + mote.phase) * P.sway +
+        (P.glow > 0.01 ? Math.sin(time * 0.37 + mote.phase * 2) * 10 * P.glow : 0);
       if (x < left || x > right) continue;
-      ctx.globalAlpha = 0.18 + 0.3 * (0.5 + 0.5 * Math.sin(time + mote.phase));
+      const pulse = 0.5 + 0.5 * Math.sin(time + mote.phase);
+      if (P.glow > 0.01) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, mote.r * 5);
+        g.addColorStop(0, withAlpha(C.pollen, 0.4 * P.glow * (0.4 + 0.6 * pulse)));
+        g.addColorStop(1, withAlpha(C.pollen, 0));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, mote.r * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = C.pollen;
+      }
+      ctx.globalAlpha = (0.18 + 0.3 * pulse) * (1 - P.glow * 0.4) + P.glow * (0.35 + 0.55 * pulse);
       ctx.beginPath();
-      ctx.arc(x, y, mote.r, 0, Math.PI * 2);
+      ctx.arc(x, y, mote.r * (1 + P.glow * 0.4) * P.size, 0, Math.PI * 2);
       ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
 }
 
-function drawStreaks(ctx, scene, time, width, height, streaksAmount, speed, roll) {
+function drawStreaks(ctx, scene, time, width, height, streaksAmount, speed, roll, C) {
   if (streaksAmount <= 0.01 && speed <= 0.01) return;
   const amount = Math.max(streaksAmount, speed * 0.16);
   ctx.save();
@@ -635,9 +1057,9 @@ function drawStreaks(ctx, scene, time, width, height, streaksAmount, speed, roll
     const len = width * streak.len * (0.4 + speed * 0.8);
     const gradient = ctx.createLinearGradient(x - len, y, x, y);
     const alpha = streak.alpha * amount;
-    gradient.addColorStop(0, `${COLORS.streak}0)`);
-    gradient.addColorStop(0.6, `${COLORS.streak}${alpha})`);
-    gradient.addColorStop(1, `${COLORS.streak}0)`);
+    gradient.addColorStop(0, `${C.streak}0)`);
+    gradient.addColorStop(0.6, `${C.streak}${alpha})`);
+    gradient.addColorStop(1, `${C.streak}0)`);
     ctx.strokeStyle = gradient;
     ctx.lineWidth = 1.4 + streak.len * 2.2;
     ctx.beginPath();
@@ -648,7 +1070,7 @@ function drawStreaks(ctx, scene, time, width, height, streaksAmount, speed, roll
   ctx.restore();
 }
 
-function drawCelebration(ctx, scene, runnerX, celebrateT, time) {
+function drawCelebration(ctx, scene, runnerX, celebrateT, time, C) {
 
   const pulse = 0.85 + Math.sin(time * 3) * 0.12;
   const halo = ctx.createRadialGradient(runnerX, -78, 8, runnerX, -78, 112 * pulse);
@@ -665,7 +1087,7 @@ function drawCelebration(ctx, scene, runnerX, celebrateT, time) {
     const x = runnerX + Math.cos(spark.angle) * spark.dist * eased;
     const y = -80 + Math.sin(spark.angle) * spark.dist * eased * 0.82;
     ctx.globalAlpha = (1 - t) * 0.95;
-    ctx.fillStyle = COLORS.spark;
+    ctx.fillStyle = C.spark;
     ctx.beginPath();
     ctx.arc(x, y, spark.size * (1 - t * 0.5), 0, Math.PI * 2);
     ctx.fill();
@@ -673,7 +1095,7 @@ function drawCelebration(ctx, scene, runnerX, celebrateT, time) {
   ctx.globalAlpha = 1;
 }
 
-function drawVignette(ctx, width, height) {
+function drawVignette(ctx, width, height, C) {
   const gradient = ctx.createRadialGradient(
     width / 2,
     height * 0.46,
@@ -682,8 +1104,8 @@ function drawVignette(ctx, width, height) {
     height * 0.46,
     Math.max(width, height) * 0.78
   );
-  gradient.addColorStop(0, COLORS.vignetteInner);
-  gradient.addColorStop(1, COLORS.vignetteOuter);
+  gradient.addColorStop(0, C.vignetteInner);
+  gradient.addColorStop(1, C.vignetteOuter);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 }
@@ -702,7 +1124,10 @@ export function drawFrame(ctx, options) {
     speed = 0.5,
     trail = null,
     celebrateT = 0,
+    theme = meadowTheme,
   } = options;
+
+  const C = theme.colors;
 
   const zoom = camera.zoom;
   const cam = { x: camera.x, y: camera.y };
@@ -720,83 +1145,143 @@ export function drawFrame(ctx, options) {
   withParallax(ctx, cam, PARALLAX.sky, () => {
     const top = cam.y - view.hh - 700;
     const bottom = cam.y + view.hh + 700;
+    const skyX = cam.x * PARALLAX.sky;
     const gradient = ctx.createLinearGradient(0, -1500, 0, -70);
-    gradient.addColorStop(0, COLORS.skyTop);
-    gradient.addColorStop(0.62, COLORS.skyMid);
-    gradient.addColorStop(1, COLORS.skyHorizon);
+    gradient.addColorStop(0, C.skyTop);
+    gradient.addColorStop(0.62, C.skyMid);
+    gradient.addColorStop(1, C.skyHorizon);
     ctx.fillStyle = gradient;
-    ctx.fillRect(cam.x - view.hw - 800, top, (view.hw + 800) * 2, bottom - top);
+    ctx.fillRect(skyX - view.hw - 800, top, (view.hw + 800) * 2, bottom - top);
 
-    const sunX = cam.x * 0.35 + 120;
-    const sun = ctx.createRadialGradient(sunX, -620, 10, sunX, -620, 420);
-    sun.addColorStop(0, COLORS.sunCore);
-    sun.addColorStop(0.35, COLORS.sunHalo);
-    sun.addColorStop(1, "rgba(255,226,150,0)");
+    if (theme.sky.stars > 0.01) {
+      const starLeft = skyX - view.hw - 300;
+      const starRight = skyX + view.hw + 300;
+      const starTile0 = Math.floor(starLeft / CLOUD_TILE);
+      const starTile1 = Math.ceil(starRight / CLOUD_TILE);
+      ctx.fillStyle = C.star;
+      for (let tile = starTile0; tile <= starTile1; tile += 1) {
+        for (const star of scene.stars) {
+          const x = tile * CLOUD_TILE + star.x;
+          if (x < starLeft || x > starRight) continue;
+          const twinkle = 0.5 + 0.5 * Math.sin(time * 1.3 + star.phase);
+          ctx.globalAlpha = theme.sky.stars * (0.35 + 0.55 * twinkle);
+          ctx.beginPath();
+          ctx.arc(x, star.y, star.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const sunX = skyX * 0.35 + 120;
+    const orbY = theme.sky.orbY;
+    const orbR = theme.sky.orbR;
+    const sun = ctx.createRadialGradient(sunX, orbY, 10, sunX, orbY, orbR);
+    sun.addColorStop(0, C.sunCore);
+    sun.addColorStop(0.35, C.sunHalo);
+    sun.addColorStop(1, `${C.sunOuter}0)`);
     ctx.fillStyle = sun;
-    ctx.fillRect(sunX - 430, -1050, 860, 860);
+    ctx.fillRect(sunX - orbR - 10, orbY - orbR - 10, (orbR + 10) * 2, (orbR + 10) * 2);
   });
 
-  withParallax(ctx, cam, PARALLAX.clouds, () => drawClouds(ctx, scene, time, cam, view));
+  withParallax(ctx, cam, PARALLAX.clouds, () => {
+    drawClouds(ctx, scene, time, cam, view, C);
+    drawBirds(ctx, scene.birds, theme.scenery.birds, time, cam, view);
+  });
 
-  withParallax(ctx, cam, PARALLAX.hillsFar, () =>
-    drawHills(ctx, scene.hills.far, COLORS.hillsFar, cam, view, PARALLAX.hillsFar)
+  withParallax(ctx, cam, PARALLAX.hillsFar, () => {
+    drawHills(ctx, scene.hills.far, C.hillsFar, cam, view, PARALLAX.hillsFar);
+    drawTreeClumps(
+      ctx,
+      scene.trees.far,
+      scene.hills.far,
+      theme.scenery.trees,
+      cam,
+      view,
+      PARALLAX.hillsFar
+    );
+  });
+  withParallax(ctx, cam, PARALLAX.valley, () =>
+    drawValley(ctx, theme.scenery.valley, time, cam, view)
   );
-  withParallax(ctx, cam, PARALLAX.hillsNear, () =>
-    drawHills(ctx, scene.hills.near, COLORS.hillsNear, cam, view, PARALLAX.hillsNear)
-  );
+  withParallax(ctx, cam, PARALLAX.hillsNear, () => {
+    drawHills(ctx, scene.hills.near, C.hillsNear, cam, view, PARALLAX.hillsNear);
+    drawTreeClumps(
+      ctx,
+      scene.trees.near,
+      scene.hills.near,
+      theme.scenery.trees,
+      cam,
+      view,
+      PARALLAX.hillsNear
+    );
+  });
 
   withParallax(ctx, cam, PARALLAX.ground, () => {
     const gradient = ctx.createLinearGradient(0, -82, 0, 210);
-    gradient.addColorStop(0, COLORS.groundTop);
-    gradient.addColorStop(1, COLORS.groundBottom);
+    gradient.addColorStop(0, C.groundTop);
+    gradient.addColorStop(1, C.groundBottom);
     ctx.fillStyle = gradient;
     ctx.fillRect(cam.x - view.hw, -82, view.hw * 2, 320);
-    drawGroundTexture(ctx, scene, cam, view);
+    drawGroundTexture(ctx, scene, cam, view, C);
   });
 
   withParallax(ctx, cam, PARALLAX.grassFar, () =>
-    drawBladeLayer(ctx, BLADE_LAYERS[0], scene.blades.far, time, cam, view, 1)
+    drawBladeLayer(ctx, BLADE_LAYERS[0], scene.blades.far, time, cam, view, 1, theme.layers.far, theme.glowTips)
   );
-  withParallax(ctx, cam, PARALLAX.grassMid, () =>
-    drawBladeLayer(ctx, BLADE_LAYERS[1], scene.blades.mid, time, cam, view, 1)
-  );
+  withParallax(ctx, cam, PARALLAX.grassMid, () => {
+    drawProps(ctx, scene.props, theme.scenery.props, time, cam, view, PARALLAX.grassMid);
+    drawFlowers(ctx, scene.flowers.far, theme.scenery.flowers, time, cam, view, PARALLAX.grassMid);
+    drawBladeLayer(ctx, BLADE_LAYERS[1], scene.blades.mid, time, cam, view, 1, theme.layers.mid, theme.glowTips);
+  });
 
   withParallax(ctx, cam, PARALLAX.ground, () => {
-    drawPath(ctx, cam, view);
-    drawDust(ctx, scene, runnerX, time, speed);
+    drawPath(ctx, cam, view, C);
+    drawRocks(ctx, scene.rocks, theme.scenery.rocks, cam, view);
+    drawDust(ctx, scene, runnerX, time, speed, C);
     if (trail) drawTrail(ctx, trail);
 
     ctx.fillStyle = "rgba(23,16,9,0.26)";
     ctx.beginPath();
     ctx.ellipse(runnerX - 4, 2, 34, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
-    drawRunner(ctx, characterId, pose, bodyColor, runnerX);
+    drawRunner(ctx, characterId, pose, bodyColor, runnerX, C);
   });
 
-  withParallax(ctx, cam, PARALLAX.grassNear, () =>
-    drawBladeLayer(ctx, BLADE_LAYERS[2], scene.blades.near, time, cam, view, 1)
-  );
+  withParallax(ctx, cam, PARALLAX.grassNear, () => {
+    drawBladeLayer(ctx, BLADE_LAYERS[2], scene.blades.near, time, cam, view, 1, theme.layers.near, theme.glowTips);
+    drawFlowers(ctx, scene.flowers.near, theme.scenery.flowers, time, cam, view, PARALLAX.grassNear);
+    drawButterflies(
+      ctx,
+      scene.butterflies,
+      theme.scenery.butterflies,
+      time,
+      cam,
+      view,
+      PARALLAX.grassNear
+    );
+  });
 
   const lensBoost = 0.5 + camera.lens * 0.75;
   ctx.save();
   ctx.globalAlpha = 0.35 + camera.lens * 0.62;
   withParallax(ctx, cam, PARALLAX.grassLens, () =>
-    drawBladeLayer(ctx, BLADE_LAYERS[3], scene.blades.lens, time, cam, view, lensBoost)
+    drawBladeLayer(ctx, BLADE_LAYERS[3], scene.blades.lens, time, cam, view, lensBoost, theme.layers.lens, theme.glowTips)
   );
   ctx.restore();
 
-  withParallax(ctx, cam, PARALLAX.pollen, () => drawPollen(ctx, scene, time, cam, view));
+  withParallax(ctx, cam, PARALLAX.pollen, () => drawPollen(ctx, scene, time, cam, view, theme));
 
   if (celebrateT > 0) {
     withParallax(ctx, cam, PARALLAX.ground, () =>
-      drawCelebration(ctx, scene, runnerX, celebrateT, time)
+      drawCelebration(ctx, scene, runnerX, celebrateT, time, C)
     );
   }
 
   ctx.restore();
 
-  drawStreaks(ctx, scene, time, width, height, camera.streaks, speed, camera.roll);
-  drawVignette(ctx, width, height);
+  drawStreaks(ctx, scene, time, width, height, camera.streaks, speed, camera.roll, C);
+  drawVignette(ctx, width, height, C);
 }
 
 export { CHARACTERS as RUNNER_CHARACTERS };

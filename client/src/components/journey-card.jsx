@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Flame, MapPin, Palette, Plus } from "lucide-react";
+import { Check, Flame, MapPin, Palette, Plus, Sparkles } from "lucide-react";
 
 import RunScene from "@/components/run-scene";
 import { useApp } from "@/context/app-context";
+import { journeyOverride, nextBiome } from "@/lib/biomes";
 import { todayISO } from "@/lib/date";
 import { dailyXpAward, habitInfo, xpEarnedOn } from "@/lib/gamification";
 import {
@@ -62,13 +63,35 @@ export default function JourneyCard({
   const [runState, setRunState] = useState("idle");
   const [runSpec, setRunSpec] = useState(null);
   const [gain, setGain] = useState(null);
+  const [regionBanner, setRegionBanner] = useState(null);
+  const regionBannerTimer = useRef(0);
   const visibleQuests = visibleTaskIds
     .map((id) => tasks.find((task) => task.id === id))
     .filter(Boolean);
   const progress = nextMilestone(displayTotal);
+  const journeyOverrideValue = journeyOverride();
+  const regionOffsetRef = useRef(null);
+  if (journeyOverrideValue != null && runSpec?.from != null && regionOffsetRef.current == null) {
+    regionOffsetRef.current = journeyOverrideValue - runSpec.from;
+  }
+  const regionTotal =
+    journeyOverrideValue == null
+      ? displayTotal
+      : regionOffsetRef.current == null
+        ? journeyOverrideValue
+        : displayTotal + regionOffsetRef.current;
+  const nextRegion = nextBiome(regionTotal);
   const isRunning = runState === "running";
   const isCelebrating = runState === "celebrating";
   const timerRef = useRef(0);
+
+  useEffect(() => () => window.clearTimeout(regionBannerTimer.current), []);
+
+  function handleRegionEnter(region) {
+    setRegionBanner(region);
+    window.clearTimeout(regionBannerTimer.current);
+    regionBannerTimer.current = window.setTimeout(() => setRegionBanner(null), 3200);
+  }
 
   useEffect(() => {
     if (lastAward) return;
@@ -190,10 +213,19 @@ export default function JourneyCard({
           reduceMotion={Boolean(preferences.reduceMotion)}
           onProgress={handleProgress}
           onRunEnd={handleRunEnd}
+          onRegionEnter={handleRegionEnter}
           className="absolute inset-0"
         />
 
-        <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-end px-4 pt-3.5 sm:px-5">
+        <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between px-4 pt-3.5 sm:px-5">
+          {nextRegion ? (
+            <span className="flex h-8 items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-2.5 text-[0.62rem] font-medium text-[#2B1E0F]">
+              <Sparkles className="size-3" strokeWidth={2} />
+              {nextRegion.name} · {formatDistance(Math.max(nextRegion.unlockAt - regionTotal, 0))} to go
+            </span>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
             onClick={onCustomize}
@@ -213,7 +245,16 @@ export default function JourneyCard({
           </span>
         )}
 
-        {isCelebrating && milestone && (
+        {regionBanner ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="vq-journey-milestone absolute left-1/2 top-[3.2rem] z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#24190E]/25 bg-[#F0E3C7] px-3 py-1.5 text-[0.64rem] font-semibold text-[#2B1E0F]"
+          >
+            <Sparkles className="size-3" strokeWidth={2.2} />
+            Entering {regionBanner.name}
+          </div>
+        ) : isCelebrating && milestone ? (
           <div
             role="status"
             aria-live="polite"
@@ -222,7 +263,7 @@ export default function JourneyCard({
             <MapPin className="size-3" strokeWidth={2.2} />
             {milestone.name}
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="px-5 pt-4">

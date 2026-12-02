@@ -33,6 +33,16 @@ export default function QuestRunCutscene({ award, task, onClose }) {
   const before = award?.totalBefore ?? 0;
   const after = award?.totalAfter ?? before;
   const xp = Number(task?.xpReward) || 0;
+  const [regionBanner, setRegionBanner] = useState(null);
+  const regionBannerTimer = useRef(0);
+
+  useEffect(() => () => window.clearTimeout(regionBannerTimer.current), []);
+
+  function handleRegionEnter(region) {
+    setRegionBanner(region);
+    window.clearTimeout(regionBannerTimer.current);
+    regionBannerTimer.current = window.setTimeout(() => setRegionBanner(null), 3200);
+  }
 
   function updateHud(value) {
     const total = Math.round(before + (after - before) * value);
@@ -131,6 +141,7 @@ export default function QuestRunCutscene({ award, task, onClose }) {
         reduceMotion={reduceMotion}
         onProgress={updateHud}
         onRunEnd={handleRunEnd}
+        onRegionEnter={handleRegionEnter}
         className="vq-cutscene-canvas"
       />
 
@@ -155,6 +166,11 @@ export default function QuestRunCutscene({ award, task, onClose }) {
               {award.milestone && (
                 <span className="vq-cutscene-milestone">
                   Trail marker · {award.milestone.name}
+                </span>
+              )}
+              {regionBanner && (
+                <span className="vq-cutscene-region">
+                  Entering {regionBanner.name}
                 </span>
               )}
             </div>

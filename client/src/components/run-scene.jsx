@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { biomeSpecAt, biomeThemeAt, journeyOverride } from "@/lib/biomes";
 import { characterById } from "@/lib/journey";
 import {
   cameraAt,
@@ -36,6 +37,7 @@ export default function RunScene({
   reduceMotion = false,
   onProgress,
   onRunEnd,
+  onRegionEnter,
   className,
 }) {
   const canvasRef = useRef(null);
@@ -43,15 +45,19 @@ export default function RunScene({
   const celebratingRef = useRef(celebrating);
   const onProgressRef = useRef(onProgress);
   const onRunEndRef = useRef(onRunEnd);
+  const onRegionEnterRef = useRef(onRegionEnter);
 
   const worldXRef = useRef(null);
   const trailRef = useRef(null);
   const clockRef = useRef(0);
+  const regionRef = useRef(null);
+  const journeyAnchorRef = useRef(null);
 
   metersRef.current = meters;
   celebratingRef.current = celebrating;
   onProgressRef.current = onProgress;
   onRunEndRef.current = onRunEnd;
+  onRegionEnterRef.current = onRegionEnter;
 
   const runId = run?.id ?? null;
 
@@ -73,6 +79,26 @@ export default function RunScene({
     }
 
     const runStartX = worldXRef.current;
+
+    const journeyAt = (value) => {
+      const base = activeRun ? activeRun.from : metersRef.current;
+      const travel = activeRun ? runProgressAt(value) : 0;
+      const raw = activeRun ? base + (activeRun.to - base) * travel : base;
+      const override = journeyOverride();
+      if (override == null) return raw;
+      if (activeRun && journeyAnchorRef.current == null) journeyAnchorRef.current = base;
+      return journeyAnchorRef.current == null ? override : override + (raw - journeyAnchorRef.current);
+    };
+
+    const themeFor = (value) => {
+      const journeyMeters = journeyAt(value);
+      const region = biomeSpecAt(journeyMeters);
+      if (regionRef.current && region.unlockAt > regionRef.current.unlockAt) {
+        onRegionEnterRef.current?.(region);
+      }
+      regionRef.current = region;
+      return biomeThemeAt(journeyMeters);
+    };
 
     let raf = 0;
     let started = 0;
@@ -188,6 +214,7 @@ export default function RunScene({
         speed: mode === "run" ? speed : 0.06,
         trail,
         celebrateT,
+        theme: themeFor(value),
       });
 
       raf = window.requestAnimationFrame(render);
@@ -218,6 +245,7 @@ export default function RunScene({
         speed: 0.4,
         trail,
         celebrateT: celebratingRef.current ? 0.5 : 0,
+        theme: themeFor(0),
       });
     }
 
