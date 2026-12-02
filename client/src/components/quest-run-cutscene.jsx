@@ -9,6 +9,7 @@ import {
   formatDistanceGain,
   nextMilestone,
 } from "@/lib/journey";
+import { rarityById } from "@/lib/collectibles";
 import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { cn } from "@/lib/utils";
 
@@ -171,6 +172,18 @@ export default function QuestRunCutscene({ award, task, onClose }) {
               {regionBanner && (
                 <span className="vq-cutscene-region">
                   Entering {regionBanner.name}
+                </span>
+              )}
+              {award.drop && (
+                <span
+                  className="vq-cutscene-loot"
+                  style={{ "--loot-color": rarityById(award.drop.rarity).color }}
+                >
+                  <span aria-hidden="true">{award.drop.glyph}</span>
+                  {award.drop.name}
+                  <span className="vq-cutscene-loot-rarity">
+                    {rarityById(award.drop.rarity).name}
+                  </span>
                 </span>
               )}
             </div>

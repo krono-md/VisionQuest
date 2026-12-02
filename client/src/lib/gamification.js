@@ -1,4 +1,5 @@
-import { todayISO, isoDaysAgo, dayDiff, weekKey } from "./date.js";
+import { todayISO, isoDaysAgo, dayDiff, weekKey, toISO } from "./date.js";
+import { collectibleById, rarityRank } from "./collectibles.js";
 
 export const XP_PER_LEVEL = 100;
 
@@ -26,18 +27,20 @@ export function clampXpReward(frequency, value) {
   return Math.min(Math.max(reward, bounds.min), bounds.max);
 }
 
-export function dailyXpAward(baseXp, earnedToday = 0) {
+export function dailyXpAward(baseXp, earnedToday = 0, caps = null) {
+  const fullCap = Math.max(1, Number(caps?.full) || DAILY_XP_FULL_CAP);
+  const hardCap = Math.max(fullCap, Number(caps?.hard) || DAILY_XP_HARD_CAP);
   const base = Math.max(0, Math.round(Number(baseXp) || 0));
   const earned = Math.max(0, Number(earnedToday) || 0);
-  if (!base || earned >= DAILY_XP_HARD_CAP) return 0;
+  if (!base || earned >= hardCap) return 0;
 
-  const full = Math.max(0, Math.min(base, DAILY_XP_FULL_CAP - earned));
+  const full = Math.max(0, Math.min(base, fullCap - earned));
   const remaining = base - full;
-  const softRoom = Math.max(0, DAILY_XP_HARD_CAP - (earned + full));
+  const softRoom = Math.max(0, hardCap - (earned + full));
   const soft = Math.min(remaining * 0.5, softRoom);
 
   return Math.min(
-    DAILY_XP_HARD_CAP,
+    hardCap,
     Math.max(0, Math.round(full + soft))
   );
 }
@@ -162,8 +165,32 @@ export function completionCounts(tasks = []) {
   return counts;
 }
 
-export function computeActivityStreak(tasks = []) {
-  return computeStreak(Object.keys(completionCounts(tasks)), "daily");
+export function completedQuestCount(tasks = []) {
+  return tasks.reduce((total, task) => total + (task.completedDates ?? []).length, 0);
+}
+
+function forgivenDays(days, allow = 0) {
+  if (allow <= 0 || days.length < 2) return days;
+  const sorted = [...new Set(days)].sort();
+  const fillable = [];
+  for (let i = 1; i < sorted.length; i += 1) {
+    const missing = dayDiff(sorted[i - 1], sorted[i]) - 1;
+    if (missing === 1) {
+      const d = new Date(`${sorted[i - 1]}T12:00:00`);
+      d.setDate(d.getDate() + 1);
+      fillable.push(toISO(d));
+    }
+  }
+  const filled = new Set(sorted);
+  for (let i = fillable.length - 1; i >= 0 && allow > 0; i -= 1) {
+    filled.add(fillable[i]);
+    allow -= 1;
+  }
+  return [...filled].sort();
+}
+
+export function computeActivityStreak(tasks = [], forgiveGaps = 0) {
+  return computeStreak(forgivenDays(Object.keys(completionCounts(tasks)), forgiveGaps), "daily");
 }
 
 export function nextStreakMilestone(current = 0) {
@@ -202,6 +229,10 @@ export const BADGES = [
   { id: "tasks-50", name: "Taskmaster", description: "Complete 50 tasks" },
   { id: "first-event", name: "Planner", description: "Create your first event" },
   { id: "event-ready", name: "Event Ready", description: "Finish an event checklist" },
+  { id: "collector-10", name: "Pack Rat", description: "Collect 10 trail items" },
+  { id: "rare-finder", name: "Rare Air", description: "Find a rare item or better" },
+  { id: "legend-finder", name: "Legend Hunter", description: "Find a legendary item" },
+  { id: "mythic-finder", name: "Mythic Bearer", description: "Find a mythic item" },
 ];
 
 export function badgeById(id) {
@@ -234,6 +265,19 @@ export function earnedBadgeIds({ user, tasks, events }) {
   if (events.some((e) => e.items?.length > 0 && e.items.every((i) => i.done))) {
     earned.add("event-ready");
   }
+
+  const owned = Object.entries(user.collectibles ?? {})
+    .filter(([, count]) => Number(count) > 0)
+    .map(([id]) => collectibleById(id))
+    .filter(Boolean);
+  const ownedTotal = owned.reduce(
+    (sum, item) => sum + (Number(user.collectibles?.[item.id]) || 0),
+    0
+  );
+  if (ownedTotal >= 10) earned.add("collector-10");
+  if (owned.some((item) => rarityRank(item.rarity) >= rarityRank("rare"))) earned.add("rare-finder");
+  if (owned.some((item) => rarityRank(item.rarity) >= rarityRank("legendary"))) earned.add("legend-finder");
+  if (owned.some((item) => item.rarity === "mythic")) earned.add("mythic-finder");
 
   return [...earned];
 }

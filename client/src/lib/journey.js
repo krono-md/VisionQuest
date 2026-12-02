@@ -1,5 +1,13 @@
 import { todayISO } from "./date.js";
 
+import {
+  DAILY_XP_FULL_CAP,
+  DAILY_XP_HARD_CAP,
+  completedQuestCount,
+  computeActivityStreak,
+  dailyXpAward,
+} from "./gamification.js";
+
 export const DEFAULT_CHARACTER_ID = "pebble";
 export const METERS_PER_XP = 40;
 export const MAX_QUEST_XP = 50;
@@ -15,50 +23,62 @@ export const CHARACTERS = [
     name: "Pebble",
     description: "Round head. Heavy feet.",
     body: "#0A0704",
-    unlockAt: null,
+    buffName: "Lucky Step",
+    buff: { xpBoost: 0.05 },
+    unlock: null,
   },
   {
     id: "wedge",
     name: "Wedge",
     description: "Sharp head. Long stride.",
     body: "#0B0803",
-    unlockAt: null,
+    buffName: "Long Stride",
+    buff: { kmBoost: 0.06 },
+    unlock: { distance: 5000 },
   },
   {
     id: "pillar",
     name: "Pillar",
     description: "Tall frame. Narrow stride.",
     body: "#090704",
-    unlockAt: null,
+    buffName: "Discipline",
+    buff: { capBoost: 30 },
+    unlock: { quests: 30 },
   },
   {
     id: "scout",
     name: "Scout",
     description: "Light build. Quick knees.",
     body: "#0B0704",
-    unlockAt: null,
+    buffName: "Windreader",
+    buff: { shield: 1 },
+    unlock: { streak: 7 },
   },
   {
     id: "stack",
     name: "Stack",
     description: "Wide body. Short stride.",
     body: "#0A0603",
-    unlockAt: 10000,
+    buffName: "Momentum",
+    buff: { xpBoost: 0.1, kmBoost: 0.08 },
+    unlock: { distance: 30000 },
   },
   {
     id: "totem",
     name: "Totem",
     description: "Square head. Heavy step.",
     body: "#080503",
-    unlockAt: 35000,
+    buffName: "Golden Touch",
+    buff: { xpBoost: 0.15, kmBoost: 0.12, shield: 2 },
+    unlock: { distance: 50000, streak: 30 },
   },
 ];
 
 export const MILESTONES = [
   { meters: 5000, name: "First Steps" },
-  { meters: 10000, name: "Trailhead", unlocks: "stack" },
+  { meters: 10000, name: "Trailhead" },
   { meters: 20000, name: "Wanderer" },
-  { meters: 35000, name: "Pathfinder", unlocks: "totem" },
+  { meters: 35000, name: "Pathfinder" },
   { meters: 55000, name: "Long Haul" },
   { meters: 80000, name: "Horizon" },
 ];
@@ -106,10 +126,87 @@ export function formatDistanceGain(meters) {
   return `+${formatDistance(meters)}`;
 }
 
-export function unlockedCharacterIds(totalMeters = 0) {
-  return CHARACTERS.filter((character) => !character.unlockAt || totalMeters >= character.unlockAt).map(
+export function unlockedCharacterIds(stats = {}) {
+  return CHARACTERS.filter((character) => meetsUnlock(character.unlock, stats)).map(
     (character) => character.id
   );
+}
+
+export function characterStats({ user, tasks = [] } = {}) {
+  return {
+    meters: totalDistanceForUser(user),
+    quests: completedQuestCount(tasks),
+    streak: computeActivityStreak(tasks).longest,
+  };
+}
+
+export function meetsUnlock(unlock, stats = {}) {
+  if (!unlock) return true;
+  if (unlock.distance && (stats.meters ?? 0) < unlock.distance) return false;
+  if (unlock.quests && (stats.quests ?? 0) < unlock.quests) return false;
+  if (unlock.streak && (stats.streak ?? 0) < unlock.streak) return false;
+  return true;
+}
+
+const UNLOCK_LABEL = {
+  distance: (value, target) => `${formatDistance(value)} / ${formatDistance(target)}`,
+  quests: (value, target) => `${value} / ${target} quests`,
+  streak: (value, target) => `${value} / ${target} day streak`,
+};
+
+export function unlockProgress(unlock, stats = {}) {
+  if (!unlock) return { met: true, ratio: 1, label: "Unlocked from the start" };
+  const labels = [];
+  let met = true;
+  let ratio = 1;
+  for (const [key, target] of Object.entries(unlock)) {
+    const value = key === "distance" ? stats.meters ?? 0 : key === "quests" ? stats.quests ?? 0 : stats.streak ?? 0;
+    const keyMet = value >= target;
+    met = met && keyMet;
+    ratio = Math.min(ratio, Math.min(1, value / target));
+    labels.push(UNLOCK_LABEL[key](value, target));
+  }
+  return { met, ratio, label: labels.join(" · ") };
+}
+
+export function activeBuff(user) {
+  return characterById(journeyOf(user)?.characterId)?.buff ?? {};
+}
+
+export function userActivityStreak(user, tasks = []) {
+  return computeActivityStreak(tasks, activeBuff(user).shield ?? 0);
+}
+
+export function buffText(character) {
+  const buff = character?.buff ?? {};
+  const parts = [];
+  if (buff.xpBoost) parts.push(`+${Math.round(buff.xpBoost * 100)}% XP`);
+  if (buff.kmBoost) parts.push(`+${Math.round(buff.kmBoost * 100)}% km`);
+  if (buff.capBoost) parts.push(`+${buff.capBoost} daily XP cap`);
+  if (buff.shield) parts.push(`Streak shield x${buff.shield}`);
+  return parts.join(" · ") || "No bonus";
+}
+
+export function buffedQuestAward({ task, earnedToday = 0, streakDays = 0, buff = {} }) {
+  const xpRequested = Math.round(
+    Math.max(0, Number(task?.xpReward) || 0) * (1 + (buff.xpBoost ?? 0))
+  );
+  const xpAwarded = dailyXpAward(
+    xpRequested,
+    earnedToday,
+    buff.capBoost
+      ? { full: DAILY_XP_FULL_CAP + buff.capBoost, hard: DAILY_XP_HARD_CAP + buff.capBoost }
+      : null
+  );
+  const award = awardForTask({ ...task, xpReward: xpAwarded }, distanceMultiplier(streakDays));
+  return {
+    xpAwarded,
+    xpRequested,
+    meters: Math.round((award.meters * (1 + (buff.kmBoost ?? 0))) / 10) * 10,
+    multiplier: award.multiplier,
+    boostXpPct: Math.round((buff.xpBoost ?? 0) * 100),
+    boostKmPct: Math.round((buff.kmBoost ?? 0) * 100),
+  };
 }
 
 export function nextMilestone(totalMeters = 0) {
@@ -245,7 +342,11 @@ export function ensureJourneyData(data) {
         sum + Object.values(dates).reduce((dateSum, award) => dateSum + Number(award.meters), 0),
       0
     );
-    const unlocked = unlockedCharacterIds(total);
+    const unlocked = unlockedCharacterIds({
+      meters: total,
+      quests: completedQuestCount(tasks),
+      streak: computeActivityStreak(tasks).longest,
+    });
     const characterId = unlocked.includes(existing?.characterId)
       ? existing.characterId
       : DEFAULT_CHARACTER_ID;

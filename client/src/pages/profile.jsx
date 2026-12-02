@@ -34,6 +34,13 @@ import {
   completionCounts,
   levelFromXP,
 } from "@/lib/gamification";
+import {
+  COLLECTIBLES,
+  RARITIES,
+  collectiblesOf,
+  totalCollected,
+} from "@/lib/collectibles";
+import { userActivityStreak } from "@/lib/journey";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -322,7 +329,9 @@ export default function Profile() {
     0
   );
   const activityCounts = completionCounts(userTasks);
-  const streak = computeActivityStreak(userTasks);
+  const streak = userActivityStreak(currentUser, userTasks);
+  const collection = collectiblesOf(currentUser);
+  const collectedTotal = totalCollected(currentUser);
   const unlocked = new Set(currentUser.unlockedBadges ?? []);
   const badgeCount = BADGES.filter((badge) => unlocked.has(badge.id)).length;
   const initials =
@@ -529,6 +538,76 @@ export default function Profile() {
         <div className="relative">
           <BadgeHoneycomb unlockedIds={unlocked} />
         </div>
+      </section>
+
+      <section className="relative mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 pb-8 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
+        <div className="relative flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
+              Trail Collection
+            </h2>
+            <p className="mt-1 text-[0.68rem] leading-snug text-[#8B8170]">
+              Items your runner picks up on quests.
+            </p>
+          </div>
+          <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#9D927E]">
+            <span className="text-[#E9C46A]">{collectedTotal}</span> of {COLLECTIBLES.length}
+          </p>
+        </div>
+        {RARITIES.map((rarity) => {
+          const items = COLLECTIBLES.filter((item) => item.rarity === rarity.id);
+          const ownedInTier = items.filter((item) => (collection[item.id] ?? 0) > 0);
+          return (
+            <div key={rarity.id} className="relative mt-4">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="size-2 rounded-full"
+                  style={{ background: rarity.color }}
+                />
+                <span
+                  className="text-[0.72rem] font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: rarity.color }}
+                >
+                  {rarity.name}
+                </span>
+                <span className="text-[0.62rem] tabular-nums text-[#8B8170]">
+                  {ownedInTier.length} / {items.length}
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {items.map((item) => {
+                  const count = collection[item.id] ?? 0;
+                  if (!count) {
+                    return (
+                      <span
+                        key={item.id}
+                        className="flex items-center gap-1 rounded-full border border-dashed border-white/[0.1] px-2.5 py-1 text-[0.68rem] text-[#5C5344]"
+                      >
+                        <span aria-hidden>?</span>
+                        ???
+                      </span>
+                    );
+                  }
+                  return (
+                    <span
+                      key={item.id}
+                      title={item.flavor}
+                      className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.68rem] font-medium text-[#EDE3CF]"
+                      style={{ borderColor: `${rarity.color}66`, background: `${rarity.color}14` }}
+                    >
+                      <span aria-hidden>{item.glyph}</span>
+                      {item.name}
+                      {count > 1 && (
+                        <span className="tabular-nums text-[#9D927E]">×{count}</span>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <StreakDetailDialog

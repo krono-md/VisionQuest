@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Lock } from "lucide-react";
+import { Check, Lock, Sparkles } from "lucide-react";
 
 import ShapeRunner from "@/components/shape-runner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -11,17 +11,22 @@ import {
 import { useApp } from "@/context/app-context";
 import {
   CHARACTERS,
+  buffText,
   characterById,
+  characterStats,
   formatDistance,
-  totalDistanceForUser,
+  unlockProgress,
   unlockedCharacterIds,
 } from "@/lib/journey";
 import { cn } from "@/lib/utils";
 
 export default function CharacterPicker({ open, onOpenChange }) {
-  const { currentUser, selectJourneyCharacter } = useApp();
-  const totalMeters = totalDistanceForUser(currentUser);
-  const unlocked = useMemo(() => unlockedCharacterIds(totalMeters), [totalMeters]);
+  const { currentUser, userTasks, selectJourneyCharacter } = useApp();
+  const stats = useMemo(
+    () => characterStats({ user: currentUser, tasks: userTasks ?? [] }),
+    [currentUser, userTasks]
+  );
+  const unlocked = useMemo(() => unlockedCharacterIds(stats), [stats]);
   const currentId = currentUser?.journey?.characterId ?? CHARACTERS[0].id;
   const [selectedId, setSelectedId] = useState(currentId);
 
@@ -30,7 +35,8 @@ export default function CharacterPicker({ open, onOpenChange }) {
   }, [currentId, open]);
 
   const selected = characterById(selectedId);
-  const nextLocked = CHARACTERS.filter((character) => character.unlockAt && totalMeters < character.unlockAt)[0];
+  const selectedProgress = unlockProgress(selected.unlock, stats);
+  const nextLocked = CHARACTERS.find((character) => !unlocked.includes(character.id));
 
   async function choose() {
     if (await selectJourneyCharacter(selected.id)) onOpenChange(false);
@@ -56,7 +62,7 @@ export default function CharacterPicker({ open, onOpenChange }) {
                 label={selected.name}
               />
               <span className="absolute right-4 top-3 z-10 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/75 px-2 py-1 text-[0.58rem] font-medium tabular-nums text-[#2B1E0F]">
-                {formatDistance(totalMeters)}
+                {formatDistance(stats.meters)}
               </span>
             </div>
 
@@ -64,6 +70,15 @@ export default function CharacterPicker({ open, onOpenChange }) {
               <div>
                 <p className="text-[1.05rem] font-semibold text-[#F5ECD9]">{selected.name}</p>
                 <p className="mt-0.5 text-[0.73rem] leading-relaxed text-[#8E8371]">{selected.description}</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-[0.68rem] font-medium text-[#E9C46A]">
+                  <Sparkles className="size-3 shrink-0" strokeWidth={2.2} />
+                  {selected.buffName} · {buffText(selected)}
+                </p>
+                {!selectedProgress.met && (
+                  <p className="mt-1 text-[0.66rem] leading-relaxed text-[#8E8371]">
+                    Unlock: {selectedProgress.label}
+                  </p>
+                )}
               </div>
               <span className="mt-0.5 shrink-0 rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.08] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-[#C9A85B]">
                 {unlocked.includes(selected.id) ? "Ready" : "Locked"}
@@ -97,11 +112,14 @@ export default function CharacterPicker({ open, onOpenChange }) {
                       <span className="block truncate text-[0.78rem] font-semibold text-[#EDE3CF]">
                         {character.name}
                       </span>
+                      <span className="block truncate text-[0.57rem] font-medium text-[#C9A85B]">
+                        {character.buffName}
+                      </span>
                       <span className="mt-1 flex items-center gap-1 text-[0.58rem] leading-tight text-[#8B8170]">
                         {isLocked ? (
                           <>
                             <Lock className="size-2.5 shrink-0" strokeWidth={2.2} />
-                            {character.unlockAt ? formatDistance(character.unlockAt) : "Locked"}
+                            {unlockProgress(character.unlock, stats).label}
                           </>
                         ) : isSelected ? (
                           <>
@@ -125,7 +143,7 @@ export default function CharacterPicker({ open, onOpenChange }) {
                 <Check className="size-3.5 shrink-0 text-[#C9A85B]" strokeWidth={2.2} />
               )}
               {nextLocked
-                ? `Next runner at ${formatDistance(nextLocked.unlockAt)}`
+                ? `Next runner: ${nextLocked.name} · ${unlockProgress(nextLocked.unlock, stats).label}`
                 : "All runners unlocked"}
             </div>
           </div>

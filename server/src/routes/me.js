@@ -7,8 +7,8 @@ import { removeUserUploads } from "../photos.js";
 import { requireAuth } from "../session.js";
 import { DEFAULT_PREFERENCES } from "../seed.js";
 import {
+  characterStats,
   journeyOf,
-  totalDistanceForUser,
   unlockedCharacterIds,
 } from "../../../client/src/lib/journey.js";
 
@@ -74,7 +74,10 @@ meRouter.patch("/avatar", route(async (req, res) => {
 
 meRouter.patch("/journey", route(async (req, res) => {
   const characterId = asText(req.body?.characterId);
-  const unlocked = unlockedCharacterIds(totalDistanceForUser(req.userDoc));
+  const userTasks = await tasks().find({ userId: req.userDoc._id }).toArray();
+  const unlocked = unlockedCharacterIds(
+    characterStats({ user: req.userDoc, tasks: userTasks })
+  );
   if (!characterId || !unlocked.includes(characterId)) {
     throw new HttpError(409, "That runner is still locked.");
   }

@@ -5,9 +5,8 @@ import RunScene from "@/components/run-scene";
 import { useApp } from "@/context/app-context";
 import { journeyOverride, nextBiome } from "@/lib/biomes";
 import { todayISO } from "@/lib/date";
-import { dailyXpAward, habitInfo, xpEarnedOn } from "@/lib/gamification";
+import { habitInfo, xpEarnedOn } from "@/lib/gamification";
 import {
-  awardForTask,
   characterById,
   distanceForTask,
   distanceMultiplier,
@@ -17,6 +16,8 @@ import {
   nextMilestone,
   todayDistanceForUser,
   totalDistanceForUser,
+  activeBuff,
+  buffedQuestAward,
 } from "@/lib/journey";
 import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { isTaskDone } from "@/lib/tasks";
@@ -57,6 +58,7 @@ export default function JourneyCard({
       ? `Today reaches ${projectedStreakDays} days`
       : "Start a streak";
   const character = characterById(currentUser?.journey?.characterId);
+  const buff = activeBuff(currentUser);
   const pendingCount = tasks.filter((task) => !isTaskDone(task)).length;
   const [visibleTaskIds, setVisibleTaskIds] = useState(() => tasks.slice(0, 3).map((task) => task.id));
   const [displayTotal, setDisplayTotal] = useState(totalMeters);
@@ -356,10 +358,12 @@ export default function JourneyCard({
               const distance = done
                 ? (journeyAwards(currentUser)[task.id]?.[today]?.meters ??
                   distanceForTask(task, streakDays))
-                : awardForTask(
-                    { ...task, xpReward: dailyXpAward(task.xpReward, earnedToday) },
-                    distanceMultiplier(projectedStreakDays)
-                  ).meters;
+                : buffedQuestAward({
+                    task,
+                    earnedToday,
+                    streakDays: projectedStreakDays,
+                    buff,
+                  }).meters;
               const meta = [
                 FREQUENCY_LABEL[task.frequency] ?? "Quest",
                 dueCopy,

@@ -2,8 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Award, CalendarDays, ListPlus, RotateCcw, Trash2, Zap } from "lucide-react";
 
 import { api, ApiError, clearToken, getToken, saveToken } from "@/lib/api";
-import { formatDistance, formatDistanceGain } from "@/lib/journey";
-import { badgeById, computeActivityStreak, computeStreak } from "@/lib/gamification";
+import { formatDistance, formatDistanceGain, userActivityStreak } from "@/lib/journey";
+import { badgeById, computeStreak } from "@/lib/gamification";
 import { uid } from "@/lib/id";
 import { notify } from "@/lib/notify";
 
@@ -221,7 +221,7 @@ export function AppProvider({ children }) {
     const task = state.tasks.find((item) => item.id === taskId);
     if (!task) return;
 
-    const activityBefore = computeActivityStreak(state.tasks).current;
+    const activityBefore = userActivityStreak(state.user, state.tasks).current;
     let result;
 
     try {

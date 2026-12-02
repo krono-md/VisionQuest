@@ -1,7 +1,14 @@
+import { randomInt } from "node:crypto";
+
 import { todayISO, weekKey } from "../../client/src/lib/date.js";
 import {
+  addCollectible,
+  removeCollectibles,
+  rollDrop,
+} from "../../client/src/lib/collectibles.js";
+import {
   computeActivityStreak,
-  dailyXpAward,
+  completedQuestCount,
   earnedBadgeIds,
   xpAwardedOn,
   xpEarnedOn,
@@ -9,10 +16,10 @@ import {
 import { uid } from "../../client/src/lib/id.js";
 import {
   DEFAULT_CHARACTER_ID,
+  activeBuff,
   addJourneyAward,
-  awardForTask,
+  buffedQuestAward,
   crossedMilestones,
-  distanceMultiplier,
   journeyOf,
   removeJourneyAwards,
   totalDistanceForUser,
@@ -30,6 +37,7 @@ export function toUser(doc) {
     unlockedBadges: doc.unlockedBadges ?? [],
     preferences: doc.preferences ?? {},
     journey: doc.journey ?? journeyOf({}),
+    collectibles: doc.collectibles ?? {},
     avatar: doc.avatar ?? null,
     createdAt: doc.createdAt,
   };
@@ -134,7 +142,14 @@ export function toggleTask({ user, tasks, events, task }) {
       0
     );
     nextUser = removeJourneyAwards(nextUser, task._id, removedDates);
-    if (!unlockedCharacterIds(totalDistanceForUser(nextUser)).includes(journeyOf(nextUser).characterId)) {
+    nextUser = removeCollectibles(nextUser, task._id, removedDates);
+    if (
+      !unlockedCharacterIds({
+        meters: totalDistanceForUser(nextUser),
+        quests: completedQuestCount(allTasks),
+        streak: computeActivityStreak(allTasks).longest,
+      }).includes(journeyOf(nextUser).characterId)
+    ) {
       nextUser = { ...nextUser, journey: { ...journeyOf(nextUser), characterId: DEFAULT_CHARACTER_ID } };
     }
     const { user: synced, fresh } = syncBadges(nextUser, allTasks, events);
@@ -148,8 +163,16 @@ export function toggleTask({ user, tasks, events, task }) {
     };
   }
 
-  const xpRequested = Math.max(0, Number(task.xpReward) || 0);
-  const xpAwarded = dailyXpAward(xpRequested, earnedToday);
+  const buff = activeBuff(user);
+  const xpBase = Math.max(0, Number(task.xpReward) || 0);
+  const boost = buffedQuestAward({
+    task,
+    earnedToday,
+    streakDays: 0,
+    buff,
+  });
+  const xpRequested = boost.xpRequested;
+  const xpAwarded = boost.xpAwarded;
   xpAwards[today] = xpAwarded;
   xpToday.earned = earnedToday + xpAwarded;
 
@@ -161,13 +184,19 @@ export function toggleTask({ user, tasks, events, task }) {
     xpToday,
   };
 
-  const activityAfter = computeActivityStreak(allTasks).current;
-  const multiplier = distanceMultiplier(activityAfter);
-  const award = awardForTask({ ...task, xpReward: xpAwarded }, multiplier);
+  const activityAfter = computeActivityStreak(allTasks, buff.shield ?? 0).current;
+  const award = buffedQuestAward({
+    task,
+    earnedToday,
+    streakDays: activityAfter,
+    buff,
+  });
   const totalBefore = totalDistanceForUser(nextUser);
   if (award.meters > 0) {
     nextUser = addJourneyAward(nextUser, task._id, today, award);
   }
+  const drop = rollDrop(randomInt);
+  nextUser = addCollectible(nextUser, task._id, today, drop);
   const totalAfter = totalDistanceForUser(nextUser);
   const milestones = crossedMilestones(totalBefore, totalAfter);
   const { user: synced, fresh } = syncBadges(nextUser, allTasks, events);
@@ -183,10 +212,14 @@ export function toggleTask({ user, tasks, events, task }) {
       multiplier: award.multiplier,
       xpAwarded,
       xpRequested,
+      xpBase,
+      boostXpPct: award.boostXpPct,
+      boostKmPct: award.boostKmPct,
       dailyXPBefore: earnedToday,
       dailyXPAfter: xpToday.earned,
       softCapped: xpAwarded < xpRequested,
       hardCapped: xpRequested > 0 && xpAwarded === 0,
+      drop,
       totalBefore,
       totalAfter,
       milestone: milestones.length ? milestones[milestones.length - 1] : null,

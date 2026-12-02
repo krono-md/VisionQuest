@@ -2294,6 +2294,13 @@ border-color:transparent!important;background:#6f4a14!important;color:#f9e5aa!im
 border-color:transparent!important;background:#24180b!important;color:#f2cc6c!important;
 animation:vq-cutscene-region-in .4s cubic-bezier(.16,1,.3,1) both}
 @keyframes vq-cutscene-region-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.vq-cutscene-loot{
+border-color:transparent!important;background:#24180b!important;color:#f6eEDC!important;gap:.4rem;
+box-shadow:0 0 0 1px var(--loot-color),0 6px 22px rgba(36,24,11,.28);
+animation:vq-cutscene-loot-in .55s cubic-bezier(.16,1,.3,1) both}
+.vq-cutscene-loot-rarity{
+font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--loot-color)}
+@keyframes vq-cutscene-loot-in{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 .vq-cutscene-skip{
 display:inline-flex;align-items:center;gap:.55rem;flex:none;min-height:2.65rem;padding:.55rem .7rem .55rem 1rem;
 border-radius:999px;border:1px solid rgba(255,244,214,.14);background:rgba(31,21,10,.86);color:#f8eedc;

@@ -21,6 +21,7 @@ import {
   levelProgress,
   xpToNextLevel,
 } from "@/lib/gamification";
+import { userActivityStreak } from "@/lib/journey";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
 import { sortTasksByUrgency } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -252,7 +253,7 @@ export default function Dashboard() {
   const level = levelFromXP(totalXP);
   const progress = levelProgress(totalXP);
   const activityCounts = completionCounts(userTasks);
-  const streak = computeActivityStreak(userTasks);
+  const streak = userActivityStreak(currentUser, userTasks);
 
   const upcomingEvents = [...userEvents]
     .filter((event) => {

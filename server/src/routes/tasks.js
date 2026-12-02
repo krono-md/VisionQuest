@@ -141,6 +141,8 @@ tasksRouter.post("/:id/toggle", route(async (req, res) => {
           unlockedBadges: result.user.unlockedBadges,
           journey: result.user.journey,
           xpToday: result.user.xpToday,
+          collectibles: result.user.collectibles,
+          collectibleAwards: result.user.collectibleAwards,
         },
       }
     ),
