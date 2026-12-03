@@ -95,11 +95,14 @@ export default function AvatarDialog({ open, onOpenChange, user, initials }) {
     }
 
     setError(null);
-    setBusy(true);
-
     try {
       const dataUrl = await makeAvatar(file);
-      updateAvatar(dataUrl);
+      const saved = await updateAvatar(dataUrl);
+      if (!saved) {
+        // The toast already explained what went wrong.
+        setError("That photo couldn’t be saved. Try again.");
+        return;
+      }
       onOpenChange(false);
       notify({ title: "Profile photo updated", icon: Camera });
     } catch {
@@ -166,12 +169,15 @@ export default function AvatarDialog({ open, onOpenChange, user, initials }) {
             {avatar && (
               <button
                 type="button"
-                onClick={() => {
-                  updateAvatar(null);
-                  setError(null);
-                  onOpenChange(false);
-                  notify({ title: "Profile photo removed", icon: Trash2, tone: "neutral" });
-                }}
+                onClick={async () => {
+            setError(null);
+            setBusy(true);
+            const saved = await updateAvatar(null);
+            setBusy(false);
+            if (!saved) return;
+            onOpenChange(false);
+            notify({ title: "Profile photo removed", icon: Trash2, tone: "neutral" });
+          }}
                 disabled={busy}
                 className="h-10 rounded-full text-[0.8rem] font-medium text-[#8F8574] transition-colors hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40 disabled:opacity-50"
               >

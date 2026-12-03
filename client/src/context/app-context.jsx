@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Award, CalendarDays, ListPlus, RotateCcw, Trash2, Zap } from "lucide-react";
 
-import { api, ApiError, clearToken, getToken, saveToken } from "@/lib/api";
+import { api, ApiError, clearToken, hasCsrfToken } from "@/lib/api";
 import { formatDistance, formatDistanceGain, userActivityStreak } from "@/lib/journey";
 import { badgeById, computeStreak } from "@/lib/gamification";
 import { uid } from "@/lib/id";
@@ -34,13 +34,17 @@ export function AppProvider({ children }) {
   const [state, setState] = useState({ user: null, tasks: [], events: [] });
   const stateRef = useRef(state);
   stateRef.current = state;
-  const [ready, setReady] = useState(() => !getToken());
+  // The session cookie is httpOnly, so its CSRF twin is the only visible hint
+// that a browser could already be signed in.
+const [ready, setReady] = useState(() => !hasCsrfToken());
   const [lastAward, setLastAward] = useState(null);
   // Quest ids whose toggle is in flight, so one quest can never toggle twice.
   const [pendingTaskIds, setPendingTaskIds] = useState(() => new Set());
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasCsrfToken()) {
+      // Drop a token left behind by the pre-cookie build.
+      clearToken();
       setReady(true);
       return undefined;
     }
@@ -92,7 +96,7 @@ function applySession(payload) {
 }
 
 function applyAuthPayload(payload) {
- saveToken(payload.token);
+ clearToken();
  applySession(payload);
  setLastAward(null);
 }
@@ -316,18 +320,18 @@ function applyAuthPayload(payload) {
     }
   }
 
-  function updateAvatar(avatar) {
-    if (!currentUser) return;
-    const previousUser = state.user;
-    setUser({ ...currentUser, avatar });
-
-    api
-      .updateAvatar(avatar)
-      .then(({ user }) => setUser(user))
-      .catch((error) => {
-        setUser(previousUser);
-        showError(error);
-      });
+  // Resolves with the saved user, or null when the upload failed, so callers
+  // only report success once the server actually stored the picture.
+  async function updateAvatar(avatar) {
+    if (!currentUser) return null;
+    try {
+      const { user } = await api.updateAvatar(avatar);
+      setUser(user);
+      return user;
+    } catch (error) {
+      showError(error);
+      return null;
+    }
   }
 
   async function updateProfile({ name, email }) {
@@ -384,9 +388,10 @@ function applyAuthPayload(payload) {
     }
   }
 
-  async function updateEvent(eventId, input) {
+  async function updateEvent(eventId, input, itemsBefore = null) {
+    const { items, ...metadata } = input;
     try {
-      const { event, user, newBadges } = await api.updateEvent(eventId, input);
+      const { event, user, newBadges } = await api.updateEvent(eventId, metadata);
       setState((prev) => ({
         ...prev,
         user,
@@ -395,7 +400,42 @@ function applyAuthPayload(payload) {
       notifyBadges(newBadges, user);
     } catch (error) {
       showError(error);
+      return;
     }
+
+    // The editor's list is a snapshot. Apply only what actually changed, one
+    // item at a time, so concurrent ticks or additions are never overwritten.
+    if (Array.isArray(items) && Array.isArray(itemsBefore)) {
+      await syncEventItems(eventId, itemsBefore, items);
+    }
+  }
+
+  function syncEventItems(eventId, beforeItems, nextItems) {
+    const before = new Map((beforeItems ?? []).map((item) => [item.id, item]));
+    const after = new Map((nextItems ?? []).map((item) => [item.id, item]));
+    const writes = [];
+
+    for (const item of before.values()) {
+      if (!after.has(item.id)) {
+        writes.push(queueChecklistWrite(eventId, () => api.removeEventItem(eventId, item.id)));
+      }
+    }
+
+    for (const item of nextItems) {
+      const previous = before.get(item.id);
+      if (!previous) {
+        writes.push(queueChecklistWrite(eventId, () => api.addEventItem(eventId, { ...item })));
+        continue;
+      }
+      if (previous.text.trim() !== item.text.trim()) {
+        writes.push(queueChecklistWrite(eventId, () => api.updateEventItem(eventId, item.id, { text: item.text })));
+      }
+      if (Boolean(previous.done) !== Boolean(item.done)) {
+        writes.push(queueChecklistWrite(eventId, () => api.toggleEventItem(eventId, item.id)));
+      }
+    }
+
+    return Promise.all(writes);
   }
 
   async function deleteEvent(eventId) {
@@ -490,8 +530,8 @@ function applyAuthPayload(payload) {
     }
   }
 
-  // Checklist writes are queued per event: the server replaces the whole list,
-  // so firing two at once would let the later one erase the earlier change.
+  // Checklist writes are queued per event so this tab's changes land in order.
+  // The server writes per item too, so another device racing us is safe.
   const checklistQueueRef = useRef(new Map());
 
   function queueChecklistWrite(eventId, request) {
@@ -534,29 +574,17 @@ function applyAuthPayload(payload) {
     return queue.chain;
   }
 
-  function eventItemsNow(eventId) {
-    return stateRef.current.events.find((item) => item.id === eventId)?.items ?? null;
-  }
+function addEventItem(eventId, text) {
+  queueChecklistWrite(eventId, () => api.addEventItem(eventId, { id: uid(), text }));
+}
 
-  function addEventItem(eventId, text) {
-    queueChecklistWrite(eventId, () => {
-      const items = eventItemsNow(eventId);
-      if (!items) return null;
-      return api.updateEvent(eventId, { items: [...items, { id: uid(), text, done: false }] });
-    });
-  }
+function toggleEventItem(eventId, itemId) {
+  queueChecklistWrite(eventId, () => api.toggleEventItem(eventId, itemId));
+}
 
-  function toggleEventItem(eventId, itemId) {
-    queueChecklistWrite(eventId, () => api.toggleEventItem(eventId, itemId));
-  }
-
-  function removeEventItem(eventId, itemId) {
-    queueChecklistWrite(eventId, () => {
-      const items = eventItemsNow(eventId);
-      if (!items) return null;
-      return api.updateEvent(eventId, { items: items.filter((item) => item.id !== itemId) });
-    });
-  }
+function removeEventItem(eventId, itemId) {
+  queueChecklistWrite(eventId, () => api.removeEventItem(eventId, itemId));
+}
 
   const value = {
     currentUser,

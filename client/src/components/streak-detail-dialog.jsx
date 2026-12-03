@@ -64,8 +64,9 @@ export default function StreakDetailDialog({
   counts,
   streak,
   tasks = [],
+  today: userToday,
 }) {
-  const today = todayISO();
+  const today = typeof userToday === "string" ? userToday : todayISO();
   const currentMonth = today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
   const [selectedDay, setSelectedDay] = useState(today);

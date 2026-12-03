@@ -1,4 +1,7 @@
-const TOKEN_KEY = "visionquest-token";
+// The session itself is an httpOnly cookie the page can never read. This
+// readable twin is only a CSRF token: the server compares it with the header
+// below, and a cross-site request cannot read it to send a matching copy.
+const CSRF_COOKIE = "vq_csrf";
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -8,25 +11,28 @@ export class ApiError extends Error {
   }
 }
 
-export function getToken() {
+function readCookie(name) {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    for (const part of document.cookie.split(";")) {
+      const index = part.indexOf("=");
+      if (index === -1) continue;
+      if (part.slice(0, index).trim() !== name) continue;
+      return decodeURIComponent(part.slice(index + 1).trim());
+    }
   } catch {
     return null;
   }
+  return null;
 }
 
-export function saveToken(token) {
-  try {
-    localStorage.setItem(TOKEN_KEY, token);
-  } catch {
-
-  }
+export function hasCsrfToken() {
+  return Boolean(readCookie(CSRF_COOKIE));
 }
 
+// Kept for a token left behind by the older localStorage build.
 export function clearToken() {
   try {
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem("visionquest-token");
   } catch {
 
   }
@@ -49,14 +55,19 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = { "content-type": "application/json" };
   const zone = timeZoneHeader();
   if (zone) headers["x-vq-timezone"] = zone;
-  const token = auth ? getToken() : null;
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (auth) {
+    const csrf = readCookie(CSRF_COOKIE);
+    if (csrf) headers["x-vq-csrf"] = csrf;
+  }
 
   let response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       headers,
+      // Send and store the session cookies; this also keeps the API usable
+      // when the client runs on its own dev origin behind the Vite proxy.
+      credentials: "same-origin",
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -92,6 +103,11 @@ export const api = {
   updateEvent: (id, body) => request(`/events/${id}`, { method: "PATCH", body }),
   toggleEventItem: (id, itemId) =>
     request(`/events/${id}/items/${itemId}/toggle`, { method: "POST" }),
+  addEventItem: (id, item) => request(`/events/${id}/items`, { method: "POST", body: item }),
+  updateEventItem: (id, itemId, body) =>
+    request(`/events/${id}/items/${itemId}`, { method: "PATCH", body }),
+  removeEventItem: (id, itemId) =>
+    request(`/events/${id}/items/${itemId}`, { method: "DELETE" }),
   deleteEvent: (id) => request(`/events/${id}`, { method: "DELETE" }),
   addEventPhoto: (id, body) => request(`/events/${id}/photos`, { method: "POST", body }),
   deleteEventPhoto: (id, photoId) =>

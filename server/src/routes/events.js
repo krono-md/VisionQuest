@@ -9,6 +9,7 @@ import {
   photoFileExists,
   photoUrls,
   removePhotoFiles,
+  removeUserUploads,
   saveEventPhoto,
 } from "../photos.js";
 import { requireAuth } from "../session.js";
@@ -20,15 +21,29 @@ export const eventsRouter = Router();
 eventsRouter.use(requireAuth);
 
 const MAX_PHOTOS = 80;
+const MAX_ITEMS = 60;
 
 function validateItems(items) {
   if (!Array.isArray(items)) throw new HttpError(400, "Event checklist must be a list.");
-  if (items.length > 60) throw new HttpError(400, "That checklist is too long.");
+  if (items.length > MAX_ITEMS) throw new HttpError(400, "That checklist is too long.");
   return items.map((item) => ({
     id: asText(item?.id) || uid(),
     text: asText(item?.text).slice(0, 200),
     done: Boolean(item?.done),
   })).filter((item) => item.text);
+}
+
+// An editor save is a snapshot of the list taken when the dialog opened. An
+// item that already exists keeps the done state the database has now, so a
+// save cannot undo a tick made in another tab or on another device. Rows the
+// snapshot does not know about are kept rather than deleted by the save.
+function mergeSavedItems(currentItems, nextItems) {
+  const current = currentItems ?? [];
+  const previous = new Map(current.map((item) => [item.id, item.done]));
+  const saved = nextItems.map((item) => ({ ...item, done: previous.get(item.id) ?? item.done }));
+  const savedIds = new Set(saved.map((item) => item.id));
+  const extras = current.filter((item) => !savedIds.has(item.id));
+  return [...saved, ...extras].slice(0, MAX_ITEMS);
 }
 
 function validateEventInput(body, { partial = false } = {}) {
@@ -249,16 +264,100 @@ eventsRouter.patch("/:id", route(async (req, res) => {
   const input = validateEventInput(req.body, { partial: true });
   if (!Object.keys(input).length) throw new HttpError(400, "Nothing to update.");
 
+  // A save from an open editor must not undo ticks made elsewhere meanwhile,
+  // and rows added meanwhile are kept rather than dropped.
+  if (input.items) input.items = mergeSavedItems(event.items, input.items);
+
   const updated = await events().findOneAndUpdate(
     { _id: event._id, userId: req.userDoc._id },
     { $set: input },
     { returnDocument: "after" }
   );
+  if (!updated) throw new HttpError(404, "Event not found.");
+  await respondWithUser(req, res, updated);
+}));
+
+// Checklist edits are per item so two devices never overwrite each other's
+// list. Each call retries when the version it read is no longer current.
+async function mutateItems(eventId, userId, mutate) {
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const event = await events().findOne({ _id: eventId, userId });
+    if (!event) throw new HttpError(404, "Event not found.");
+
+    const current = event.items ?? [];
+    const next = mutate(current);
+
+    // Compare-and-set on the version read above. The update also stamps the
+    // version, because a name the document lacks would be written literally
+    // rather than incremented.
+    const guard = event.__v === undefined ? { __v: { $exists: false } } : { __v: event.__v };
+    const result = await events().updateOne(
+      { _id: eventId, userId, ...guard },
+      { $set: { items: next, __v: (event.__v ?? 0) + 1 } }
+    );
+    if (result.modifiedCount === 1) {
+      return await events().findOne({ _id: eventId, userId });
+    }
+  }
+  return null;
+}
+
+eventsRouter.post("/:id/items", route(async (req, res) => {
+  const text = asText(req.body?.text).slice(0, 200);
+  if (!text) throw new HttpError(400, "Give that checklist item a name.");
+
+  const requestedId = asText(req.body?.id);
+  const item = {
+    id: requestedId && isSafeSegment(requestedId) ? requestedId : uid(),
+    text,
+    // A retried request keeps the state it already had instead of resetting it.
+    done: Boolean(req.body?.done),
+  };
+
+  // Idempotent: a device that retries an add must not create a duplicate row.
+  const updated = await mutateItems(req.params.id, req.userDoc._id, (items) => {
+    if (items.some((entry) => entry.id === item.id)) return items;
+    if (items.length >= MAX_ITEMS) throw new HttpError(400, "That checklist is too long.");
+    return [...items, item];
+  });
+  if (!updated) throw new HttpError(409, "That checklist is busy. Try again.");
+  await respondWithUser(req, res, updated, 201);
+}));
+
+eventsRouter.patch("/:id/items/:itemId", route(async (req, res) => {
+  const itemId = asText(req.params.itemId);
+  const text = asText(req.body?.text).slice(0, 200);
+  if (!text) throw new HttpError(400, "Give that checklist item a name.");
+
+  let found = false;
+  const updated = await mutateItems(req.params.id, req.userDoc._id, (items) => {
+    if (!items.some((entry) => entry.id === itemId)) return items;
+    found = true;
+    return items.map((entry) => (entry.id === itemId ? { ...entry, text } : entry));
+  });
+  if (!updated) throw new HttpError(409, "That checklist is busy. Try again.");
+  if (!found) throw new HttpError(404, "Checklist item not found.");
+  await respondWithUser(req, res, updated);
+}));
+
+eventsRouter.delete("/:id/items/:itemId", route(async (req, res) => {
+  const itemId = asText(req.params.itemId);
+  let removed = false;
+  const updated = await mutateItems(req.params.id, req.userDoc._id, (items) => {
+    if (!items.some((entry) => entry.id === itemId)) return items;
+    removed = true;
+    return items.filter((entry) => entry.id !== itemId);
+  });
+  if (!updated) throw new HttpError(409, "That checklist is busy. Try again.");
+  if (!removed) throw new HttpError(404, "Checklist item not found.");
   await respondWithUser(req, res, updated);
 }));
 
 eventsRouter.delete("/:id", route(async (req, res) => {
   const event = await events().findOneAndDelete({ _id: req.params.id, userId: req.userDoc._id });
   if (!event) throw new HttpError(404, "Event not found.");
+  // Photos belong to the event, so they go with it instead of lingering as
+  // orphaned files until the next sweep.
+  await removeUserUploads(req.userDoc._id, event._id);
   await respondWithUser(req, res, event);
 }));

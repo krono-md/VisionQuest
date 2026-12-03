@@ -55,12 +55,27 @@ async function backfillXpAwards() {
 }
 
 async function ensureIndexes() {
+  // Demo copies share the demo email and carry no password hash, so the email
+  // uniqueness rule only applies to real accounts.
+  const indexes = await users().listIndexes().toArray().catch(() => []);
+  const emailIndex = indexes.find((index) => index.name === "email_1");
+  if (emailIndex && !emailIndex.partialFilterExpression) {
+    await users().dropIndex("email_1");
+  }
+  await users().createIndex(
+    { email: 1 },
+    { unique: true, partialFilterExpression: { passwordHash: { $type: "string" } } }
+  );
+
+  // Events written before checklist writes became versioned get a baseline.
+  await events().updateMany({ __v: { $exists: false } }, { $set: { __v: 0 } });
+
   await Promise.all([
-    users().createIndex({ email: 1 }, { unique: true }),
     tasks().createIndex({ userId: 1 }),
     events().createIndex({ userId: 1 }),
     sessions().createIndex({ token: 1 }, { unique: true }),
     sessions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    users().createIndex({ isDemo: 1, createdAt: 1 }),
   ]);
 }
 

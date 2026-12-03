@@ -8,9 +8,9 @@ import "./index.css";
 import "./dance.css";
 
 createRoot(document.getElementById("root")).render(
-  <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </StrictMode>
+ <StrictMode>
+ <BrowserRouter>
+ <App />
+ </BrowserRouter>
+ </StrictMode>
 );

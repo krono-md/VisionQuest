@@ -4,37 +4,52 @@ import { withToday } from "../calendar.js";
 import { events, sessions, tasks, users } from "../db.js";
 import { toEvent, toTask, toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
-import {
-  DEMO_EMAIL,
-  DEMO_PASSWORD,
-  DEMO_VERSION,
-  DEFAULT_PREFERENCES,
-  demoSeed,
-  starterTasks,
-} from "../seed.js";
-import { removeUserUploads } from "../photos.js";
+import { DEFAULT_PREFERENCES, starterTasks } from "../seed.js";
+import { demoFromTemplate, pruneDemoAccounts, removeLegacySharedDemo } from "../demo.js";
+import { rateLimit } from "../rate-limit.js";
 import { hashPassword, verifyPassword } from "../security.js";
-import { createSession, destroySession, requireAuth } from "../session.js";
+import { clearSession, createSession, destroySession, requireAuth } from "../session.js";
 import { createJourney } from "../../../client/src/lib/journey.js";
 import { uid } from "../../../client/src/lib/id.js";
 
 export const authRouter = Router();
 
-async function payloadFor(req, userId, token) {
+// Sign-in guessing and bulk sign-ups share a budget per IP. The real login
+// check stays where it is; this only stops the request before it costs a
+// password hash or a database write.
+const loginLimit = rateLimit({
+  name: "login",
+  max: 20,
+  message: "Too many sign-in attempts. Wait a few minutes and try again.",
+});
+const registerLimit = rateLimit({
+  name: "register",
+  max: 10,
+  windowMs: 60 * 60 * 1000,
+  message: "Too many accounts created from here. Try again later.",
+});
+const demoLimit = rateLimit({
+  name: "demo",
+  max: 30,
+  message: "Too many demo sessions. Try again later.",
+});
+
+// The session cookie is the only credential the client ever sees; the payload
+// carries just the data the screens need.
+async function payloadFor(req, userId) {
   const [user, taskDocs, eventDocs] = await Promise.all([
     users().findOne({ _id: userId }),
     tasks().find({ userId }).sort({ createdAt: 1 }).toArray(),
     events().find({ userId }).sort({ createdAt: 1 }).toArray(),
   ]);
   return {
-    token,
     user: toUser(withToday(req, user)),
     tasks: taskDocs.map(toTask),
     events: eventDocs.map(toEvent),
   };
 }
 
-authRouter.post("/register", route(async (req, res) => {
+authRouter.post("/register", registerLimit, route(async (req, res) => {
   const name = asText(req.body?.name);
   const email = asText(req.body?.email).toLowerCase();
   const password = typeof req.body?.password === "string" ? req.body.password : "";
@@ -67,53 +82,41 @@ authRouter.post("/register", route(async (req, res) => {
   }
 
   await tasks().insertMany(starterTasks(user._id));
-  const token = await createSession(user._id);
-  res.status(201).json(await payloadFor(req, user._id, token));
+  await createSession(req, res, user._id);
+  res.status(201).json(await payloadFor(req, user._id));
 }));
 
-authRouter.post("/login", route(async (req, res) => {
+authRouter.post("/login", loginLimit, route(async (req, res) => {
   const email = asText(req.body?.email).toLowerCase();
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const user = await users().findOne({ email });
 
-  if (!user || !verifyPassword(password, user.passwordHash)) {
+  // Demo copies carry no password hash, so they can never be signed into.
+  if (!user?.passwordHash || !verifyPassword(password, user.passwordHash)) {
     throw new HttpError(401, "Incorrect email or password.");
   }
 
-  const token = await createSession(user._id);
-  res.json(await payloadFor(req, user._id, token));
+  await createSession(req, res, user._id);
+  res.json(await payloadFor(req, user._id));
 }));
 
-authRouter.post("/demo", route(async (req, res) => {
-  const existing = await users().findOne({ email: DEMO_EMAIL });
+// Every visitor gets a private, disposable copy of the demo built from an
+// in-memory template, so nobody sees another person's edits or photo uploads.
+authRouter.post("/demo", demoLimit, route(async (req, res) => {
+  await Promise.all([removeLegacySharedDemo(), pruneDemoAccounts()]);
 
-  if (existing && existing.demoVersion === DEMO_VERSION) {
-    const token = await createSession(existing._id);
-    res.json(await payloadFor(req, existing._id, token));
-    return;
-  }
-
-  if (existing) {
-    await Promise.all([
-      tasks().deleteMany({ userId: existing._id }),
-      events().deleteMany({ userId: existing._id }),
-      sessions().deleteMany({ userId: existing._id }),
-      users().deleteOne({ _id: existing._id }),
-    ]);
-    await removeUserUploads(existing._id);
-  }
-
-  const seeded = demoSeed();
+  const seeded = demoFromTemplate();
   await users().insertOne(seeded.user);
   await tasks().insertMany(seeded.tasks);
   await events().insertMany(seeded.events);
 
-  const token = await createSession(seeded.user._id);
-  res.json(await payloadFor(req, seeded.user._id, token));
+  await createSession(req, res, seeded.user._id);
+  res.json(await payloadFor(req, seeded.user._id));
 }));
 
 authRouter.post("/logout", requireAuth, route(async (req, res) => {
   await destroySession(req.authToken);
+  clearSession(req, res);
   res.json({ ok: true });
 }));
 
@@ -129,4 +132,4 @@ authRouter.get("/session", requireAuth, route(async (req, res) => {
   });
 }));
 
-export { DEMO_EMAIL, DEMO_PASSWORD };
+export { DEMO_EMAIL, DEMO_PASSWORD } from "../seed.js";

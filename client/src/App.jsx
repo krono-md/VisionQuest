@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -8,27 +9,41 @@ import ScrollToTop from "@/components/scroll-to-top";
 import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
-import Dashboard from "@/pages/dashboard";
-import Quests from "@/pages/quests";
-import Events from "@/pages/events";
-import EventAlbum from "@/pages/event-album";
-import Profile from "@/pages/profile";
+
+// The signed-in screens are most of the app, so they load on demand and the
+// landing page stays small.
+const Dashboard = lazy(() => import("@/pages/dashboard"));
+const Quests = lazy(() => import("@/pages/quests"));
+const Events = lazy(() => import("@/pages/events"));
+const EventAlbum = lazy(() => import("@/pages/event-album"));
+const Profile = lazy(() => import("@/pages/profile"));
+
+function RouteFallback() {
+  return (
+    <div className="grid min-h-[60vh] place-items-center" aria-busy="true">
+      <div className="size-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
 
 function AppRoutes() {
   return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/quests" element={<Quests />} />
-        <Route path="/events" element={<Events />} />
-        <Route path="/events/:eventId/album" element={<EventAlbum />} />
-        <Route path="/profile" element={<Profile />} />
-      </Route>
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/quests" element={<Quests />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:eventId/album" element={<EventAlbum />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

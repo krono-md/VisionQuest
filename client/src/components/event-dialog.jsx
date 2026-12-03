@@ -115,7 +115,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
     };
 
     if (event) {
-      updateEvent(event.id, payload);
+      updateEvent(event.id, payload, event.items ?? []);
       notify({ title: "Event updated" });
     } else {
       addEvent(payload);

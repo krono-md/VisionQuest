@@ -12,7 +12,7 @@ import StreakDetailDialog from "@/components/streak-detail-dialog";
 import WeeklyReviewDialog from "@/components/weekly-review-dialog";
 import { useApp } from "@/context/app-context";
 import { usePageAdd } from "@/context/shell-context";
-import { greeting, isoDaysAgo, todayISO } from "@/lib/date";
+import { dayDiff, greeting, isoDaysAgo, todayISO } from "@/lib/date";
 import {
   XP_PER_LEVEL,
   computeActivityStreak,
@@ -247,10 +247,21 @@ export default function Dashboard() {
     if (task.frequency === "daily" || task.frequency === "weekly") return true;
     return Boolean(task.dueDate && task.dueDate >= weekStart && task.dueDate <= today);
   });
-  const weekCompleted = weekQuests.filter((task) =>
-    task.completedDates.some((date) => date >= weekStart && date <= today)
-  ).length;
 
+  // A daily quest done Mon/Tue/Wed counts three times: this tracks completions,
+  // not how many different quests were touched.
+  const weekCompletions = userTasks.reduce(
+    (sum, task) =>
+      sum + (task.completedDates ?? []).filter((date) => date >= weekStart && date <= today).length,
+    0
+  );
+  const weekOpportunities = weekQuests.reduce((sum, task) => {
+    if (task.frequency === "daily") {
+      const start = task.dueDate && task.dueDate > weekStart ? task.dueDate : weekStart;
+      return sum + Math.max(0, dayDiff(start, today) + 1);
+    }
+    return sum + 1;
+  }, 0);
   const totalXP = currentUser?.totalXP ?? 0;
   const level = levelFromXP(totalXP);
   const progress = levelProgress(totalXP);
@@ -338,9 +349,11 @@ export default function Dashboard() {
             </h2>
             <p className="mt-3 flex items-baseline gap-1.5 leading-none">
               <span className="text-[3.4rem] font-semibold tracking-[-0.05em] text-[#F7EFDD]">
-                {weekCompleted}
+                {weekCompletions}
               </span>
-              <span className="text-[1.6rem] font-medium text-[#6E6555]">/ {weekQuests.length}</span>
+              <span className="text-[1.6rem] font-medium text-[#6E6555]">
+                / {weekOpportunities}
+              </span>
             </p>
             <p className="mt-2 text-[0.85rem] text-[#9A8F7B]">quests completed</p>
           </div>
@@ -481,6 +494,7 @@ export default function Dashboard() {
         counts={activityCounts}
         streak={streak}
         tasks={userTasks}
+        today={today}
       />
 
       <NotificationsDialog

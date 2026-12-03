@@ -34,7 +34,6 @@ import { useApp } from "@/context/app-context";
 import {
   BADGES,
   XP_PER_LEVEL,
-  computeActivityStreak,
   completionCounts,
   levelFromXP,
 } from "@/lib/gamification";
@@ -45,6 +44,7 @@ import {
   collectiblesOf,
   totalCollected,
 } from "@/lib/collectibles";
+import { todayISO } from "@/lib/date";
 import { userActivityStreak } from "@/lib/journey";
 import { buildNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -350,8 +350,9 @@ export default function Profile() {
     (total, task) => total + (task.completedDates?.length ?? 0),
     0
   );
+  const today = currentUser.today || todayISO();
   const activityCounts = completionCounts(userTasks);
-  const streak = userActivityStreak(currentUser, userTasks);
+  const streak = userActivityStreak(currentUser, userTasks, today);
   const collection = collectiblesOf(currentUser);
   const collectedTotal = totalCollected(currentUser);
   const unlocked = new Set(currentUser.unlockedBadges ?? []);
@@ -643,6 +644,7 @@ export default function Profile() {
         counts={activityCounts}
         streak={streak}
         tasks={userTasks}
+        today={today}
       />
 
       <AvatarDialog

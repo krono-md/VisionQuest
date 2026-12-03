@@ -7,6 +7,7 @@ import { hashPassword } from "./security.js";
 export const DEMO_EMAIL = "demo@visionquest.app";
 export const DEMO_PASSWORD = "demo123";
 export const DEMO_VERSION = 2;
+export const DEMO_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const DEFAULT_PREFERENCES = {
   notificationDot: true,
@@ -73,7 +74,9 @@ export function starterTasks(userId) {
   ];
 }
 
-export function demoSeed() {
+export function demoSeed({ asTemplate = false } = {}) {
+  // The template is built in memory and never inserted, so every visitor gets
+  // a private copy: edits, deletions, and photo uploads stay theirs alone.
   const id = uid();
   const today = todayISO();
 
@@ -267,8 +270,8 @@ export function demoSeed() {
   const user = {
     _id: id,
     name: "Maya Reyes",
-    email: DEMO_EMAIL,
-    passwordHash: hashPassword(DEMO_PASSWORD),
+    email: asTemplate ? "demo-template@visionquest.invalid" : DEMO_EMAIL,
+    passwordHash: asTemplate ? null : hashPassword(DEMO_PASSWORD),
     totalXP,
     unlockedBadges: [
       "first-task",

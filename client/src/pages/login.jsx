@@ -82,7 +82,7 @@ export default function Login() {
 
   return (
     <AuthShell
-      title="Conquest"
+      title="VisionQuest"
       pageTitle="Log in"
       subtitle="Log in and continue conquering your day."
     >

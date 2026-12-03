@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { v2 as cloudinary } from "cloudinary";
 
-import { events, users } from "./db.js";
+import { db, events, users } from "./db.js";
 import { HttpError } from "./http.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,17 @@ if (process.env.CLOUDINARY_URL && !hasCloudinaryCredentials) {
   );
 }
 
-export const PHOTO_STORAGE = hasCloudinaryCredentials ? "cloudinary" : "local";
+// Mongo is the default so photos survive redeploys on hosts with ephemeral disks.
+// Cloudinary takes over when configured; "local" (a disk folder) is opt-in only.
+
+export const PHOTO_STORAGE = hasCloudinaryCredentials
+ ? "cloudinary"
+ : process.env.PHOTO_STORAGE === "local"
+ ? "local"
+ : "mongodb";
+
+const FILES_COLLECTION = "photo_files";
+const files = () => db().collection(FILES_COLLECTION);
 
 export function isSafeSegment(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{6,80}$/.test(value);
@@ -43,7 +53,22 @@ export function isSafeSegment(value) {
 
 export async function ensureUploadDir() {
   if (PHOTO_STORAGE === "cloudinary") return;
+  if (PHOTO_STORAGE === "mongodb") {
+    await files().createIndex({ _id: 1 });
+    await files().createIndex({ userId: 1 });
+    await files().createIndex({ eventId: 1 });
+    await files().createIndex({ savedAt: 1 });
+    return;
+  }
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
+}
+
+function fileId(userId, eventId, photoId) {
+  if (!isSafeSegment(userId) || !isSafeSegment(eventId)) {
+    throw new HttpError(400, "Invalid photo location.");
+  }
+  if (!isSafeSegment(photoId)) throw new HttpError(400, "Invalid photo.");
+  return `${userId}/${eventId}/${photoId}`;
 }
 
 function decodeJpeg(dataUrl, limit, label) {
@@ -98,10 +123,36 @@ export function photoUrls(userId, eventId, photoId) {
   }
 
   if (!isSafeSegment(photoId)) throw new HttpError(400, "Invalid photo.");
+  if (PHOTO_STORAGE === "mongodb") {
+    const id = fileId(userId, eventId, photoId);
+    // Full-size and thumbnail share one route because the verbatim
+    // public id is the only naming scheme that cannot collide.
+    return {
+      src: `/api/photos/${id}`,
+      thumbSrc: `/api/photos/${id}-thumb`,
+    };
+  }
   return {
     src: `/uploads/${userId}/${eventId}/${photoId}.jpg`,
     thumbSrc: `/uploads/${userId}/${eventId}/${photoId}-thumb.jpg`,
   };
+}
+
+// Reads a stored JPEG. The URLs carry no per-file suffix, so the variant
+// (full photo or thumbnail) is what decides which file is returned.
+export async function readPhoto(userId, eventId, photoId, variant) {
+  if (PHOTO_STORAGE === "mongodb") {
+    const id = fileId(userId, eventId, photoId);
+    const doc = await files().findOne({ _id: variant === "thumb" ? `${id}-thumb` : id });
+    return doc?.data ?? null;
+  }
+  if (!isSafeSegment(photoId)) throw new HttpError(400, "Invalid photo.");
+  const suffix = variant === "thumb" ? "-thumb" : "";
+  try {
+    return await fs.readFile(path.join(photoDir(userId, eventId), `${photoId}${suffix}.jpg`));
+  } catch {
+    return null;
+  }
 }
 
 function uploadCloudinary(buffer, publicId) {
@@ -179,6 +230,19 @@ export async function saveEventPhoto({ userId, eventId, photoId, photo, thumb })
   }
 
   const urls = photoUrls(userId, eventId, photoId);
+
+  if (PHOTO_STORAGE === "mongodb") {
+    const id = fileId(userId, eventId, photoId);
+    await files().insertOne({ _id: id, userId, eventId, data: full, savedAt: new Date() });
+    try {
+      await files().insertOne({ _id: `${id}-thumb`, userId, eventId, data: small, savedAt: new Date() });
+    } catch (error) {
+      await files().deleteOne({ _id: id }).catch(() => {});
+      throw error;
+    }
+    return urls;
+  }
+
   const dir = photoDir(userId, eventId);
 
   await fs.mkdir(dir, { recursive: true });
@@ -212,6 +276,12 @@ export async function photoFileExists(userId, eventId, photoId) {
     }
   }
 
+  if (PHOTO_STORAGE === "mongodb") {
+    const id = fileId(userId, eventId, photoId);
+    const count = await files().countDocuments({ _id: { $in: [id, `${id}-thumb`] } }, { limit: 2 });
+    return count === 2;
+  }
+
   try {
     const dir = photoDir(userId, eventId);
     await Promise.all([
@@ -228,6 +298,12 @@ export async function removePhotoFiles(userId, eventId, photoId) {
   if (PHOTO_STORAGE === "cloudinary") {
     const ids = cloudinaryIds(userId, eventId, photoId);
     await deleteCloudinaryAssets([ids.photo, ids.thumb]);
+    return;
+  }
+
+  if (PHOTO_STORAGE === "mongodb") {
+    const id = fileId(userId, eventId, photoId);
+    await files().deleteMany({ _id: { $in: [id, `${id}-thumb`] } }).catch(() => {});
     return;
   }
 
@@ -251,6 +327,11 @@ export async function removeEventUploads(userId, eventId) {
     return;
   }
 
+  if (PHOTO_STORAGE === "mongodb") {
+    await files().deleteMany({ userId, eventId }).catch(() => {});
+    return;
+  }
+
   try {
     await fs.rm(photoDir(userId, eventId), { recursive: true, force: true });
   } catch {
@@ -258,15 +339,24 @@ export async function removeEventUploads(userId, eventId) {
   }
 }
 
-export async function removeUserUploads(userId) {
+export async function removeUserUploads(userId, eventId = null) {
   if (!isSafeSegment(userId)) return;
+  const scoped = eventId && isSafeSegment(eventId);
 
   if (PHOTO_STORAGE === "cloudinary") {
-    await deleteCloudinaryPrefix(`${CLOUDINARY_ROOT}/${userId}/`);
+    await deleteCloudinaryPrefix(
+      scoped ? `${CLOUDINARY_ROOT}/${userId}/${eventId}/` : `${CLOUDINARY_ROOT}/${userId}/`
+    );
     return;
   }
 
-  await fs.rm(path.join(UPLOAD_DIR, userId), { recursive: true, force: true }).catch(() => {});
+  if (PHOTO_STORAGE === "mongodb") {
+    await files().deleteMany(scoped ? { userId, eventId } : { userId }).catch(() => {});
+    return;
+  }
+
+  const folder = scoped ? path.join(UPLOAD_DIR, userId, eventId) : path.join(UPLOAD_DIR, userId);
+  await fs.rm(folder, { recursive: true, force: true }).catch(() => {});
 }
 
 async function cloudinarySubfolders(folder) {
@@ -391,9 +481,36 @@ async function pruneLocalUploads() {
   }
 }
 
+async function pruneMongoUploads() {
+  const cutoff = new Date(Date.now() - ORPHAN_AGE_MS);
+  const docs = await files().find({ savedAt: { $lt: cutoff } }).project({ _id: 1, userId: 1, eventId: 1 }).toArray();
+  if (!docs.length) return;
+
+  const liveEvents = new Set(
+    (await events().find({ userId: { $in: [...new Set(docs.map((doc) => doc.userId))] } })
+      .project({ _id: 1 })
+      .toArray()).map((doc) => doc._id)
+  );
+
+  const stale = [...new Set(docs.filter((doc) => !liveEvents.has(doc.eventId)).map((doc) => doc._id))];
+  if (stale.length) await files().deleteMany({ _id: { $in: stale } });
+
+  const userIds = [...new Set(docs.map((doc) => doc.userId))];
+  const liveUsers = new Set(
+    (await users().find({ _id: { $in: userIds } }).project({ _id: 1 }).toArray()).map((doc) => doc._id)
+  );
+  // Uploads belonging to a deleted account go too.
+  const orphanUsers = userIds.filter((userId) => !liveUsers.has(userId));
+  if (orphanUsers.length) await files().deleteMany({ userId: { $in: orphanUsers } });
+}
+
 export async function pruneOrphanUploads() {
   if (PHOTO_STORAGE === "cloudinary") {
     await pruneCloudinaryUploads();
+    return;
+  }
+  if (PHOTO_STORAGE === "mongodb") {
+    await pruneMongoUploads();
     return;
   }
   await pruneLocalUploads();
