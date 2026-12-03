@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   Award,
+  Backpack,
   Bell,
   CalendarDays,
   Camera,
@@ -10,10 +11,13 @@ import {
   Compass,
   Crown,
   Flame,
+  Gem,
   LogOut,
   Pencil,
   Rocket,
   Settings2,
+  Sparkles,
+  Star,
   Target,
   Trophy,
   Wrench,
@@ -34,6 +38,7 @@ import {
   completionCounts,
   levelFromXP,
 } from "@/lib/gamification";
+import { collectibleIcon } from "@/lib/collectible-icons";
 import {
   COLLECTIBLES,
   RARITIES,
@@ -55,6 +60,11 @@ const BADGE_ICONS = {
   "tasks-50": Target,
   "first-event": CalendarDays,
   "event-ready": CheckCircle2,
+  "first-photo": Camera,
+  "collector-10": Backpack,
+  "rare-finder": Gem,
+  "legend-finder": Star,
+  "mythic-finder": Sparkles,
 };
 
 const HEX_CLIP =
@@ -279,24 +289,36 @@ function BadgeHoneycomb({ unlockedIds }) {
 
   return (
     <div className="mt-7 flex w-full flex-col items-center">
-      {rows.map((row, rowIndex) => (
-        <div
-          key={rowIndex}
-          className="vq-badge-row flex w-full items-center justify-center"
-        >
-          {row.map((badge) => (
-            <BadgeHex
-              key={badge.id}
-              badge={badge}
-              unlocked={unlockedIds.has(badge.id)}
-              pinned={pinnedId === badge.id}
-              onTogglePinned={(id) =>
-                setPinnedId((current) => (current === id ? null : id))
-              }
-            />
-          ))}
-        </div>
-      ))}
+      {rows.map((row, rowIndex) => {
+        // Rows of 2 hexes nest into the valleys of the row above; rows of 3 or 1
+        // sit on the same vertical axes. A row that lands on the same axes as the
+        // row above it cannot interlock, so it needs a plain stacked gap instead.
+        const nested =
+          rowIndex > 0 &&
+          rows[rowIndex - 1].length % 2 !== row.length % 2;
+
+        return (
+          <div
+            key={rowIndex}
+            className={cn(
+              "vq-badge-row flex w-full items-center justify-center",
+              !nested && rowIndex > 0 && "vq-badge-row--stacked"
+            )}
+          >
+            {row.map((badge) => (
+              <BadgeHex
+                key={badge.id}
+                badge={badge}
+                unlocked={unlockedIds.has(badge.id)}
+                pinned={pinnedId === badge.id}
+                onTogglePinned={(id) =>
+                  setPinnedId((current) => (current === id ? null : id))
+                }
+              />
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -578,6 +600,7 @@ export default function Profile() {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {items.map((item) => {
                   const count = collection[item.id] ?? 0;
+                  const Icon = collectibleIcon(item);
                   if (!count) {
                     return (
                       <span
@@ -596,7 +619,11 @@ export default function Profile() {
                       className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.68rem] font-medium text-[#EDE3CF]"
                       style={{ borderColor: `${rarity.color}66`, background: `${rarity.color}14` }}
                     >
-                      <span aria-hidden>{item.glyph}</span>
+                      <Icon
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0"
+                        style={{ color: rarity.color }}
+                      />
                       {item.name}
                       {count > 1 && (
                         <span className="tabular-nums text-[#9D927E]">×{count}</span>

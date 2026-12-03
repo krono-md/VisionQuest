@@ -32,8 +32,23 @@ export function clearToken() {
   }
 }
 
+// The server needs the browser's zone to decide when the user's day starts and ends.
+function timeZoneHeader() {
+  try {
+    const offset = -new Date().getTimezoneOffset();
+    const sign = offset < 0 ? "-" : "+";
+    const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
+    const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
+    return `${sign}${hours}:${minutes}`;
+  } catch {
+    return null;
+  }
+}
+
 async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = { "content-type": "application/json" };
+  const zone = timeZoneHeader();
+  if (zone) headers["x-vq-timezone"] = zone;
   const token = auth ? getToken() : null;
   if (token) headers.authorization = `Bearer ${token}`;
 
@@ -75,6 +90,8 @@ export const api = {
 
   createEvent: (body) => request("/events", { method: "POST", body }),
   updateEvent: (id, body) => request(`/events/${id}`, { method: "PATCH", body }),
+  toggleEventItem: (id, itemId) =>
+    request(`/events/${id}/items/${itemId}/toggle`, { method: "POST" }),
   deleteEvent: (id) => request(`/events/${id}`, { method: "DELETE" }),
   addEventPhoto: (id, body) => request(`/events/${id}/photos`, { method: "POST", body }),
   deleteEventPhoto: (id, photoId) =>

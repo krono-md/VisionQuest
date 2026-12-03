@@ -39,6 +39,7 @@ export function toUser(doc) {
     journey: doc.journey ?? journeyOf({}),
     collectibles: doc.collectibles ?? {},
     avatar: doc.avatar ?? null,
+    today: doc.today ?? null,
     createdAt: doc.createdAt,
   };
 }
@@ -86,8 +87,7 @@ export function syncBadges(user, tasks, events) {
   return { user: { ...user, unlockedBadges: [...(user.unlockedBadges ?? []), ...fresh] }, fresh };
 }
 
-export function toggleTask({ user, tasks, events, task }) {
-  const today = todayISO();
+export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
   const alreadyDone = isTaskDone({ ...task, id: task._id }, today);
   const previousDates = task.completedDates ?? [];
   const xpAwards = { ...(task.xpAwards ?? {}) };

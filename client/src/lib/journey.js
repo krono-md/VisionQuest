@@ -136,7 +136,8 @@ export function characterStats({ user, tasks = [] } = {}) {
   return {
     meters: totalDistanceForUser(user),
     quests: completedQuestCount(tasks),
-    streak: computeActivityStreak(tasks).longest,
+    // Longest streaks are day-independent, so no "today" is needed here.
+    streak: computeActivityStreak(tasks, 0, null).longest,
   };
 }
 
@@ -173,8 +174,8 @@ export function activeBuff(user) {
   return characterById(journeyOf(user)?.characterId)?.buff ?? {};
 }
 
-export function userActivityStreak(user, tasks = []) {
-  return computeActivityStreak(tasks, activeBuff(user).shield ?? 0);
+export function userActivityStreak(user, tasks = [], today = user?.today) {
+  return computeActivityStreak(tasks, activeBuff(user).shield ?? 0, today);
 }
 
 export function buffText(character) {
@@ -345,7 +346,7 @@ export function ensureJourneyData(data) {
     const unlocked = unlockedCharacterIds({
       meters: total,
       quests: completedQuestCount(tasks),
-      streak: computeActivityStreak(tasks).longest,
+      streak: computeActivityStreak(tasks, 0, null).longest,
     });
     const characterId = unlocked.includes(existing?.characterId)
       ? existing.characterId

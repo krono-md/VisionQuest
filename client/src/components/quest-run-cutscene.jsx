@@ -12,6 +12,18 @@ import {
 import { rarityById } from "@/lib/collectibles";
 import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { cn } from "@/lib/utils";
+import { collectibleIcon } from "@/lib/collectible-icons";
+
+function LootIcon({ item }) {
+  const Icon = collectibleIcon(item);
+  return (
+    <Icon
+      aria-hidden="true"
+      className="size-[1.05em] shrink-0"
+      style={{ color: "var(--loot-color)" }}
+    />
+  );
+}
 
 export default function QuestRunCutscene({ award, task, onClose }) {
   const { currentUser, preferences } = useApp();
@@ -179,7 +191,7 @@ export default function QuestRunCutscene({ award, task, onClose }) {
                   className="vq-cutscene-loot"
                   style={{ "--loot-color": rarityById(award.drop.rarity).color }}
                 >
-                  <span aria-hidden="true">{award.drop.glyph}</span>
+                  <LootIcon item={award.drop} />
                   {award.drop.name}
                   <span className="vq-cutscene-loot-rarity">
                     {rarityById(award.drop.rarity).name}

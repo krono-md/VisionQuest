@@ -224,12 +224,14 @@ export default function Events() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [highlightedEventId, setHighlightedEventId] = useState(null);
   const [viewMode, setViewMode] = useState("list");
-  const [selectedDate, setSelectedDate] = useState(todayISO);
+  // Quest/event days follow the user's zone, projected by the server.
+  const today = currentUser?.today || todayISO();
+  const [selectedDate, setSelectedDate] = useState(today);
   const [addDate, setAddDate] = useState(null);
   const addContextRef = useRef({ viewMode, selectedDate });
   addContextRef.current = { viewMode, selectedDate };
 
-  function openAdd(date = todayISO()) {
+  function openAdd(date = today) {
     setAddDate(date);
     setAddOpen(true);
   }
@@ -238,7 +240,7 @@ export default function Events() {
     addLabel: "Add event",
     onAdd: () => {
       const context = addContextRef.current;
-      openAdd(context.viewMode === "month" ? context.selectedDate : todayISO());
+      openAdd(context.viewMode === "month" ? context.selectedDate : today);
     },
   });
 
@@ -252,13 +254,11 @@ export default function Events() {
 
   useEffect(() => {
     if (!wantsNewEvent) return;
-    openAdd(viewMode === "month" ? selectedDate : todayISO());
+    openAdd(viewMode === "month" ? selectedDate : today);
     const next = new URLSearchParams(searchParams);
     next.delete("new");
     setSearchParams(next, { replace: true });
   }, [wantsNewEvent]);
-
-  const today = todayISO();
 
   const events = [...userEvents].sort((a, b) => {
     const aEnd = a.endDate || a.startDate || "9999-12-31";

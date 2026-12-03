@@ -300,7 +300,7 @@ export default function Quests() {
     setSearchParams(next, { replace: true });
   }, [wantsNewQuest]);
 
-  const today = todayISO();
+  const today = currentUser?.today || todayISO();
 
   const filteredTasks = sortTasksByUrgency(
     userTasks.filter((task) => {

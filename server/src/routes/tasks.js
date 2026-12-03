@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { requestTimeZone, userToday, withToday } from "../calendar.js";
 import { events, tasks, users } from "../db.js";
 import { toTask, toUser, toggleTask } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
@@ -113,28 +114,37 @@ tasksRouter.delete("/:id", route(async (req, res) => {
 }));
 
 tasksRouter.post("/:id/toggle", route(async (req, res) => {
-  const task = await tasks().findOne({ _id: req.params.id, userId: req.userDoc._id });
+  const userId = req.userDoc._id;
+  const zone = requestTimeZone(req);
+  const [task, eventDocs] = await Promise.all([
+    tasks().findOne({ _id: req.params.id, userId }),
+    events().find({ userId }).toArray(),
+  ]);
   if (!task) throw new HttpError(404, "Quest not found.");
 
-  const [taskDocs, eventDocs] = await Promise.all([
-    tasks().find({ userId: req.userDoc._id }).toArray(),
-    events().find({ userId: req.userDoc._id }).toArray(),
-  ]);
+  const attempts = Boolean(task.completedDates?.length) ? 6 : 24;
+  let taskDoc = task;
+  let conflict = false;
 
-  const result = toggleTask({
-    user: req.userDoc,
-    tasks: taskDocs,
-    events: eventDocs,
-    task,
-  });
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    // Re-read the user on every pass: another toggle may have moved XP.
+    const userDoc = await users().findOne({ _id: userId });
+    if (!userDoc) throw new HttpError(401, "Your session expired. Sign in again.");
+    const taskDocs = await tasks().find({ userId }).toArray();
+    const current = taskDocs.find((doc) => doc._id === taskDoc._id) ?? taskDoc;
 
-  await Promise.all([
-    tasks().updateOne(
-      { _id: result.task._id },
-      { $set: { completedDates: result.task.completedDates, xpAwards: result.task.xpAwards } }
-    ),
-    users().updateOne(
-      { _id: req.userDoc._id },
+    const result = toggleTask({
+      user: userDoc,
+      tasks: taskDocs,
+      events: eventDocs,
+      task: current,
+      today: userToday(zone),
+    });
+
+    // Compare-and-set on the previous state so concurrent toggles retry instead
+    // of overwriting each other's XP, journey, badges, and drops.
+    const claim = await users().findOneAndUpdate(
+      { _id: userId, totalXP: userDoc.totalXP ?? 0, xpToday: userDoc.xpToday ?? null },
       {
         $set: {
           totalXP: result.user.totalXP,
@@ -144,21 +154,32 @@ tasksRouter.post("/:id/toggle", route(async (req, res) => {
           collectibles: result.user.collectibles,
           collectibleAwards: result.user.collectibleAwards,
         },
-      }
-    ),
-  ]);
+      },
+      { returnDocument: "after" }
+    );
 
-  res.json({
-    task: toTask(result.task),
-    user: toUser({
-      ...req.userDoc,
-      totalXP: result.user.totalXP,
-      unlockedBadges: result.user.unlockedBadges,
-      journey: result.user.journey,
-    }),
-    newBadges: result.newBadges,
-    lastAward: result.lastAward,
-    reopened: result.reopened,
-    activityAfter: result.activityAfter,
-  });
+    if (!claim) {
+      conflict = true;
+      continue;
+    }
+
+    await tasks().updateOne(
+      { _id: current._id, userId, completedDates: current.completedDates ?? [] },
+      { $set: { completedDates: result.task.completedDates, xpAwards: result.task.xpAwards } }
+    );
+
+    res.json({
+      task: toTask(result.task),
+      user: toUser(withToday(req, claim)),
+      newBadges: result.newBadges,
+      lastAward: result.lastAward,
+      reopened: result.reopened,
+      activityAfter: result.activityAfter,
+      activityToday: userToday(zone),
+    });
+    return;
+  }
+
+  if (conflict) throw new HttpError(409, "That quest is busy. Try again.");
+  throw new HttpError(500, "Something went wrong. Try again.");
 }));

@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { withToday } from "../calendar.js";
 import { events, tasks, users } from "../db.js";
 import { syncBadges, toEvent, toUser } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
@@ -101,7 +102,7 @@ async function respondWithUser(req, res, event, status = 200) {
   if (fresh.length) {
     await users().updateOne({ _id: user._id }, { $set: { unlockedBadges: user.unlockedBadges } });
   }
-  res.status(status).json({ event: toEvent(event), user: toUser(user), newBadges: fresh });
+  res.status(status).json({ event: toEvent(event), user: toUser(withToday(req, user)), newBadges: fresh });
 }
 
 eventsRouter.post("/", route(async (req, res) => {
@@ -208,6 +209,37 @@ eventsRouter.delete("/:id/photos/:photoId", route(async (req, res) => {
   if (!updated) throw new HttpError(404, "Event not found.");
   await removePhotoFiles(req.userDoc._id, event._id, req.params.photoId);
   await respondWithUser(req, res, updated);
+}));
+
+eventsRouter.post("/:id/items/:itemId/toggle", route(async (req, res) => {
+  const eventId = asText(req.params.id);
+  const itemId = asText(req.params.itemId);
+  if (!eventId || !itemId) throw new HttpError(404, "Checklist item not found.");
+
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const event = await events().findOne({ _id: eventId, userId: req.userDoc._id });
+    if (!event) throw new HttpError(404, "Event not found.");
+
+    const item = (event.items ?? []).find((entry) => entry.id === itemId);
+    if (!item) throw new HttpError(404, "Checklist item not found.");
+
+    const done = Boolean(item.done);
+    const updated = await events().findOneAndUpdate(
+      {
+        _id: event._id,
+        userId: req.userDoc._id,
+        items: { $elemMatch: done ? { id: itemId, done: true } : { id: itemId, done: { $ne: true } } },
+      },
+      { $set: { "items.$.done": !done } },
+      { returnDocument: "after" }
+    );
+
+    if (!updated) continue;
+    await respondWithUser(req, res, updated);
+    return;
+  }
+
+  throw new HttpError(409, "That checklist is busy. Try again.");
 }));
 
 eventsRouter.patch("/:id", route(async (req, res) => {

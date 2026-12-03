@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { withToday } from "../calendar.js";
 import { events, sessions, tasks, users } from "../db.js";
 import { toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
@@ -40,7 +41,7 @@ meRouter.patch("/", route(async (req, res) => {
     { $set: patch },
     { returnDocument: "after" }
   );
-  res.json({ user: toUser(updated) });
+  res.json({ user: toUser(withToday(req, updated)) });
 }));
 
 meRouter.patch("/preferences", route(async (req, res) => {
@@ -55,7 +56,7 @@ meRouter.patch("/preferences", route(async (req, res) => {
     { $set: patch },
     { returnDocument: "after" }
   );
-  res.json({ user: toUser(updated) });
+  res.json({ user: toUser(withToday(req, updated)) });
 }));
 
 meRouter.patch("/avatar", route(async (req, res) => {
@@ -69,27 +70,27 @@ meRouter.patch("/avatar", route(async (req, res) => {
     { $set: { avatar } },
     { returnDocument: "after" }
   );
-  res.json({ user: toUser(updated) });
+  res.json({ user: toUser(withToday(req, updated)) });
 }));
 
-meRouter.patch("/journey", route(async (req, res) => {
-  const characterId = asText(req.body?.characterId);
-  const userTasks = await tasks().find({ userId: req.userDoc._id }).toArray();
-  const unlocked = unlockedCharacterIds(
-    characterStats({ user: req.userDoc, tasks: userTasks })
-  );
-  if (!characterId || !unlocked.includes(characterId)) {
-    throw new HttpError(409, "That runner is still locked.");
-  }
+  meRouter.patch("/journey", route(async (req, res) => {
+    const characterId = asText(req.body?.characterId);
+    const userTasks = await tasks().find({ userId: req.userDoc._id }).toArray();
+    const unlocked = unlockedCharacterIds(
+      characterStats({ user: withToday(req, req.userDoc), tasks: userTasks })
+    );
+    if (!characterId || !unlocked.includes(characterId)) {
+      throw new HttpError(409, "That runner is still locked.");
+    }
 
-  const journey = { ...journeyOf(req.userDoc), characterId };
-  const updated = await users().findOneAndUpdate(
-    { _id: req.userDoc._id },
-    { $set: { journey } },
-    { returnDocument: "after" }
-  );
-  res.json({ user: toUser(updated) });
-}));
+    const journey = { ...journeyOf(req.userDoc), characterId };
+    const updated = await users().findOneAndUpdate(
+      { _id: req.userDoc._id },
+      { $set: { journey } },
+      { returnDocument: "after" }
+    );
+    res.json({ user: toUser(withToday(req, updated)) });
+  }));
 
 meRouter.delete("/", route(async (req, res) => {
   const userId = req.userDoc._id;

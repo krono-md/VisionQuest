@@ -88,12 +88,24 @@ function keysFor(dates, frequency) {
 
 function gapOk(prevKey, key, frequency) {
   if (frequency === "weekly") {
-    return Number(key.split("W")[1]) - Number(prevKey.split("W")[1]) === 1;
+    // Compare real week starts: a bare week number restarts every January.
+    return dayDiff(weekStartISO(prevKey), weekStartISO(key)) === 7;
   }
   return dayDiff(prevKey, key) === 1;
 }
 
-export function computeStreak(completedDates = [], frequency = "daily") {
+const WEEK_KEY_PATTERN = /^(\d{4})-W(\d{2})$/;
+
+function weekStartISO(weekKeyValue) {
+  const match = WEEK_KEY_PATTERN.exec(weekKeyValue ?? "");
+  if (!match) return weekKeyValue;
+  const jan4 = new Date(Date.UTC(Number(match[1]), 0, 4, 12));
+  const jan4Day = (jan4.getUTCDay() + 6) % 7;
+  const monday = new Date(jan4.getTime() - jan4Day * 86400000 + (Number(match[2]) - 1) * 7 * 86400000);
+  return monday.toISOString().slice(0, 10);
+}
+
+export function computeStreak(completedDates = [], frequency = "daily", today = undefined) {
   if (!completedDates.length) return { current: 0, longest: 0 };
 
   const keys = keysFor(completedDates, frequency);
@@ -105,11 +117,13 @@ export function computeStreak(completedDates = [], frequency = "daily") {
     if (run > longest) longest = run;
   }
 
+  // `today` is the user's local day; a single reviewer can leave it unset.
+  const todayKey = typeof today === "string" ? today : todayISO();
   const last = keys[keys.length - 1];
   const anchor =
     frequency === "weekly"
-      ? weekKey(isoDaysAgo(7)) <= weekKey(todayISO()) && (last === weekKey(todayISO()) || last === weekKey(isoDaysAgo(7)))
-      : last === todayISO() || last === isoDaysAgo(1);
+      ? weekStartISO(last) >= weekStartISO(weekKey(isoDaysAgo(7, todayKey)))
+      : last === todayKey || last === isoDaysAgo(1, todayKey);
 
   let current = 0;
   if (anchor) {
@@ -189,8 +203,8 @@ function forgivenDays(days, allow = 0) {
   return [...filled].sort();
 }
 
-export function computeActivityStreak(tasks = [], forgiveGaps = 0) {
-  return computeStreak(forgivenDays(Object.keys(completionCounts(tasks)), forgiveGaps), "daily");
+export function computeActivityStreak(tasks = [], forgiveGaps = 0, today = undefined) {
+  return computeStreak(forgivenDays(Object.keys(completionCounts(tasks)), forgiveGaps), "daily", today);
 }
 
 export function nextStreakMilestone(current = 0) {
@@ -229,6 +243,7 @@ export const BADGES = [
   { id: "tasks-50", name: "Taskmaster", description: "Complete 50 tasks" },
   { id: "first-event", name: "Planner", description: "Create your first event" },
   { id: "event-ready", name: "Event Ready", description: "Finish an event checklist" },
+  { id: "first-photo", name: "Shutterbug", description: "Add your first photo to an event album" },
   { id: "collector-10", name: "Pack Rat", description: "Collect 10 trail items" },
   { id: "rare-finder", name: "Rare Air", description: "Find a rare item or better" },
   { id: "legend-finder", name: "Legend Hunter", description: "Find a legendary item" },
@@ -265,6 +280,7 @@ export function earnedBadgeIds({ user, tasks, events }) {
   if (events.some((e) => e.items?.length > 0 && e.items.every((i) => i.done))) {
     earned.add("event-ready");
   }
+  if (events.some((e) => (e.photos?.length ?? 0) > 0)) earned.add("first-photo");
 
   const owned = Object.entries(user.collectibles ?? {})
     .filter(([, count]) => Number(count) > 0)

@@ -237,8 +237,10 @@ export default function Dashboard() {
     };
   }, []);
 
-  const today = todayISO();
-  const weekStart = isoDaysAgo((new Date().getDay() + 6) % 7);
+  // The server projects its `today` from this device's timezone, so quests
+  // and the dashboard agree even when the server runs in another zone.
+  const today = currentUser?.today || todayISO();
+  const weekStart = isoDaysAgo((new Date(`${today}T12:00:00`).getDay() + 6) % 7, today);
   const firstName = currentUser?.name?.trim().split(/\s+/)[0] || "there";
 
   const weekQuests = userTasks.filter((task) => {

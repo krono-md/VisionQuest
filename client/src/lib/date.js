@@ -9,7 +9,12 @@ export function todayISO() {
   return toISO(new Date());
 }
 
-export function isoDaysAgo(days) {
+export function isoDaysAgo(days, fromISO = null) {
+  if (fromISO) {
+    const d = new Date(`${fromISO}T12:00:00`);
+    d.setDate(d.getDate() - days);
+    return toISO(d);
+  }
   const d = new Date();
   d.setDate(d.getDate() - days);
   return toISO(d);

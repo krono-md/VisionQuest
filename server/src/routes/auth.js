@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { withToday } from "../calendar.js";
 import { events, sessions, tasks, users } from "../db.js";
 import { toEvent, toTask, toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
@@ -19,7 +20,7 @@ import { uid } from "../../../client/src/lib/id.js";
 
 export const authRouter = Router();
 
-async function payloadFor(userId, token) {
+async function payloadFor(req, userId, token) {
   const [user, taskDocs, eventDocs] = await Promise.all([
     users().findOne({ _id: userId }),
     tasks().find({ userId }).sort({ createdAt: 1 }).toArray(),
@@ -27,7 +28,7 @@ async function payloadFor(userId, token) {
   ]);
   return {
     token,
-    user: toUser(user),
+    user: toUser(withToday(req, user)),
     tasks: taskDocs.map(toTask),
     events: eventDocs.map(toEvent),
   };
@@ -67,7 +68,7 @@ authRouter.post("/register", route(async (req, res) => {
 
   await tasks().insertMany(starterTasks(user._id));
   const token = await createSession(user._id);
-  res.status(201).json(await payloadFor(user._id, token));
+  res.status(201).json(await payloadFor(req, user._id, token));
 }));
 
 authRouter.post("/login", route(async (req, res) => {
@@ -80,7 +81,7 @@ authRouter.post("/login", route(async (req, res) => {
   }
 
   const token = await createSession(user._id);
-  res.json(await payloadFor(user._id, token));
+  res.json(await payloadFor(req, user._id, token));
 }));
 
 authRouter.post("/demo", route(async (req, res) => {
@@ -88,7 +89,7 @@ authRouter.post("/demo", route(async (req, res) => {
 
   if (existing && existing.demoVersion === DEMO_VERSION) {
     const token = await createSession(existing._id);
-    res.json(await payloadFor(existing._id, token));
+    res.json(await payloadFor(req, existing._id, token));
     return;
   }
 
@@ -108,7 +109,7 @@ authRouter.post("/demo", route(async (req, res) => {
   await events().insertMany(seeded.events);
 
   const token = await createSession(seeded.user._id);
-  res.json(await payloadFor(seeded.user._id, token));
+  res.json(await payloadFor(req, seeded.user._id, token));
 }));
 
 authRouter.post("/logout", requireAuth, route(async (req, res) => {
@@ -122,7 +123,7 @@ authRouter.get("/session", requireAuth, route(async (req, res) => {
     events().find({ userId: req.userDoc._id }).sort({ createdAt: 1 }).toArray(),
   ]);
   res.json({
-    user: toUser(req.userDoc),
+    user: toUser(withToday(req, req.userDoc)),
     tasks: taskDocs.map(toTask),
     events: eventDocs.map(toEvent),
   });

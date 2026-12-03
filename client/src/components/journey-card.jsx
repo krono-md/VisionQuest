@@ -39,7 +39,8 @@ export default function JourneyCard({
 }) {
   const { currentUser, preferences, userTasks, lastAward, clearLastAward, toggleTaskComplete } =
     useApp();
-  const today = todayISO();
+  // Quest days follow the user's zone, which the server reports as `today`.
+  const today = currentUser?.today || todayISO();
   const totalMeters = totalDistanceForUser(currentUser);
   const todayMeters = todayDistanceForUser(currentUser);
   const earnedToday =

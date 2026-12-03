@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Award, CalendarDays, ListPlus, RotateCcw, Trash2, Zap } from "lucide-react";
 
 import { api, ApiError, clearToken, getToken, saveToken } from "@/lib/api";
@@ -32,8 +32,12 @@ function showError(error) {
 
 export function AppProvider({ children }) {
   const [state, setState] = useState({ user: null, tasks: [], events: [] });
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const [ready, setReady] = useState(() => !getToken());
   const [lastAward, setLastAward] = useState(null);
+  // Quest ids whose toggle is in flight, so one quest can never toggle twice.
+  const [pendingTaskIds, setPendingTaskIds] = useState(() => new Set());
 
   useEffect(() => {
     if (!getToken()) {
@@ -83,11 +87,15 @@ export function AppProvider({ children }) {
     setState((prev) => ({ ...prev, user }));
   }
 
-  function applyAuthPayload(payload) {
-    saveToken(payload.token);
-    setState({ user: payload.user, tasks: payload.tasks, events: payload.events });
-    setLastAward(null);
-  }
+function applySession(payload) {
+ setState({ user: payload.user, tasks: payload.tasks, events: payload.events });
+}
+
+function applyAuthPayload(payload) {
+ saveToken(payload.token);
+ applySession(payload);
+ setLastAward(null);
+}
 
   function notifyBadges(ids = [], user) {
     if (!ids.length || !preferencesOf(user).badgeAlerts) return;
@@ -219,16 +227,23 @@ export function AppProvider({ children }) {
 
   async function toggleTaskComplete(taskId) {
     const task = state.tasks.find((item) => item.id === taskId);
-    if (!task) return;
+    if (!task || pendingTaskIds.has(taskId)) return;
 
-    const activityBefore = userActivityStreak(state.user, state.tasks).current;
+    const activityBefore = userActivityStreak(state.user, state.tasks, state.user?.today).current;
     let result;
+ setPendingTaskIds((prev) => new Set(prev).add(taskId));
 
     try {
       result = await api.toggleTask(taskId);
     } catch (error) {
       showError(error);
       return;
+    } finally {
+      setPendingTaskIds((prev) => {
+        const next = new Set(prev);
+        next.delete(taskId);
+        return next;
+      });
     }
 
     setState((prev) => ({
@@ -475,27 +490,72 @@ export function AppProvider({ children }) {
     }
   }
 
+  // Checklist writes are queued per event: the server replaces the whole list,
+  // so firing two at once would let the later one erase the earlier change.
+  const checklistQueueRef = useRef(new Map());
+
+  function queueChecklistWrite(eventId, request) {
+    const queue = checklistQueueRef.current.get(eventId) ?? { chain: Promise.resolve(), send: null };
+    const previous = queue.send;
+
+    const send = async () => {
+      if (previous) {
+        try {
+          await previous;
+        } catch {
+          // The failed write already surfaced its own error.
+        }
+      }
+
+      let result;
+      try {
+        result = await request();
+      } catch (error) {
+        showError(error);
+        // Re-sync so the list shows what the server actually stored.
+        api.session().then(applySession).catch(() => {});
+        throw error;
+      }
+
+      if (!result) return;
+
+    const { event: saved, user, newBadges } = result;
+      setState((prev) => ({
+        ...prev,
+        user,
+        events: prev.events.map((item) => (item.id === eventId ? saved : item)),
+      }));
+      notifyBadges(newBadges, user);
+    };
+
+    queue.send = send;
+    queue.chain = queue.chain.then(send, send).catch(() => {});
+    checklistQueueRef.current.set(eventId, queue);
+    return queue.chain;
+  }
+
+  function eventItemsNow(eventId) {
+    return stateRef.current.events.find((item) => item.id === eventId)?.items ?? null;
+  }
+
   function addEventItem(eventId, text) {
-    const event = state.events.find((item) => item.id === eventId);
-    if (!event) return;
-    const items = [...event.items, { id: uid(), text, done: false }];
-    updateEvent(eventId, { items });
+    queueChecklistWrite(eventId, () => {
+      const items = eventItemsNow(eventId);
+      if (!items) return null;
+      return api.updateEvent(eventId, { items: [...items, { id: uid(), text, done: false }] });
+    });
   }
 
   function toggleEventItem(eventId, itemId) {
-    const event = state.events.find((item) => item.id === eventId);
-    if (!event) return;
-    const items = event.items.map((item) =>
-      item.id === itemId ? { ...item, done: !item.done } : item
-    );
-    updateEvent(eventId, { items });
+    queueChecklistWrite(eventId, () => api.toggleEventItem(eventId, itemId));
   }
 
   function removeEventItem(eventId, itemId) {
-    const event = state.events.find((item) => item.id === eventId);
-    if (!event) return;
-    const items = event.items.filter((item) => item.id !== itemId);
-    updateEvent(eventId, { items });
+    queueChecklistWrite(eventId, () => {
+      const items = eventItemsNow(eventId);
+      if (!items) return null;
+      return api.updateEvent(eventId, { items: items.filter((item) => item.id !== itemId) });
+    });
   }
 
   const value = {

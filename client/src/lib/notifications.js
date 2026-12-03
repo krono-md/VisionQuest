@@ -19,7 +19,8 @@ function pastWords(days) {
   return days === 1 ? "yesterday" : days + " days ago";
 }
 
-export function relativeDayLabel(iso, today = todayISO()) {
+export function relativeDayLabel(iso, today = null) {
+  if (typeof today !== "string") today = todayISO();
   const days = dayDiff(today, iso);
   if (days <= 0) return "Today";
   if (days === 1) return "Tomorrow";
@@ -33,7 +34,9 @@ function eventTiming(days, started) {
   return "In " + days + "d";
 }
 
-export function buildNotifications(tasks = [], events = [], today = todayISO()) {
+export function buildNotifications(tasks = [], events = [], today = null) {
+  // `today` is the user's local day so overdue and due-today agree with quests.
+  if (typeof today !== "string") today = todayISO();
   const openTasks = tasks.filter((task) => !isTaskDone(task, today));
   const leading = [];
   const upcoming = [];
@@ -78,7 +81,7 @@ export function buildNotifications(tasks = [], events = [], today = todayISO()) 
   const activeToday = tasks.some((task) =>
     (task.completedDates ?? []).includes(today)
   );
-  const streak = computeActivityStreak(tasks);
+  const streak = computeActivityStreak(tasks, 0, today);
   const streakAtRisk =
     streak.current > 1 && !activeToday && todayOpen.length > 0;
 

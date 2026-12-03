@@ -883,10 +883,18 @@ html[data-reduce-motion="true"] *::after {
   }
 
   .vq-badge-row + .vq-badge-row {
+    /* Nest rows so every edge gap equals --vq-hex-gap: diagonal neighbours
+       sit at half a step across and 0.866 * (hex + gap) down. */
     margin-top: calc(
       (100% - 2 * var(--vq-hex-gap)) / 3 * -0.2887 +
-        var(--vq-hex-gap) * 0.5
+        var(--vq-hex-gap) * 0.866
     );
+  }
+
+  .vq-badge-row + .vq-badge-row.vq-badge-row--stacked {
+    /* Same vertical axis as the row above: no interlock, so keep one full gap
+       between the bottom and top vertices instead. */
+    margin-top: var(--vq-hex-gap);
   }
 
   .vq-badge-hex {
