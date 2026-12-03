@@ -71,6 +71,8 @@ async function ensureIndexes() {
   await events().updateMany({ __v: { $exists: false } }, { $set: { __v: 0 } });
 
   await Promise.all([
+    // Shared across API instances; expired buckets fall out of the window.
+    db().collection("rate_limits").createIndex({ resetAt: 1 }, { expireAfterSeconds: 0 }),
     tasks().createIndex({ userId: 1 }),
     events().createIndex({ userId: 1 }),
     sessions().createIndex({ token: 1 }, { unique: true }),

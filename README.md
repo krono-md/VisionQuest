@@ -1,4 +1,3 @@
-
 ## Local setup
 
 ```bash
@@ -9,7 +8,7 @@ cd ../server
 npm install
 ```
 
-## run 
+## Run
 
 ```bash
 # terminal 1
@@ -22,3 +21,4 @@ npm start
 cd client
 npm run dev
 ```
+

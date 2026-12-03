@@ -71,7 +71,13 @@ export async function destroySession(token) {
 export async function requireAuth(req, res, next) {
   try {
     const token = readCookie(req, SESSION_COOKIE);
-    if (!token) throw new HttpError(401, "Sign in to continue.");
+    if (!token) {
+      // A browser left over from the older token build still holds the CSRF
+      // cookie. Clearing it sends the client back to the sign-in screen
+      // instead of a dashboard that cannot load.
+      if (readCookie(req, CSRF_COOKIE)) clearSession(req, res);
+      throw new HttpError(401, "Sign in to continue.");
+    }
 
     if (UNSAFE_METHODS.has(req.method) && !req.path.startsWith("/auth/login")) {
       const sent = req.get(CSRF_HEADER) ?? "";

@@ -1,41 +1,73 @@
-// Small in-memory limiter. One process only — good enough for a single
-// Render instance. Swap for Redis if the API is ever scaled horizontally.
+import { db } from "./db.js";
 
+// Rate limit buckets live in MongoDB so every API instance shares them. A
+// request keys a bucket by limiter name and client IP; a TTL index on
+// resetAt lets Mongo discard closed windows.
 const WINDOW_MS = 15 * 60 * 1000;
-const MAX_BUCKETS = 5000;
-const buckets = new Map();
+const COLLECTION = "rate_limits";
 
-function prune(now) {
-  for (const [key, bucket] of buckets) {
-    if (bucket.resetAt <= now) buckets.delete(key);
-  }
+function limits() {
+ return db().collection(COLLECTION);
+}
+
+export async function ensureRateLimitIndexes() {
+ await limits().createIndex({ resetAt: 1 }, { expireAfterSeconds: 0 });
+}
+
+async function consume(key, windowMs) {
+ const now = new Date();
+ const resetAt = new Date(now.getTime() + windowMs);
+ // One atomic upsert keeps two instances from overwriting each other's
+ // counts, and lets an expired (or TTL-removed) bucket start a new window.
+ const expired = {
+ $or: [{ $eq: [{ $type: "$resetAt" }, "missing"] }, { $lte: ["$resetAt", now] }],
+ };
+
+ return await limits().findOneAndUpdate(
+ { _id: key },
+ [
+ {
+ $set: {
+ count: { $cond: [expired, 1, { $add: [{ $ifNull: ["$count", 0] }, 1] }] },
+ resetAt: { $cond: [expired, resetAt, { $ifNull: ["$resetAt", resetAt] }] },
+ },
+ },
+ ],
+ { upsert: true, returnDocument: "after" }
+ );
 }
 
 export function rateLimit({ name, max, windowMs = WINDOW_MS, message }) {
-  return function limit(req, res, next) {
-    const ip = req.ip || req.socket?.remoteAddress || "unknown";
-    const key = `${name}:${ip}`;
-    const now = Date.now();
+ return async function limit(req, res, next) {
+ const ip = req.ip || req.socket?.remoteAddress || "unknown";
+ const key = `${name}:${ip}`;
 
-    let bucket = buckets.get(key);
-    if (!bucket || bucket.resetAt <= now) {
-      bucket = { count: 0, resetAt: now + windowMs };
-      buckets.set(key, bucket);
-      if (buckets.size > MAX_BUCKETS) prune(now);
-    }
+ let bucket;
+ try {
+ bucket = await consume(key, windowMs);
+ } catch (error) {
+ // A database hiccup must not lock every visitor out of the app.
+ console.error("Rate limit check failed:", error.message);
+ next();
+ return;
+ }
 
-    bucket.count += 1;
-    if (bucket.count > max) {
-      const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-      res.set("Retry-After", String(retryAfter));
-      res.status(429).json({ error: message ?? "Too many attempts. Try again later." });
-      return;
-    }
+ if (!bucket) {
+ next();
+ return;
+ }
 
-    next();
-  };
+ if (bucket.count > max) {
+ const retryAfter = Math.max(1, Math.ceil((bucket.resetAt.getTime() - Date.now()) / 1000));
+ res.set("Retry-After", String(retryAfter));
+ res.status(429).json({ error: message ?? "Too many attempts. Try again later." });
+ return;
+ }
+
+ next();
+ };
 }
 
-export function resetRateLimits() {
-  buckets.clear();
+export async function resetRateLimits() {
+ await limits().deleteMany({});
 }

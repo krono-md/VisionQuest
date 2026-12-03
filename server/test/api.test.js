@@ -1,20 +1,23 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { once } from "node:events";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 
 import { MongoClient } from "mongodb";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const serverRoot = path.resolve(here, "..");
-const PORT = 4123;
-const BASE = `http://127.0.0.1:${PORT}/api`;
 const MONGO_URL = process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017";
 const TEST_DB = "visionquest_test";
 
-let child;
+// The config module reads these at import time, so set them before loading it.
+process.env.MONGODB_DB = TEST_DB;
+process.env.NODE_ENV = "test";
+process.env.PHOTO_STORAGE = "mongodb";
+
+const { createApp } = await import("../src/app.js");
+const { closeDatabase, connectDatabase } = await import("../src/db.js");
+const { ensureUploadDir } = await import("../src/photos.js");
+
+let BASE;
+let server;
 let jar = {};
 let ownerJar = {};
 let firstJar = {};
@@ -56,42 +59,29 @@ function setCookies(response) {
   return response.headers.getSetCookie();
 }
 
-async function waitForHealth() {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    try {
-      const response = await fetch(`${BASE}/health`);
-      if (response.ok) return;
-    } catch {
-      // The server is still starting.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error("The test API did not start.");
-}
-
 before(async () => {
-  const client = new MongoClient(MONGO_URL, { serverSelectionTimeoutMS: 4000 });
-  await client.connect();
-  await client.db(TEST_DB).dropDatabase();
-  await client.close();
+ const client = new MongoClient(MONGO_URL, { serverSelectionTimeoutMS: 4000 });
+ await client.connect();
+ await client.db(TEST_DB).dropDatabase();
+ await client.close();
 
-  child = spawn(process.execPath, ["src/index.js"], {
-    cwd: serverRoot,
-    env: { ...process.env, PORT: String(PORT), MONGODB_DB: TEST_DB, NODE_ENV: "test" },
-    stdio: ["ignore", "ignore", "inherit"],
-  });
-  await waitForHealth();
+ await connectDatabase();
+ await ensureUploadDir();
+ server = createApp().listen(0);
+ await once(server, "listening");
+ BASE = `http://127.0.0.1:${server.address().port}/api`;
 });
 
 after(async () => {
-  if (child && child.exitCode === null) {
-    child.kill();
-    await once(child, "exit").catch(() => {});
-  }
-  const client = new MongoClient(MONGO_URL, { serverSelectionTimeoutMS: 4000 });
-  await client.connect();
-  await client.db(TEST_DB).dropDatabase();
-  await client.close();
+ if (server) {
+ await new Promise((resolve) => server.close(resolve));
+ }
+ await closeDatabase();
+
+ const client = new MongoClient(MONGO_URL, { serverSelectionTimeoutMS: 4000 });
+ await client.connect();
+ await client.db(TEST_DB).dropDatabase();
+ await client.close();
 });
 
 test("register issues an httpOnly session cookie, never a token in the body", async () => {
@@ -229,10 +219,109 @@ test("demo visitors get private copies", async () => {
   assert.equal(passwordLogin.status, 401);
 });
 
+test("a stale CSRF cookie without a session is cleared", async () => {
+  const response = await fetch(`${BASE}/auth/session`, { headers: { cookie: "vq_csrf=leftover" } });
+  assert.equal(response.status, 401);
+  const cleared = response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]);
+  assert.deepEqual(cleared, ["vq_session=", "vq_csrf="]);
+});
+
+test("a stale editor save keeps rows added elsewhere", async () => {
+  jar = ownerJar;
+  const created = await call("/events", {
+    method: "POST",
+    body: { title: "Shared list", eventType: "Other", startDate: "2026-12-03", items: [{ id: "itemone01", text: "Keep" }] },
+  });
+  assert.equal(created.status, 201);
+  const eventId = created.body.event.id;
+
+  await call(`/events/${eventId}/items`, { method: "POST", body: { id: "itemtwo02", text: "Added elsewhere" } });
+  await call(`/events/${eventId}/items/itemone01/toggle`, { method: "POST", body: {} });
+
+  // The editor still shows the list it opened: one row, unticked.
+  const saved = await call(`/events/${eventId}`, {
+    method: "PATCH",
+    body: { title: "Shared list", items: [{ id: "itemone01", text: "Keep", done: false }] },
+  });
+  const items = saved.body.event.items.map((item) => `${item.id}:${item.done}`).sort();
+  assert.deepEqual(items, ["itemone01:true", "itemtwo02:false"]);
+});
+
+test("a malformed body gets a JSON error instead of the SPA page", async () => {
+ const response = await fetch(`${BASE}/auth/login`, {
+ method: "POST",
+ headers: { "content-type": "application/json" },
+ body: "{",
+ });
+ assert.equal(response.status, 400);
+ assert.match(response.headers.get("content-type") ?? "", /application\/json/);
+ const body = await response.json();
+ assert.ok(typeof body.error === "string" && body.error.length > 0);
+});
+
 test("logout clears the session", async () => {
   jar = ownerJar;
   const response = await call("/auth/logout", { method: "POST", body: {} });
   assert.equal(response.status, 200);
   const session = await call("/auth/session");
   assert.equal(session.status, 401);
+});
+test("local photo storage is refused in production and on ephemeral hosts", async () => {
+ const { resolvePhotoStorage } = await import("../src/photo-storage.js");
+ const base = { configured: "local", cloudinaryReady: false };
+ assert.equal(resolvePhotoStorage({ ...base, production: false, ephemeralHost: false }).storage, "local");
+ assert.deepEqual(resolvePhotoStorage({ ...base, production: true, ephemeralHost: false }), {
+ storage: "mongodb",
+ ignoredLocal: true,
+ });
+ assert.deepEqual(resolvePhotoStorage({ ...base, production: false, ephemeralHost: true }), {
+ storage: "mongodb",
+ ignoredLocal: true,
+ });
+ assert.equal(resolvePhotoStorage({ ...base, cloudinaryReady: true }).storage, "cloudinary");
+});
+
+test("rate limit buckets are shared through MongoDB", async () => {
+ const { rateLimit, resetRateLimits } = await import("../src/rate-limit.js");
+ await resetRateLimits();
+
+ const name = `persist-${Date.now()}`;
+ const request = { ip: "203.0.113.9", socket: {} };
+ const run = async (limiter) => {
+ let allowed = false;
+ const response = {
+ statusCode: 200,
+ headers: {},
+ set(key, value) {
+ this.headers[key] = value;
+ return this;
+ },
+ status(code) {
+ this.statusCode = code;
+ return this;
+ },
+ json(body) {
+ this.body = body;
+ return this;
+ },
+ };
+ await limiter(request, response, () => {
+ allowed = true;
+ });
+ return { allowed, response };
+ };
+
+ const firstLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
+ assert.equal((await run(firstLimiter)).allowed, true);
+ assert.equal((await run(firstLimiter)).allowed, true);
+ const blocked = await run(firstLimiter);
+ assert.equal(blocked.allowed, false);
+ assert.equal(blocked.response.statusCode, 429);
+ assert.ok(Number(blocked.response.headers["Retry-After"]) > 0);
+
+ // A second limiter instance reads the same bucket, as another API would.
+ const secondLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
+ assert.equal((await run(secondLimiter)).allowed, false);
+
+ await resetRateLimits();
 });

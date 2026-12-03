@@ -6,6 +6,7 @@ import { v2 as cloudinary } from "cloudinary";
 
 import { db, events, users } from "./db.js";
 import { HttpError } from "./http.js";
+import { isEphemeralHost, resolvePhotoStorage } from "./photo-storage.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,14 +36,18 @@ if (process.env.CLOUDINARY_URL && !hasCloudinaryCredentials) {
   );
 }
 
-// Mongo is the default so photos survive redeploys on hosts with ephemeral disks.
-// Cloudinary takes over when configured; "local" (a disk folder) is opt-in only.
+// Mongo is the default so photos survive redeploys on hosts with ephemeral
+// disks. Cloudinary takes over when configured; "local" (a disk folder) is
+// for development only and is ignored in production or on ephemeral hosts.
+export const PHOTO_STORAGE_RESOLUTION = resolvePhotoStorage({
+ configured: process.env.PHOTO_STORAGE,
+ cloudinaryReady: hasCloudinaryCredentials,
+ production: process.env.NODE_ENV === "production",
+ ephemeralHost: isEphemeralHost(),
+});
 
-export const PHOTO_STORAGE = hasCloudinaryCredentials
- ? "cloudinary"
- : process.env.PHOTO_STORAGE === "local"
- ? "local"
- : "mongodb";
+export const PHOTO_STORAGE = PHOTO_STORAGE_RESOLUTION.storage;
+export const IGNORED_LOCAL_STORAGE = PHOTO_STORAGE_RESOLUTION.ignoredLocal;
 
 const FILES_COLLECTION = "photo_files";
 const files = () => db().collection(FILES_COLLECTION);
