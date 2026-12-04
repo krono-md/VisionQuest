@@ -31,6 +31,8 @@ const FREQUENCY_LABEL = {
   "one-time": "One-time",
 };
 
+const COLLECTIBLE_BANNER_MS = 3200;
+
 function LootIcon({ item }) {
   const Icon = collectibleIcon(item);
   return (
@@ -80,7 +82,9 @@ export default function JourneyCard({
   const [runSpec, setRunSpec] = useState(null);
   const [gain, setGain] = useState(null);
   const [regionBanner, setRegionBanner] = useState(null);
+  const [collectibleBanner, setCollectibleBanner] = useState(null);
   const regionBannerTimer = useRef(0);
+  const collectibleBannerTimer = useRef(0);
   const visibleQuests = visibleTaskIds
     .map((id) => tasks.find((task) => task.id === id))
     .filter(Boolean);
@@ -101,7 +105,13 @@ export default function JourneyCard({
   const isCelebrating = runState === "celebrating";
   const timerRef = useRef(0);
 
-  useEffect(() => () => window.clearTimeout(regionBannerTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(regionBannerTimer.current);
+      window.clearTimeout(collectibleBannerTimer.current);
+    },
+    []
+  );
 
   function handleRegionEnter(region) {
     setRegionBanner(region);
@@ -109,8 +119,28 @@ export default function JourneyCard({
     regionBannerTimer.current = window.setTimeout(() => setRegionBanner(null), 3200);
   }
 
+  function showCollectibleBanner(award) {
+    window.clearTimeout(collectibleBannerTimer.current);
+
+    if (award?.drop) {
+      setCollectibleBanner({ kind: "drop", drop: award.drop });
+    } else if (award?.collectibleCapped) {
+      setCollectibleBanner({ kind: "cap" });
+    } else {
+      setCollectibleBanner(null);
+      return;
+    }
+
+    collectibleBannerTimer.current = window.setTimeout(
+      () => setCollectibleBanner(null),
+      COLLECTIBLE_BANNER_MS
+    );
+  }
+
   useEffect(() => {
     if (lastAward) return;
+    window.clearTimeout(collectibleBannerTimer.current);
+    setCollectibleBanner(null);
     setDisplayTotal(totalMeters);
     setGain(null);
     setRunState("idle");
@@ -144,6 +174,7 @@ export default function JourneyCard({
     const before = lastAward.totalBefore;
     const after = lastAward.totalAfter;
     setGain(lastAward);
+    showCollectibleBanner(lastAward);
 
     function settle() {
       window.clearTimeout(timerRef.current);
@@ -279,22 +310,23 @@ export default function JourneyCard({
           </span>
         )}
 
-        {gain?.drop && (
+        {collectibleBanner?.kind === "drop" && (
           <span
+            key={collectibleBanner.drop.itemId}
             role="status"
             aria-live="polite"
             className="vq-cutscene-loot absolute bottom-3 left-4 z-30 inline-flex min-h-8 max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full px-2.5 text-[0.64rem] font-semibold"
-            style={{ "--loot-color": rarityById(gain.drop.rarity).color }}
+            style={{ "--loot-color": rarityById(collectibleBanner.drop.rarity).color }}
           >
-            <LootIcon item={gain.drop} />
-            <span className="truncate">{gain.drop.name}</span>
+            <LootIcon item={collectibleBanner.drop} />
+            <span className="truncate">{collectibleBanner.drop.name}</span>
             <span className="vq-cutscene-loot-rarity shrink-0">
-              {rarityById(gain.drop.rarity).name}
+              {rarityById(collectibleBanner.drop.rarity).name}
             </span>
           </span>
         )}
 
-        {gain?.collectibleCapped && (
+        {collectibleBanner?.kind === "cap" && (
           <span
             role="status"
             aria-live="polite"
