@@ -148,7 +148,7 @@ export default function QuestRunCutscene({ award, task, onClose }) {
       <RunScene
         variant="cutscene"
         characterId={character.id}
-        meters={after}
+        meters={displayTotal}
         run={runSpec}
         celebrating={phase === "celebrating" || (reduceMotion && phase === "complete")}
         reduceMotion={reduceMotion}
@@ -185,6 +185,9 @@ export default function QuestRunCutscene({ award, task, onClose }) {
                 <span className="vq-cutscene-region">
                   Entering {regionBanner.name}
                 </span>
+              )}
+              {award.collectibleCapped && (
+                <span className="vq-cutscene-milestone">Daily collectible cap reached</span>
               )}
               {award.drop && (
                 <span

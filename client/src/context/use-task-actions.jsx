@@ -141,6 +141,9 @@ export function useTaskActions({
  : result.lastAward?.softCapped
  ? " · daily soft cap applied"
  : "";
+ const dropNote = result.lastAward?.collectibleCapped
+   ? " · daily collectible cap reached"
+   : "";
  const distanceNote = result.lastAward?.meters
  ? ` · ${formatDistanceGain(result.lastAward.meters)}`
  : "";
@@ -153,7 +156,7 @@ export function useTaskActions({
  ) : (
  "Quest complete"
  ),
- description: `“${result.task.title}” completed${distanceNote}${capNote}${
+ description: `“${result.task.title}” completed${distanceNote}${capNote}${dropNote}${
  streakLabel ? ` · ${streakLabel}` : ""
  }`,
  icon: Zap,

@@ -51,6 +51,7 @@ export default function RunScene({
   const trailRef = useRef(null);
   const clockRef = useRef(0);
   const regionRef = useRef(null);
+  const announcedRegionRef = useRef({ runId: null, regionId: null });
   const journeyAnchorRef = useRef(null);
 
   metersRef.current = meters;
@@ -80,6 +81,9 @@ export default function RunScene({
 
     const runStartX = worldXRef.current;
 
+    const activeRun = run && !reduce ? run : null;
+    const duration = activeRun?.durationMs ?? runDurationForMeters(10);
+
     const journeyAt = (value) => {
       const base = activeRun ? activeRun.from : metersRef.current;
       const travel = activeRun ? runProgressAt(value) : 0;
@@ -93,12 +97,28 @@ export default function RunScene({
     const themeFor = (value) => {
       const journeyMeters = journeyAt(value);
       const region = biomeSpecAt(journeyMeters);
-      if (regionRef.current && region.unlockAt > regionRef.current.unlockAt) {
+      const previousRegion = regionRef.current;
+      if (
+        activeRun &&
+        previousRegion &&
+        region.unlockAt > previousRegion.unlockAt &&
+        announcedRegionRef.current.regionId !== region.id
+      ) {
         onRegionEnterRef.current?.(region);
+        announcedRegionRef.current.regionId = region.id;
       }
       regionRef.current = region;
       return biomeThemeAt(journeyMeters);
     };
+
+    if (activeRun && announcedRegionRef.current.runId !== activeRun.id) {
+      announcedRegionRef.current = { runId: activeRun.id, regionId: null };
+    }
+    const startRegion = biomeSpecAt(journeyAt(0));
+    regionRef.current = startRegion;
+    if (activeRun && announcedRegionRef.current.regionId == null) {
+      announcedRegionRef.current.regionId = startRegion.id;
+    }
 
     let raf = 0;
     let started = 0;
@@ -109,9 +129,6 @@ export default function RunScene({
     let width = 0;
     let height = 0;
     let dpr = 1;
-
-    const activeRun = run && !reduce ? run : null;
-    const duration = activeRun?.durationMs ?? runDurationForMeters(10);
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -141,6 +158,7 @@ export default function RunScene({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       let value = 1;
+      let travel = 0;
       let speed = 0;
       let mode = "idle";
       let celebrateT = 0;
@@ -148,7 +166,7 @@ export default function RunScene({
 
       if (activeRun) {
         value = Math.min(Math.max((now - started) / duration, 0), 1);
-        const travel = runProgressAt(value);
+        travel = runProgressAt(value);
 
         const travelPx = (activeRun.to - activeRun.from) * WORLD_PX_PER_METER;
         runnerX = runStartX + travelPx * travel;
@@ -162,7 +180,7 @@ export default function RunScene({
           }
         } else if (now - lastEmit >= HUD_EMIT_MS) {
           lastEmit = now;
-          onProgressRef.current?.(value);
+          onProgressRef.current?.(travel);
         }
       } else if (celebratingRef.current) {
         mode = "celebrate";
@@ -198,7 +216,7 @@ export default function RunScene({
         resting: mode !== "run",
       });
 
-      const cam = cameraAt(value, variant, { idle: mode === "idle", time: sceneTime });
+      const cam = cameraAt(activeRun ? travel : value, variant, { idle: mode === "idle", time: sceneTime });
 
       const zoomFit = variant === "card" ? height / 200 : clamp(height / 640, 0.8, 1.35);
       drawFrame(ctx, {

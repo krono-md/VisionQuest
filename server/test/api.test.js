@@ -259,6 +259,116 @@ test("a malformed body gets a JSON error instead of the SPA page", async () => {
  assert.ok(typeof body.error === "string" && body.error.length > 0);
 });
 
+test("toggling a quest cannot reroll its collectible", async () => {
+  jar = ownerJar;
+  const created = await call("/tasks", {
+    method: "POST",
+    body: { title: "Reroll check", description: "", taskType: "habit", frequency: "daily", xpReward: 10 },
+  });
+  assert.equal(created.status, 201);
+  const taskId = created.body.task.id;
+
+  const first = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+  assert.equal(first.status, 200);
+  const expectedItem = first.body.lastAward.drop.itemId;
+  const expectedXP = first.body.user.totalXP;
+  const countOf = (user) => Object.values(user.collectibles ?? {}).reduce((sum, n) => sum + n, 0);
+  const expectedCount = countOf(first.body.user);
+
+  for (let round = 0; round < 5; round++) {
+    const reopened = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+    assert.equal(reopened.status, 200);
+    assert.equal(reopened.body.lastAward, null);
+
+    const again = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.lastAward.drop.itemId, expectedItem);
+    assert.equal(countOf(again.body.user), expectedCount);
+    assert.equal(again.body.user.totalXP, expectedXP);
+  }
+});
+
+test("collectible drops stop after the daily cap", async () => {
+  jar = {};
+  const email = `capped-${Date.now()}@example.com`;
+  const response = await fetch(`${BASE}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Capped", email, password: "secret123" }),
+  });
+  assert.equal(response.status, 201);
+  absorb(setCookies(response));
+
+  let drops = 0;
+  for (let index = 0; index < 6; index++) {
+    const created = await call("/tasks", {
+      method: "POST",
+      body: {
+        title: `Cap check ${index}`,
+        description: "",
+        taskType: "habit",
+        frequency: "daily",
+        xpReward: 10,
+      },
+    });
+    assert.equal(created.status, 201);
+    const completed = await call(`/tasks/${created.body.task.id}/toggle`, {
+      method: "POST",
+      body: {},
+    });
+    assert.equal(completed.status, 200);
+
+    if (index < 5) {
+      assert.ok(completed.body.lastAward.drop, "a drop is awarded below the cap");
+      assert.equal(completed.body.lastAward.collectibleCapped, false);
+      drops++;
+    } else {
+      assert.equal(completed.body.lastAward.drop, null);
+      assert.equal(completed.body.lastAward.collectibleCapped, true);
+    }
+  }
+
+  const session = await call("/auth/session");
+  const collected = Object.values(session.body.user.collectibles ?? {}).reduce(
+    (sum, count) => sum + count,
+    0
+  );
+  assert.equal(drops, 5);
+  assert.equal(collected, 5);
+});
+
+test("undoing a completed quest cannot farm collectibles", async () => {
+ jar = ownerJar;
+ const created = await call("/tasks", {
+ method: "POST",
+ body: { title: "Farm check", description: "", taskType: "habit", frequency: "daily", xpReward: 10 },
+ });
+ assert.equal(created.status, 201);
+ const taskId = created.body.task.id;
+
+ const completed = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+ assert.equal(completed.status, 200);
+ const before = {
+ xp: completed.body.user.totalXP,
+ collectibles: Object.values(completed.body.user.collectibles ?? {}).reduce((sum, n) => sum + n, 0),
+ };
+ const snapshot = completed.body.task;
+
+ // Delete and undo three times. The POST writes the quest back but never
+ // touches XP or collectibles, so replaying it cannot mint anything new.
+ for (let round = 0; round < 3; round++) {
+ assert.equal((await call(`/tasks/${taskId}`, { method: "DELETE" })).status, 200);
+ const restored = await call("/tasks", { method: "POST", body: snapshot });
+ assert.equal(restored.status, 201);
+ assert.equal(restored.body.task.id, taskId);
+
+ const session = await call("/auth/session");
+ const collectibles = Object.values(session.body.user.collectibles ?? {}).reduce((sum, n) => sum + n, 0);
+ assert.equal(session.body.user.totalXP, before.xp);
+ assert.equal(collectibles, before.collectibles);
+ }
+});
+
 test("logout clears the session", async () => {
   jar = ownerJar;
   const response = await call("/auth/logout", { method: "POST", body: {} });

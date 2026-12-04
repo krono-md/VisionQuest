@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Flame, MapPin, Palette, Plus, Sparkles } from "lucide-react";
+import { Ban, Check, Flame, MapPin, Palette, Plus, Sparkles } from "lucide-react";
 
 import RunScene from "@/components/run-scene";
 import { useApp } from "@/context/app-context";
@@ -21,6 +21,8 @@ import {
 } from "@/lib/journey";
 import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { isTaskDone } from "@/lib/tasks";
+import { collectibleIcon } from "@/lib/collectible-icons";
+import { rarityById } from "@/lib/collectibles";
 import { cn } from "@/lib/utils";
 
 const FREQUENCY_LABEL = {
@@ -28,6 +30,17 @@ const FREQUENCY_LABEL = {
   weekly: "Weekly",
   "one-time": "One-time",
 };
+
+function LootIcon({ item }) {
+  const Icon = collectibleIcon(item);
+  return (
+    <Icon
+      aria-hidden="true"
+      className="size-[1.05em] shrink-0"
+      style={{ color: "var(--loot-color)" }}
+    />
+  );
+}
 
 export default function JourneyCard({
   tasks,
@@ -210,7 +223,7 @@ export default function JourneyCard({
         <RunScene
           variant="card"
           characterId={character.id}
-          meters={totalMeters}
+          meters={displayTotal}
           run={runSpec}
           celebrating={isCelebrating}
           reduceMotion={Boolean(preferences.reduceMotion)}
@@ -221,7 +234,25 @@ export default function JourneyCard({
         />
 
         <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between px-4 pt-3.5 sm:px-5">
-          {nextRegion ? (
+          {regionBanner ? (
+            <span
+              role="status"
+              aria-live="polite"
+              className="vq-journey-milestone flex h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/45 bg-[#F0E3C7] px-2.5 text-[0.62rem] font-semibold text-[#2B1E0F]"
+            >
+              <Sparkles className="size-3" strokeWidth={2.2} />
+              Entering {regionBanner.name}
+            </span>
+          ) : isCelebrating && milestone ? (
+            <span
+              role="status"
+              aria-live="polite"
+              className="vq-journey-milestone flex h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/45 bg-[#F0E3C7] px-2.5 text-[0.62rem] font-semibold text-[#2B1E0F]"
+            >
+              <MapPin className="size-3" strokeWidth={2.2} />
+              {milestone.name}
+            </span>
+          ) : nextRegion ? (
             <span className="flex h-8 items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-2.5 text-[0.62rem] font-medium text-[#2B1E0F]">
               <Sparkles className="size-3" strokeWidth={2} />
               {nextRegion.name} · {formatDistance(Math.max(nextRegion.unlockAt - regionTotal, 0))} to go
@@ -248,25 +279,32 @@ export default function JourneyCard({
           </span>
         )}
 
-        {regionBanner ? (
-          <div
+        {gain?.drop && (
+          <span
             role="status"
             aria-live="polite"
-            className="vq-journey-milestone absolute left-1/2 top-[3.2rem] z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#24190E]/25 bg-[#F0E3C7] px-3 py-1.5 text-[0.64rem] font-semibold text-[#2B1E0F]"
+            className="vq-cutscene-loot absolute bottom-3 left-4 z-30 inline-flex min-h-8 max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full px-2.5 text-[0.64rem] font-semibold"
+            style={{ "--loot-color": rarityById(gain.drop.rarity).color }}
           >
-            <Sparkles className="size-3" strokeWidth={2.2} />
-            Entering {regionBanner.name}
-          </div>
-        ) : isCelebrating && milestone ? (
-          <div
+            <LootIcon item={gain.drop} />
+            <span className="truncate">{gain.drop.name}</span>
+            <span className="vq-cutscene-loot-rarity shrink-0">
+              {rarityById(gain.drop.rarity).name}
+            </span>
+          </span>
+        )}
+
+        {gain?.collectibleCapped && (
+          <span
             role="status"
             aria-live="polite"
-            className="vq-journey-milestone absolute left-1/2 top-[3.2rem] z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#24190E]/25 bg-[#F0E3C7] px-3 py-1.5 text-[0.64rem] font-semibold text-[#2B1E0F]"
+            className="absolute bottom-3 left-4 z-30 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/35 bg-[#140F08]/90 px-2.5 text-[0.62rem] font-semibold text-[#D8B66A] backdrop-blur-sm"
           >
-            <MapPin className="size-3" strokeWidth={2.2} />
-            {milestone.name}
-          </div>
-        ) : null}
+            <Ban className="size-3" strokeWidth={2.2} aria-hidden="true" />
+            Daily collectible cap reached
+          </span>
+        )}
+
       </div>
 
       <div className="px-5 pt-4">

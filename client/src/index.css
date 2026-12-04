@@ -1210,16 +1210,16 @@ html[data-reduce-motion="true"] .vq-journey-sparks {
 @keyframes vq-journey-milestone {
   0% {
     opacity: 0;
-    transform: translate(-50%, 8px) scale(0.94);
+    transform: translateY(8px) scale(0.94);
   }
   20%,
   78% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -5px) scale(0.98);
+    transform: translateY(-5px) scale(0.98);
   }
 }
 
@@ -2220,11 +2220,11 @@ opacity:1;transform:translateY(0)}
 }
 @keyframes vq-journey-milestone{
 0%{
-opacity:0;transform:translate(-50%,8px)scale(.94)}
+opacity:0;transform:translateY(8px)scale(.94)}
 20%,78%{
-opacity:1;transform:translate(-50%)scale(1)}
+opacity:1;transform:translateY(0)scale(1)}
 to{
-opacity:0;transform:translate(-50%,-5px)scale(.98)}
+opacity:0;transform:translateY(-5px)scale(.98)}
 }
 
 html:has(.vq-cutscene){overflow:hidden}

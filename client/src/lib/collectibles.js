@@ -92,23 +92,77 @@ export function collectiblesOf(user) {
   return user?.collectibles ?? {};
 }
 
+// One drop per completed quest per day, up to this many per day. The count is
+// derived from date-keyed award history, so it naturally resets at midnight.
+export const DAILY_COLLECTIBLE_CAP = 5;
+
+export function collectiblesEarnedOn(user, date) {
+  const taskIds = new Set();
+  const history = user?.collectibleHistory ?? {};
+  for (const [taskId, days] of Object.entries(history)) {
+    if (days?.[date]) taskIds.add(taskId);
+  }
+  // Awards created before history tracking still count toward today's cap.
+  const awards = user?.collectibleAwards ?? {};
+  for (const [taskId, days] of Object.entries(awards)) {
+    if (days?.[date]) taskIds.add(taskId);
+  }
+  return taskIds.size;
+}
+
 export function totalCollected(user) {
   return Object.values(collectiblesOf(user)).reduce((sum, count) => sum + (Number(count) || 0), 0);
+}
+
+function withItem(record) {
+  if (!record) return null;
+  const item = collectibleById(record.itemId);
+  if (!item) return record;
+  return {
+    itemId: item.id,
+    name: item.name,
+    rarity: record.rarity ?? item.rarity,
+    icon: item.icon,
+    flavor: item.flavor,
+    at: record.at,
+  };
+}
+
+export function rememberedCollectible(user, taskId, date) {
+  const record =
+    user?.collectibleHistory?.[taskId]?.[date] ?? user?.collectibleAwards?.[taskId]?.[date];
+  return withItem(record);
 }
 
 export function addCollectible(user, taskId, date, drop) {
   const awards = user?.collectibleAwards ?? {};
   const taskAwards = awards[taskId] ?? {};
-  if (taskAwards[date]) return user;
+  const history = user?.collectibleHistory ?? {};
+  const taskHistory = history[taskId] ?? {};
+  const remembered = taskAwards[date] ?? taskHistory[date];
+  const record = withItem(remembered ?? drop) ?? drop;
+  const stamped = { ...record, at: record.at ?? Date.now() };
+
+  // The first drop for a quest and day is kept forever. Re-completing the same
+  // day restores it instead of rolling again, so toggling cannot reroll rarity.
+  const nextHistory = taskHistory[date]
+    ? history
+    : { ...history, [taskId]: { ...taskHistory, [date]: stamped } };
+
+  if (taskAwards[date]) {
+    return { ...user, collectibleHistory: nextHistory };
+  }
+
   const counts = { ...collectiblesOf(user) };
-  counts[drop.itemId] = (counts[drop.itemId] ?? 0) + 1;
+  counts[stamped.itemId] = (counts[stamped.itemId] ?? 0) + 1;
   return {
     ...user,
     collectibles: counts,
     collectibleAwards: {
       ...awards,
-      [taskId]: { ...taskAwards, [date]: { itemId: drop.itemId, rarity: drop.rarity, at: Date.now() } },
+      [taskId]: { ...taskAwards, [date]: stamped },
     },
+    collectibleHistory: nextHistory,
   };
 }
 
@@ -118,11 +172,22 @@ export function removeCollectibles(user, taskId, dates) {
   if (!taskAwards) return user;
 
   const counts = { ...collectiblesOf(user) };
+  const history = user?.collectibleHistory ?? {};
+  const taskHistory = history[taskId] ?? {};
+  const nextTaskHistory = { ...taskHistory };
+  let historyChanged = false;
+
   for (const date of dates) {
     const record = taskAwards[date];
     if (!record) continue;
     counts[record.itemId] = Math.max(0, (counts[record.itemId] ?? 0) - 1);
     if (!counts[record.itemId]) delete counts[record.itemId];
+    // Keep the original roll as history so re-completing restores that exact
+    // item. This also backfills awards created before history was tracked.
+    if (!nextTaskHistory[date]) {
+      nextTaskHistory[date] = withItem(record) ?? record;
+      historyChanged = true;
+    }
     delete taskAwards[date];
   }
 
@@ -130,5 +195,14 @@ export function removeCollectibles(user, taskId, dates) {
   if (Object.keys(taskAwards).length) nextAwards[taskId] = taskAwards;
   else delete nextAwards[taskId];
 
-  return { ...user, collectibles: counts, collectibleAwards: nextAwards };
+  const nextHistory = historyChanged
+    ? { ...history, [taskId]: nextTaskHistory }
+    : history;
+
+  return {
+    ...user,
+    collectibles: counts,
+    collectibleAwards: nextAwards,
+    collectibleHistory: nextHistory,
+  };
 }
