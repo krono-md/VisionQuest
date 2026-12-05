@@ -377,7 +377,7 @@ export default function Profile() {
 
   return (
     <>
-      <header className="flex justify-end">
+      <header className="flex justify-end md:hidden">
         <CommandTrigger />
         <button
           type="button"
@@ -395,12 +395,14 @@ export default function Profile() {
         </button>
       </header>
 
-      <div className="relative mt-1">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-3 h-40 w-60 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.18),transparent_70%)] blur-2xl"
-        />
-        <div className="relative z-10 flex justify-center">
+      <div className="mt-1 grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.08fr)_minmax(18rem,0.92fr)] md:items-start md:gap-6">
+        <div className="min-w-0">
+          <div className="relative">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-3 h-40 w-60 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(233,184,74,0.18),transparent_70%)] blur-2xl"
+            />
+            <div className="relative z-10 flex justify-center">
           <div className="relative">
             <div
               aria-hidden
@@ -559,12 +561,13 @@ export default function Profile() {
             <span className="text-[#E9C46A]">{badgeCount}</span> of {BADGES.length}
           </p>
         </div>
-        <div className="relative">
+        <div className="relative mx-auto w-full max-w-[21rem]">
           <BadgeHoneycomb unlockedIds={unlocked} />
         </div>
-      </section>
+        </section>
+        </div>
 
-      <section className="relative mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 pb-8 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
+        <section className="relative mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 pb-8 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)] md:sticky md:top-24 md:mt-0">
         <div className="relative flex items-center justify-between gap-3">
           <div>
             <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
@@ -637,7 +640,8 @@ export default function Profile() {
             </div>
           );
         })}
-      </section>
+        </section>
+      </div>
 
       <StreakDetailDialog
         open={streakOpen}

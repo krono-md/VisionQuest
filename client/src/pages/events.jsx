@@ -55,7 +55,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
     <article
       id={`event-${event.id}`}
       className={cn(
-        "scroll-mt-7 rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)]",
+        "scroll-mt-7 rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)] md:scroll-mt-24",
         highlighted && "ring-2 ring-[#E9B84A]/60 ring-offset-2 ring-offset-[#0A0703]"
       )}
     >
@@ -328,13 +328,13 @@ export default function Events() {
           Events
         </h1>
 
-        <CommandTrigger />
+        <CommandTrigger className="md:hidden" />
 
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
           aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
-          className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+          className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 md:hidden"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
           {hasAttention && (
@@ -376,15 +376,20 @@ export default function Events() {
       </div>
 
       {viewMode === "month" ? (
-        <div className="mt-4">
-          <EventCalendar
-            events={events}
-            selectedDate={selectedDate}
-            onSelectDate={setSelectedDate}
-            today={today}
-          />
+        <div className="mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            <EventCalendar
+              events={events}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              today={today}
+            />
+          </div>
 
-          <section className="mt-5" aria-labelledby="selected-day-heading">
+          <section
+            className="mt-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:mt-0"
+            aria-labelledby="selected-day-heading"
+          >
             <div className="flex items-start justify-between gap-3">
               <h2
                 id="selected-day-heading"
@@ -436,7 +441,7 @@ export default function Events() {
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 md:items-start">
           {events.map((event) => (
             <EventCard
               key={event.id}

@@ -242,7 +242,7 @@ export default function JourneyCard({
   return (
     <section
       aria-label="Journey progress"
-      className="relative mt-6 overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/20 bg-[#0B0804] shadow-[0_28px_80px_-42px_rgba(233,184,74,0.36)]"
+      className="relative overflow-hidden rounded-[1.75rem] border border-[#E9B84A]/20 bg-[#0B0804] shadow-[0_28px_80px_-42px_rgba(233,184,74,0.36)]"
     >
       <div
         className={cn(
@@ -285,7 +285,7 @@ export default function JourneyCard({
             </span>
           ) : nextRegion ? (
             <span className="flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-2.5 py-1 text-[0.6875rem] font-medium leading-tight text-[#2B1E0F]">
-              <Sparkles className="size-3 shrink-0" strokeWidth={2} />
+              <Sparkles className="size-3 shrink-0 max-[359px]:hidden" strokeWidth={2} />
               {nextRegion.name} · {formatDistance(Math.max(nextRegion.unlockAt - regionTotal, 0))} to go
             </span>
           ) : (

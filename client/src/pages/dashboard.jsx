@@ -23,7 +23,7 @@ import {
 } from "@/lib/gamification";
 import { userActivityStreak } from "@/lib/journey";
 import { buildNotifications, relativeDayLabel } from "@/lib/notifications";
-import { sortTasksByUrgency } from "@/lib/tasks";
+import { isTaskDone, sortTasksByUrgency } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 
 function LevelRing({ level, progress, xp }) {
@@ -283,6 +283,10 @@ export default function Dashboard() {
     today
   );
 
+  const nextUpQuests = todaysQuests
+    .filter((task) => !isTaskDone(task, today))
+    .slice(0, 3);
+
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
     preferences.notificationDot && notifications.some((item) => item.attention);
@@ -302,13 +306,13 @@ export default function Dashboard() {
           </span>
         </h1>
 
-        <CommandTrigger />
+        <CommandTrigger className="md:hidden" />
 
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
           aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
-          className="relative -mr-2 mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+          className="relative -mr-2 mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 md:hidden"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
           {hasAttention && (
@@ -320,19 +324,23 @@ export default function Dashboard() {
         </button>
       </header>
 
-      <JourneyCard
-        tasks={todaysQuests}
-        streak={streak}
-        onOpenStreak={() => setStreakOpen(true)}
-        onCustomize={() => setCharacterPickerOpen(true)}
-        onViewAll={() => navigate("/quests")}
-        onAdd={() => setAddOpen(true)}
-      />
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 md:col-start-1 md:row-start-1">
+          <JourneyCard
+            tasks={todaysQuests}
+            streak={streak}
+            onOpenStreak={() => setStreakOpen(true)}
+            onCustomize={() => setCharacterPickerOpen(true)}
+            onViewAll={() => navigate("/quests")}
+            onAdd={() => setAddOpen(true)}
+          />
+        </div>
 
-      <section
-        aria-labelledby="week-heading"
-        className="relative mt-6 rounded-[1.75rem] border border-[#E9B84A]/25 bg-[#0F0B06]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] sm:p-6"
-      >
+        <aside className="min-w-0 space-y-6 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1">
+          <section
+            aria-labelledby="week-heading"
+            className="relative rounded-[1.75rem] border border-[#E9B84A]/25 bg-[#0F0B06]/80 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] sm:p-6"
+          >
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.75rem]"
@@ -371,9 +379,65 @@ export default function Dashboard() {
           <span>Week in review</span>
           <ChevronRight className="size-3.5" strokeWidth={1.9} />
         </button>
-      </section>
+          </section>
 
-      <section id="upcoming-events" className="mt-9 scroll-mt-6">
+          {nextUpQuests.length > 0 && (
+            <section className="hidden md:block rounded-[1.75rem] border border-white/[0.07] bg-[#0F0B06]/70 p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#A6977D]">
+                  Next up
+                </h2>
+                <Link
+                  to="/quests"
+                  className="rounded-full px-2 py-1 text-[0.72rem] font-medium text-[#CDB78B] transition-colors hover:text-[#F1D28D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/45"
+                >
+                  All quests
+                </Link>
+              </div>
+              <ul className="mt-3 space-y-1.5">
+                {nextUpQuests.map((task) => (
+                  <li key={task.id}>
+                    <Link
+                      to={`/quests?quest=${encodeURIComponent(task.id)}`}
+                      className="group flex min-w-0 items-center gap-3 rounded-xl px-1.5 py-2.5 transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/45"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] text-[#C9A85B]">
+                        <ListTodo className="size-[15px]" strokeWidth={1.8} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[0.8rem] font-medium leading-snug text-[#E8DDC8]">
+                          {task.title}
+                        </span>
+                        <span className="mt-0.5 block text-[0.68rem] text-[#8B8170]">
+                          {task.dueDate
+                            ? task.dueDate < today
+                              ? "Overdue"
+                              : relativeDayLabel(task.dueDate, today)
+                            : task.frequency === "weekly"
+                              ? "Weekly"
+                              : task.frequency === "daily"
+                                ? "Daily"
+                                : "Anytime"}
+                          {" · "}
+                          {task.xpReward ?? 0} XP
+                        </span>
+                      </span>
+                      <ChevronRight
+                        className="size-3.5 shrink-0 text-[#6D6354] transition-transform group-hover:translate-x-0.5 group-hover:text-[#C9A85B]"
+                        strokeWidth={1.9}
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+
+        <section
+          id="upcoming-events"
+          className="mt-2 scroll-mt-6 md:col-start-1 md:row-start-2 md:mt-0 md:scroll-mt-24"
+        >
         <div className="flex items-end justify-between gap-4">
           <h2 className="text-[1.3rem] font-semibold tracking-[-0.02em] text-[#F3EBD9]">
             Upcoming Events
@@ -393,11 +457,11 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className="no-scrollbar -mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6">
+        <div className="no-scrollbar -mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
           {upcomingEvents.length === 0 ? (
             <Link
               to="/events"
-              className="group flex h-[10.5rem] w-full flex-col justify-end rounded-[1.5rem] border border-dashed border-[#E9B84A]/20 bg-[#0E0A06]/60 p-4 transition-colors hover:border-[#E9B84A]/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+              className="group flex h-[10.5rem] w-full flex-col justify-end rounded-[1.5rem] border border-dashed border-[#E9B84A]/20 bg-[#0E0A06]/60 p-4 transition-colors hover:border-[#E9B84A]/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 md:col-span-2"
             >
               <p className="text-[1.02rem] font-semibold text-[#EDE3CF]">Nothing planned yet</p>
               <span className="mt-3 inline-flex items-center gap-1 text-[0.72rem] font-medium text-[#C9A85B]">
@@ -432,7 +496,7 @@ export default function Dashboard() {
                       ? `View event: ${event.title}, ${doneItems} of ${totalItems} checklist items complete`
                       : "View event: " + event.title
                   }
-                  className="vq-event-card relative isolate flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+                  className="vq-event-card relative isolate flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 md:h-44 md:w-auto md:min-w-0"
                 >
                   <EventCardTexture />
                   <span className="absolute left-4 top-4 z-10 rounded-full border border-[#E9B84A]/13 bg-[#E9B84A]/12 px-2.5 py-1 text-[0.75rem] font-semibold text-[#E0B04A]">
@@ -478,7 +542,8 @@ export default function Dashboard() {
             })
           )}
         </div>
-      </section>
+        </section>
+      </div>
 
       <CharacterPicker open={characterPickerOpen} onOpenChange={setCharacterPickerOpen} />
 

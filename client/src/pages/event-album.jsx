@@ -201,7 +201,7 @@ export default function EventAlbum() {
           onClickCapture={(clickEvent) => {
             viewerTriggerRef.current = clickEvent.currentTarget;
           }}
-          className="relative -mx-5 mt-4 block w-[calc(100%+2.5rem)] overflow-hidden text-left sm:-mx-6 sm:w-[calc(100%+3rem)]"
+          className="relative -mx-5 mt-4 block w-[calc(100%+2.5rem)] overflow-hidden text-left sm:-mx-6 sm:w-[calc(100%+3rem)] md:mx-0 md:w-full md:rounded-[2rem]"
         >
           <img
             src={cover.src}
@@ -223,19 +223,24 @@ export default function EventAlbum() {
           </div>
         </button>
       ) : (
-        <section className="mt-4 overflow-hidden rounded-[2rem] border border-white/[0.07] bg-[radial-gradient(120%_100%_at_15%_0%,rgba(233,184,74,0.16),transparent_55%),linear-gradient(165deg,#17110A,#0B0804)] px-6 pb-6 pt-6">
-          <p className="text-[0.63rem] font-semibold uppercase tracking-[0.2em] text-[#D9BB77]/85">
-            {dates}
-          </p>
-          <h1 className="mt-2 text-[clamp(2rem,9vw,2.5rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#FBF4E4]">
-            {event.title}
-          </h1>
+        <section className="mt-4 overflow-hidden rounded-[2rem] border border-white/[0.07] bg-[radial-gradient(120%_100%_at_15%_0%,rgba(233,184,74,0.16),transparent_55%),linear-gradient(165deg,#17110A,#0B0804)] px-6 pb-6 pt-6 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:items-center md:gap-10 md:p-8 lg:p-10">
+          <div>
+            <p className="text-[0.63rem] font-semibold uppercase tracking-[0.2em] text-[#D9BB77]/85">
+              {dates}
+            </p>
+            <h1 className="mt-2 text-[clamp(2rem,9vw,2.5rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#FBF4E4]">
+              {event.title}
+            </h1>
+            <p className="mt-4 max-w-sm text-[0.82rem] leading-6 text-[#9A8F7B]">
+              Photos stay with this event, so the day is easy to find again.
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={openPicker}
             disabled={busy > 0}
-            className="mt-8 flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-[1.35rem] border border-dashed border-[#E9B84A]/25 bg-white/[0.015] text-[#D9C6A0] transition-colors hover:border-[#E9B84A]/40 hover:bg-[#E9B84A]/[0.04] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+            className="mt-8 flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-[1.35rem] border border-dashed border-[#E9B84A]/25 bg-white/[0.015] text-[#D9C6A0] transition-colors hover:border-[#E9B84A]/40 hover:bg-[#E9B84A]/[0.04] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 md:mt-0 md:aspect-square"
           >
             <span className="grid size-14 place-items-center rounded-full bg-[#E9B84A]/10 text-[#E9C46A]">
               {busy > 0 ? (
@@ -268,7 +273,7 @@ export default function EventAlbum() {
       )}
 
       {rest.length > 0 && (
-        <div className="mt-2.5 columns-2 gap-2 [column-fill:balance]">
+        <div className="mt-2.5 columns-2 gap-2 [column-fill:balance] md:mt-4 md:columns-3 md:gap-3 xl:columns-4">
           {rest.map((photo) => {
             const photoIndex = photos.findIndex((item) => item.id === photo.id);
             return (

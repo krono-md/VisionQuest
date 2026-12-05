@@ -477,6 +477,25 @@
   }
   body {
     @apply bg-background font-sans text-foreground;
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  html {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: 6rem;
+      scroll-padding-bottom: 2rem;
+    }
   }
   ::selection {
     background: color-mix(in oklch, var(--primary) 30%, transparent);

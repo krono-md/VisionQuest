@@ -123,17 +123,17 @@ export default function EventCalendar({ events, selectedDate, onSelectDate, toda
           <ChevronLeft className="size-4" strokeWidth={2} />
         </button>
 
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-2">
           <h2
             aria-live="polite"
-            className="truncate text-[1rem] font-semibold tracking-[-0.02em] text-[#EDE3CF]"
+            className="truncate text-[0.95rem] font-semibold tracking-[-0.02em] text-[#EDE3CF] sm:text-[1rem]"
           >
             {MONTHS[view.month]} <span className="font-normal text-[#8F8574]">{view.year}</span>
           </h2>
           <button
             type="button"
             onClick={goToday}
-            className="inline-flex min-h-11 shrink-0 items-center px-1 text-[0.7rem] font-medium text-[#C9A85B] transition-colors hover:text-[#F1CE79] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+            className="inline-flex min-h-11 shrink-0 items-center px-0.5 text-[0.68rem] font-medium text-[#C9A85B] transition-colors hover:text-[#F1CE79] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40 sm:px-1 sm:text-[0.7rem]"
           >
             Today
           </button>
@@ -184,7 +184,6 @@ export default function EventCalendar({ events, selectedDate, onSelectDate, toda
               aria-label={`${day.label}, ${countLabel}`}
               className={cn(
                 "relative flex min-h-11 min-w-0 flex-col rounded-xl border p-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 sm:min-h-[4.5rem] sm:p-1.5",
-                !day.inMonth && "opacity-40",
                 selectedDay
                   ? "border-[#E9B84A]/60 bg-[#E9B84A]/[0.08]"
                   : "border-transparent hover:border-white/[0.1] hover:bg-white/[0.035]",

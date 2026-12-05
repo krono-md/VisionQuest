@@ -72,7 +72,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
     <article
       id={`quest-${task.id}`}
       className={cn(
-        "scroll-mt-7 rounded-[1.6rem] border bg-[#0D0905]/75 p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5",
+        "scroll-mt-7 rounded-[1.6rem] border bg-[#0D0905]/75 p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 md:scroll-mt-24",
         done
           ? "border-[#E9B84A]/20 hover:shadow-[0_18px_40px_-32px_rgba(233,184,74,0.6)]"
           : "border-[#E9B84A]/45 hover:border-[#E9B84A]/60 hover:shadow-[0_18px_40px_-30px_rgba(233,184,74,0.55)]",
@@ -162,7 +162,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5 max-[359px]:flex-col">
           {!done && (
             <button
               type="button"
@@ -351,13 +351,13 @@ export default function Quests() {
           Quests
         </h1>
 
-        <CommandTrigger />
+        <CommandTrigger className="md:hidden" />
 
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
           aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
-          className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+          className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 md:hidden"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
           {hasAttention && (
@@ -372,7 +372,7 @@ export default function Quests() {
       <div
         role="group"
         aria-label="Filter quests"
-        className="mt-7 grid grid-cols-5 gap-1 rounded-full border border-[#E9B84A]/35 bg-[#0B0804]/50 p-1.5"
+        className="mt-7 grid grid-cols-5 gap-1 rounded-full border border-[#E9B84A]/35 bg-[#0B0804]/50 p-1.5 md:mt-8 md:max-w-[34rem]"
       >
         {FILTERS.map((item) => (
           <button
@@ -416,7 +416,7 @@ export default function Quests() {
           </button>
         </div>
       ) : (
-        <div className="mt-5 grid gap-3.5">
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3.5 md:grid-cols-2 md:items-start md:gap-4">
           {filteredTasks.map((task) => (
             <QuestCard
               key={task.id}
