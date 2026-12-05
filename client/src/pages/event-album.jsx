@@ -46,7 +46,7 @@ export default function EventAlbum() {
   const viewerIsCover = Boolean(viewer && cover?.id === viewer.id);
 
   useEffect(() => {
-    document.title = event ? `${event.title} · VisionQuest` : "VisionQuest";
+    document.title = event ? `${event.title} · Album · VisionQuest` : "VisionQuest";
   }, [event?.title]);
 
   useEffect(() => {

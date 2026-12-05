@@ -246,7 +246,7 @@ export default function Events() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Events";
+    document.title = "Events · VisionQuest";
     return () => {
       document.title = previousTitle;
     };

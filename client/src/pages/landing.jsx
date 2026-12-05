@@ -30,7 +30,7 @@ export default function Landing() {
     const prevTitle = document.title;
     body.style.backgroundColor = "#0A0703";
     documentElement.style.colorScheme = "dark";
-    document.title = "Home";
+    document.title = "Home · VisionQuest";
     return () => {
       body.style.backgroundColor = prevBody;
       documentElement.style.colorScheme = prevScheme;

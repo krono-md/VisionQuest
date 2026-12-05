@@ -335,7 +335,7 @@ export default function Profile() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Profile";
+    document.title = "Profile · VisionQuest";
     return () => {
       document.title = previousTitle;
     };
@@ -483,7 +483,7 @@ export default function Profile() {
                 type="button"
                 onClick={() => setStreakOpen(true)}
                 aria-haspopup="dialog"
-                className="group inline-flex min-h-8 items-center gap-0.5 rounded-full px-1.5 text-[0.65rem] font-semibold text-[#8B8170] transition-colors hover:text-[#E9C46A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/45"
+                className="group inline-flex min-h-11 items-center gap-0.5 rounded-full px-2.5 text-[0.65rem] font-semibold text-[#8B8170] transition-colors hover:text-[#E9C46A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/45"
               >
                 Streak details
                 <ChevronRight

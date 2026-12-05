@@ -231,7 +231,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Dashboard";
+    document.title = "Dashboard · VisionQuest";
     return () => {
       document.title = previousTitle;
     };

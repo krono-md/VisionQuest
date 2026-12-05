@@ -160,7 +160,7 @@ export default function DateField({
   }
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="min-w-0">
       <FieldLabel optional={optional}>
         <span id={labelId}>{label}</span>
       </FieldLabel>
@@ -217,7 +217,7 @@ export default function DateField({
               type="button"
               onClick={() => setView((current) => shiftMonth(current, -1))}
               aria-label="Previous month"
-              className="grid size-8 place-items-center rounded-full text-[#A99D88] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+              className="grid size-11 place-items-center rounded-full text-[#A99D88] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
             >
               <ChevronLeft className="size-4" strokeWidth={2} />
             </button>
@@ -231,7 +231,7 @@ export default function DateField({
               type="button"
               onClick={() => setView((current) => shiftMonth(current, 1))}
               aria-label="Next month"
-              className="grid size-8 place-items-center rounded-full text-[#A99D88] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+              className="grid size-11 place-items-center rounded-full text-[#A99D88] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
             >
               <ChevronRight className="size-4" strokeWidth={2} />
             </button>
@@ -285,7 +285,7 @@ export default function DateField({
             <button
               type="button"
               onClick={() => select(today)}
-              className="rounded-full px-2 py-1 text-[0.68rem] font-semibold text-[#C9A85B] transition-colors hover:text-[#F1CE79] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2.5 text-[0.68rem] font-semibold text-[#C9A85B] transition-colors hover:text-[#F1CE79] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
             >
               Today
             </button>
@@ -294,7 +294,7 @@ export default function DateField({
               <button
                 type="button"
                 onClick={() => select("")}
-                className="rounded-full px-2 py-1 text-[0.68rem] font-medium text-[#8F8574] transition-colors hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2.5 text-[0.68rem] font-medium text-[#8F8574] transition-colors hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
               >
                 Clear
               </button>

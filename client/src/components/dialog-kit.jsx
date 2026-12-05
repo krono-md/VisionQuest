@@ -11,10 +11,10 @@ export const dialogShellClass =
   "max-w-[calc(100%-2rem)] gap-0 rounded-[1.75rem] border-[#E9B84A]/25 bg-[#0E0A06] p-0 text-[#F6EEDC] shadow-[0_50px_120px_-40px_rgba(0,0,0,0.95)] sm:max-w-[22.5rem]";
 
 export const fieldInputClass =
-  "h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 text-[0.92rem] text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#8F8574] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
+  "h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 text-base text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#8F8574] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
 
 export const fieldTextareaClass =
-  "w-full resize-none rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 py-3 text-[0.9rem] leading-relaxed text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#8F8574] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
+  "w-full resize-none rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 py-3 text-base leading-relaxed text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#8F8574] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
 
 export function DialogBackdrop() {
   return (

@@ -169,7 +169,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
               onClick={() => onFocus(task)}
               aria-label={"Start a focus session for " + task.title}
               title="Focus session"
-              className="-mr-1 grid size-10 place-items-center rounded-full text-[#B7A98D] transition-colors hover:bg-[#E9B84A]/10 hover:text-[#E9C46A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 active:scale-95"
+              className="-mr-1 grid size-11 place-items-center rounded-full text-[#B7A98D] transition-colors hover:bg-[#E9B84A]/10 hover:text-[#E9C46A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 active:scale-95"
             >
               <Timer className="size-[17px]" strokeWidth={1.9} />
             </button>
@@ -179,7 +179,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
             <button
               type="button"
               aria-label={"Options for " + task.title}
-              className="-mr-1 -mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+              className="-mr-1 -mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-[#CFC2AA] transition-colors hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
             >
               <MoreHorizontal className="size-[18px]" />
             </button>
@@ -256,7 +256,7 @@ export default function Quests() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Quests";
+    document.title = "Quests · VisionQuest";
     return () => {
       document.title = previousTitle;
     };

@@ -20,8 +20,16 @@ const Profile = lazy(() => import("@/pages/profile"));
 
 function RouteFallback() {
   return (
-    <div className="grid min-h-[60vh] place-items-center" aria-busy="true">
-      <div className="size-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="grid min-h-[60vh] place-items-center"
+    >
+      <div
+        aria-hidden
+        className="size-8 animate-spin rounded-full border-2 border-border border-t-primary"
+      />
       <span className="sr-only">Loading…</span>
     </div>
   );

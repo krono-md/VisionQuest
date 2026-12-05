@@ -215,7 +215,7 @@ export default function CommandPalette({ open, onOpenChange }) {
             aria-activedescendant={
               activeItem ? `command-${activeItem.key}` : undefined
             }
-            className="h-14 min-w-0 flex-1 bg-transparent text-[0.95rem] text-[#F7EFDD] outline-none placeholder:text-[#8F8574]"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-[#F7EFDD] outline-none placeholder:text-[#8F8574]"
           />
           <kbd className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[0.58rem] font-medium text-[#8F8574] sm:block">
             Esc

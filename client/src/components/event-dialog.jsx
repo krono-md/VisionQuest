@@ -148,7 +148,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
 
         <DialogHeaderBlock title={event ? "Edit event" : "New event"} />
 
-        <form onSubmit={handleSubmit} className="relative mt-5 grid gap-4 px-6">
+        <form onSubmit={handleSubmit} className="relative mt-5 grid min-w-0 grid-cols-1 gap-4 px-6">
           <div>
             <FieldLabel htmlFor="event-title">Event name</FieldLabel>
             <input
@@ -209,7 +209,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
             </div>
           </fieldset>
 
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DateField
               id="event-start"
               label="Starts"
@@ -248,11 +248,11 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
               </span>
             </div>
 
-            <div className="mt-2 grid gap-2">
+            <div className="mt-2 grid grid-cols-1 gap-2">
               {items.map((item, index) => (
                 <div
                   key={item.id}
-                  className="flex items-center gap-1 rounded-2xl border border-white/[0.07] bg-[#0B0804]/60 pl-1.5 pr-1 transition-colors focus-within:border-[#E9B84A]/30"
+                  className="flex min-w-0 items-center gap-1 rounded-2xl border border-white/[0.07] bg-[#0B0804]/60 pl-1.5 pr-1 transition-colors focus-within:border-[#E9B84A]/30"
                 >
                   <button
                     type="button"
@@ -260,7 +260,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
                     aria-pressed={item.done}
                     aria-label={(item.done ? "Mark as not done: " : "Mark as done: ") + (item.text || "item")}
                     className={cn(
-                      "grid size-8 shrink-0 place-items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
+                      "grid size-11 shrink-0 place-items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
                       item.done
                         ? "border-[#E9B84A] bg-[#E9B84A] text-[#1A1204]"
                         : "border-[#6D6454] text-transparent hover:border-[#E9B84A]/60"
@@ -276,14 +276,14 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
                     onChange={(inputEvent) => updateItem(item.id, { text: inputEvent.target.value })}
                     placeholder={`Item ${index + 1}`}
                     aria-label={`Checklist item ${index + 1}`}
-                    className="h-10 min-w-0 flex-1 bg-transparent text-[0.84rem] text-[#F2E9D7] outline-none placeholder:text-[#8F8574]"
+                    className="h-11 min-w-0 flex-1 bg-transparent text-base text-[#F2E9D7] outline-none placeholder:text-[#8F8574]"
                   />
 
                   <button
                     type="button"
                     onClick={() => removeItem(item.id)}
                     aria-label="Remove checklist item"
-                    className="grid size-8 shrink-0 place-items-center rounded-full text-[#8F8574] transition-colors hover:bg-white/[0.06] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
+                    className="grid size-11 shrink-0 place-items-center rounded-full text-[#8F8574] transition-colors hover:bg-white/[0.06] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
                   >
                     <X className="size-3.5" aria-hidden />
                   </button>
