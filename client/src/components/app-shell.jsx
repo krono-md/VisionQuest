@@ -365,17 +365,16 @@ export default function AppShell({
               type="button"
               onClick={() => onNavigate?.("home")}
               aria-label="VisionQuest home"
-              className="group flex shrink-0 items-center justify-self-start gap-2.5 rounded-xl py-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+              title="VisionQuest"
+              className="grid size-11 shrink-0 place-items-center justify-self-start rounded-[0.95rem] border border-[#E9B84A]/35 bg-[#E9B84A]/10 text-[#E9C46A] shadow-[inset_0_1px_0_rgba(255,244,205,0.08)] transition-colors hover:border-[#E9B84A]/60 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
             >
-              <span className="grid size-9 place-items-center rounded-[0.8rem] border border-[#E9B84A]/35 bg-[#E9B84A]/10 text-[#E9C46A] shadow-[inset_0_1px_0_rgba(255,244,205,0.08)] transition-colors group-hover:border-[#E9B84A]/60 group-hover:bg-[#E9B84A]/15">
-                <Compass className="size-[19px]" strokeWidth={1.8} />
-              </span>
-              <span className="hidden font-heading text-[1.05rem] font-semibold tracking-[-0.03em] text-[#F7EFDD] lg:block">
-                VisionQuest
-              </span>
+              <Compass className="size-[22px]" strokeWidth={1.8} />
             </button>
 
-            <nav aria-label="Primary" className="flex h-16 items-stretch justify-center justify-self-center">
+            <nav
+              aria-label="Primary"
+              className="flex h-16 w-[19rem] items-stretch justify-center justify-self-center lg:w-[25rem] xl:w-[34rem]"
+            >
               {NAV_ITEMS.map(({ id, label, Icon }) => {
                 const isActive = active === id;
 
@@ -386,7 +385,7 @@ export default function AppShell({
                     onClick={() => onNavigate?.(id)}
                     aria-label={label}
                     aria-current={isActive ? "page" : undefined}
-                    className={`group relative flex min-w-[3.5rem] items-center justify-center gap-2 px-2.5 text-[0.78rem] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E4B94A]/50 lg:min-w-[5.5rem] ${
+                    className={`group relative flex min-w-0 flex-1 items-center justify-center gap-2 px-2.5 text-[0.78rem] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E4B94A]/50 ${
                       isActive
                         ? "text-[#F7EFDD]"
                         : "text-[#8F8574] hover:bg-white/[0.035] hover:text-[#D8CDB6]"
