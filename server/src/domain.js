@@ -82,10 +82,11 @@ export function toEvent(doc) {
   };
 }
 
-export function syncBadges(user, tasks, events) {
+export function syncBadges(user, tasks, events, { reconcile = false } = {}) {
   const earned = earnedBadgeIds({ user, tasks, events });
   const known = new Set(user.unlockedBadges ?? []);
   const fresh = earned.filter((id) => !known.has(id));
+  if (reconcile) return { user: { ...user, unlockedBadges: earned }, fresh };
   if (!fresh.length) return { user, fresh };
   return { user: { ...user, unlockedBadges: [...(user.unlockedBadges ?? []), ...fresh] }, fresh };
 }
@@ -155,7 +156,7 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
     ) {
       nextUser = { ...nextUser, journey: { ...journeyOf(nextUser), characterId: DEFAULT_CHARACTER_ID } };
     }
-    const { user: synced, fresh } = syncBadges(nextUser, allTasks, events);
+    const { user: synced, fresh } = syncBadges(nextUser, allTasks, events, { reconcile: true });
     return {
       task: nextTask,
       user: synced,

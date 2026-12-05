@@ -369,6 +369,36 @@ test("undoing a completed quest cannot farm collectibles", async () => {
  }
 });
 
+test("undoing a completed quest revokes the badges it unlocked", async () => {
+  jar = {};
+  const email = `badge-undo-${Date.now()}@example.com`;
+  const registered = await fetch(`${BASE}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Badge Undo", email, password: "secret123" }),
+  });
+  assert.equal(registered.status, 201);
+  absorb(setCookies(registered));
+
+  const created = await call("/tasks", {
+    method: "POST",
+    body: { title: "Badge undo check", description: "", taskType: "habit", frequency: "daily", xpReward: 10 },
+  });
+  assert.equal(created.status, 201);
+  const taskId = created.body.task.id;
+
+  const completed = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+  assert.equal(completed.status, 200);
+  assert.ok(completed.body.user.unlockedBadges.includes("first-task"));
+
+  const undone = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+  assert.equal(undone.status, 200);
+  assert.equal(undone.body.user.unlockedBadges.includes("first-task"), false);
+
+  const session = await call("/auth/session");
+  assert.equal(session.body.user.unlockedBadges.includes("first-task"), false);
+});
+
 test("logout clears the session", async () => {
   jar = ownerJar;
   const response = await call("/auth/logout", { method: "POST", body: {} });
