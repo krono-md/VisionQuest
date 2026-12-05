@@ -949,7 +949,7 @@ function drawRunnerBody(ctx, ch, pose, fill, accent = false, C = meadowTheme.col
 export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = meadowTheme.colors) {
   const ch = CHARACTERS[characterId] ?? CHARACTERS.pebble;
   ctx.save();
-  ctx.translate(runnerX - CENTER_X, -GROUND_Y);
+  ctx.translate(runnerX - CENTER_X, -GROUND_Y + (pose.bobY ?? 0));
 
   ctx.save();
   ctx.translate(70, 72);

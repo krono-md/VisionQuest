@@ -118,28 +118,28 @@ export function computePose({ mode = "run", cycle = 0, speed = 0.5, time = 0 }) 
   }
 
   const c = cycle * TAU;
-  const swing = 0.44 + speed * 0.2;
-  const kneeMax = 1.15 + speed * 0.4;
+  const swing = 0.58 + speed * 0.24;
+  const kneeMax = 1.25 + speed * 0.5;
 
   const legs = [c, c + Math.PI].map((p) => {
-    const thigh = Math.sin(p) * swing - 0.06;
+    const thigh = Math.sin(p) * swing - 0.08;
 
-    const lift = Math.max(0, Math.sin(p + 2.35));
-    const knee = 0.22 + kneeMax * Math.pow(lift, 1.35);
+    const lift = Math.max(0, Math.sin(p + 2.2));
+    const knee = 0.2 + kneeMax * Math.pow(lift, 1.4);
 
-    const foot = -0.15 + Math.sin(p) * 0.35;
+    const foot = -0.18 + Math.sin(p) * 0.42;
     return { thigh, knee, foot };
   });
 
   const arms = [c, c + Math.PI].map((p) => ({
-    shoulder: 0.12 - Math.sin(p) * (0.55 + speed * 0.22),
-    elbow: 1.02 + Math.max(0, Math.sin(p + 0.5)) * 0.38,
+    shoulder: 0.12 - Math.sin(p) * (0.78 + speed * 0.28),
+    elbow: 1.05 + Math.max(0, Math.sin(p + 0.6)) * 0.44,
   }));
 
   return {
-    lean: 0.13 + speed * 0.15,
-    bobY: -Math.abs(Math.sin(c)) * (2.4 + speed * 2.4),
-    headTilt: -0.04 + Math.sin(c * 2) * 0.025,
+    lean: 0.17 + speed * 0.16 + Math.sin(c) * 0.025,
+    bobY: -Math.abs(Math.sin(c)) * (3 + speed * 2.4),
+    headTilt: -0.06 + Math.sin(c * 2) * 0.03 - speed * 0.02,
     legs,
     arms,
   };

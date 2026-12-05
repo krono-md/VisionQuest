@@ -245,6 +245,7 @@ export default function RunScene({
         speed: 0.55,
         time: 0.8,
       });
+      pose.bobY = 0;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       anchorTrail(worldXRef.current);
       const cam = cameraAt(celebratingRef.current ? 1 : 0.96, variant);
