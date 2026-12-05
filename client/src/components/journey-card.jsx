@@ -166,7 +166,7 @@ export default function JourneyCard({
       return undefined;
     }
 
-    if (Date.now() - lastAward.createdAt > 20000) {
+    if (Date.now() - (lastAward.receivedAt ?? lastAward.createdAt) > 20000) {
       clearLastAward();
       return undefined;
     }

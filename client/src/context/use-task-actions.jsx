@@ -124,7 +124,7 @@ export function useTaskActions({
  return;
  }
 
- setLastAward(result.lastAward);
+ setLastAward(result.lastAward ? { ...result.lastAward, receivedAt: Date.now() } : null);
 
  const { current } = computeStreak(result.task.completedDates, result.task.frequency);
  const extended = result.activityAfter > activityBefore;
