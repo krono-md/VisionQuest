@@ -3,7 +3,6 @@ import { useLocation } from "react-router-dom";
 import {
   Bell,
   Calendar,
-  Compass,
   Home,
   ListChecks,
   Plus,
@@ -11,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 
+import { Emblem } from "@/components/brand-mark";
 import CommandPalette, {
   CommandTrigger,
   OPEN_COMMAND_EVENT,
@@ -360,15 +360,18 @@ export default function AppShell({
 
       {isDesktop && (
         <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-[#0A0703]/85 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#0A0703]/75">
-          <div className="mx-auto grid h-16 w-full max-w-[1180px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 pl-[max(2rem,env(safe-area-inset-left))] pr-[max(2rem,env(safe-area-inset-right))] lg:pl-[max(2.5rem,env(safe-area-inset-left))] lg:pr-[max(2.5rem,env(safe-area-inset-right))]">
+          <div className="grid h-16 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
             <button
               type="button"
               onClick={() => onNavigate?.("home")}
               aria-label="VisionQuest home"
               title="VisionQuest"
-              className="grid size-11 shrink-0 place-items-center justify-self-start rounded-[0.95rem] border border-[#E9B84A]/35 bg-[#E9B84A]/10 text-[#E9C46A] shadow-[inset_0_1px_0_rgba(255,244,205,0.08)] transition-colors hover:border-[#E9B84A]/60 hover:bg-[#E9B84A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+              className="grid size-12 shrink-0 place-items-center justify-self-start rounded-full transition-transform duration-200 hover:scale-[1.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
             >
-              <Compass className="size-[22px]" strokeWidth={1.8} />
+              <Emblem
+                className="size-12 drop-shadow-[0_0_14px_rgba(240,177,1,0.2)]"
+                animated={false}
+              />
             </button>
 
             <nav
