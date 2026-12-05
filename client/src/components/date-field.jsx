@@ -241,7 +241,7 @@ export default function DateField({
             {WEEKDAYS.map((weekday, index) => (
               <span
                 key={`${weekday}-${index}`}
-                className="grid h-6 place-items-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#8F8574]"
+                className="grid h-6 place-items-center text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-[#8F8574]"
               >
                 {weekday}
               </span>

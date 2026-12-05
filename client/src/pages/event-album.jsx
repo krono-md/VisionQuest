@@ -160,7 +160,7 @@ export default function EventAlbum() {
             <button
               type="button"
               onClick={() => setCollageOpen(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E9B84A]/30 bg-[#E9B84A]/[0.08] px-4 text-[0.72rem] font-semibold text-[#EBCB86] transition-colors hover:bg-[#E9B84A]/[0.13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E9B84A]/30 bg-[#E9B84A]/[0.08] px-4 text-[0.8125rem] font-semibold text-[#EBCB86] transition-colors hover:bg-[#E9B84A]/[0.13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
             >
               <LayoutGrid className="size-[15px]" strokeWidth={2} />
               Collage
@@ -427,7 +427,7 @@ export default function EventAlbum() {
                   </p>
                   <p
                     id="delete-photo-description"
-                    className="mt-1 text-[0.78rem] leading-relaxed text-[#948875]"
+                    className="mt-1 text-[0.8125rem] leading-relaxed text-[#948875]"
                   >
                     This cannot be undone.
                   </p>

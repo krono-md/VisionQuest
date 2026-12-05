@@ -114,7 +114,7 @@ export default function NotificationsDialog({ open, onOpenChange, notifications 
                     </span>
 
                     <span className="flex shrink-0 flex-col items-end gap-2 pl-1 pt-0.5">
-                      <span className="whitespace-nowrap text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#A98F5E]">
+                      <span className="whitespace-nowrap text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#A98F5E]">
                         {item.meta}
                       </span>
                       <ChevronRight

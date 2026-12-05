@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Bell, Check, ChevronLeft, Images, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, Check, Images, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { CommandTrigger } from "@/components/command-palette";
 import EventCalendar from "@/components/event-calendar";
@@ -120,12 +120,12 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
       {totalItems > 0 && (
         <div className="mt-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-[#8B8170]">
+            <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#8B8170]">
               Checklist
             </span>
             <span
               aria-live="polite"
-              className="text-[0.68rem] tabular-nums text-[#A99D88]"
+              className="text-[0.75rem] tabular-nums text-[#A99D88]"
             >
               {doneItems} of {totalItems}
             </span>
@@ -324,15 +324,6 @@ export default function Events() {
   return (
     <>
       <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigate("/dashboard")}
-          aria-label="Back to dashboard"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-[#F6EEDC]/[0.07] text-[#F6EEDC] transition-colors hover:bg-[#F6EEDC]/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
-        >
-          <ChevronLeft className="size-[22px]" strokeWidth={2} />
-        </button>
-
         <h1 className="min-w-0 flex-1 truncate text-[clamp(2.3rem,10vw,2.75rem)] font-semibold leading-none tracking-[-0.045em] text-[#F7EFDD]">
           Events
         </h1>
@@ -361,7 +352,7 @@ export default function Events() {
           onClick={() => setViewMode("list")}
           aria-pressed={viewMode === "list"}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-full border px-4 text-[0.72rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
+            "inline-flex min-h-11 items-center rounded-full border px-4 text-[0.8125rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
             viewMode === "list"
               ? "border-[#E9B84A]/35 bg-[#E9B84A]/[0.08] text-[#F1D28D]"
               : "border-white/[0.08] text-[#8F8574] hover:border-white/[0.14] hover:text-[#D8CDB6]"
@@ -374,7 +365,7 @@ export default function Events() {
           onClick={() => setViewMode("month")}
           aria-pressed={viewMode === "month"}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-full border px-4 text-[0.72rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
+            "inline-flex min-h-11 items-center rounded-full border px-4 text-[0.8125rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40",
             viewMode === "month"
               ? "border-[#E9B84A]/35 bg-[#E9B84A]/[0.08] text-[#F1D28D]"
               : "border-white/[0.08] text-[#8F8574] hover:border-white/[0.14] hover:text-[#D8CDB6]"
@@ -404,7 +395,7 @@ export default function Events() {
               <button
                 type="button"
                 onClick={() => openAdd(selectedDate)}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 px-3.5 text-[0.68rem] font-semibold text-[#D8B66A] transition-colors hover:bg-[#E9B84A]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 px-3.5 text-[0.75rem] font-semibold text-[#D8B66A] transition-colors hover:bg-[#E9B84A]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
               >
                 <Plus className="size-3.5" strokeWidth={2.2} />
                 Add event

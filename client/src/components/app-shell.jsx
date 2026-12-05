@@ -316,7 +316,7 @@ export default function AppShell({
                   }`}
                 >
                   <div className="vq-menu-header px-2 pb-2.5 pt-1">
-                    <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-[#9B8F7A]">
+                    <p className="text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-[#9B8F7A]">
                       Quick add
                     </p>
                   </div>

@@ -118,7 +118,7 @@ function LevelRing({ level, progress, xp }) {
         </svg>
         <div className="relative text-center">
           <span className="block text-xl font-semibold leading-none text-[#F7EFDD]">{level}</span>
-          <span className="mt-1 block text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-[#E0AE3E]">
+          <span className="mt-1 block text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#E0AE3E]">
             Level
           </span>
         </div>
@@ -139,10 +139,10 @@ function LevelRing({ level, progress, xp }) {
           className="absolute -top-[5px] right-[2.1rem] size-2.5 rotate-45 rounded-[2px] border-l border-t border-[#E9B84A]/30 bg-[#140F08]"
         />
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[0.54rem] font-semibold uppercase tracking-[0.18em] text-[#C6A45E]">
+          <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-[#C6A45E]">
             Level {level}
           </span>
-          <span className="text-[0.56rem] tabular-nums text-[#9A8F7B]">{percent}%</span>
+          <span className="text-[0.6875rem] tabular-nums text-[#9A8F7B]">{percent}%</span>
         </div>
         <p className="mt-1.5 flex items-baseline gap-1 text-[0.95rem] font-semibold leading-none tabular-nums text-[#F7EFDD]">
           {xpIntoLevel}
@@ -435,7 +435,7 @@ export default function Dashboard() {
                   className="vq-event-card relative isolate flex h-[10.5rem] w-[42%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 p-4 transition-colors hover:border-[#E9B84A]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
                 >
                   <EventCardTexture />
-                  <span className="absolute left-4 top-4 z-10 rounded-full border border-[#E9B84A]/13 bg-[#E9B84A]/12 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E0B04A]">
+                  <span className="absolute left-4 top-4 z-10 rounded-full border border-[#E9B84A]/13 bg-[#E9B84A]/12 px-2.5 py-1 text-[0.75rem] font-semibold text-[#E0B04A]">
                     {label}
                   </span>
                   <div className="relative z-10">
@@ -458,14 +458,14 @@ export default function Dashboard() {
                               style={{ width: progress + "%" }}
                             />
                           </span>
-                          <span className="shrink-0 text-[0.62rem] font-medium tabular-nums text-[#B9A98B]">
+                          <span className="shrink-0 text-[0.6875rem] font-medium tabular-nums text-[#B9A98B]">
                             {doneItems}/{totalItems}
                           </span>
                         </div>
                         {nextItem && (
                           <p
                             title={nextItem}
-                            className="mt-1.5 truncate text-[0.64rem] leading-snug text-[#8B8170]"
+                            className="mt-1.5 truncate text-[0.75rem] leading-snug text-[#8B8170]"
                           >
                             Next: {nextItem}
                           </p>

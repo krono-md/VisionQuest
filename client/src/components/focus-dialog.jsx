@@ -88,7 +88,7 @@ function TimeField({ unit, label, value, max, disabled, onChange }) {
       />
       <span
         aria-hidden
-        className="text-[0.55rem] font-semibold uppercase tracking-[0.12em] text-[#8F8574]"
+        className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#8F8574]"
       >
         {unit}
       </span>
@@ -276,7 +276,7 @@ export default function FocusDialog({ task, open, onOpenChange, onComplete }) {
               >
                 {formatClock(remaining)}
               </span>
-              <span className="mt-2 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-[#8F8574]">
+              <span className="mt-2 block text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-[#8F8574]">
                 {duration === 0
                   ? "Set time"
                   : finished

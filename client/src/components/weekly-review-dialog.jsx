@@ -162,7 +162,7 @@ export default function WeeklyReviewDialog({
                   <p className="text-[1.15rem] font-semibold text-[#E9C46A]">
                     {data.weekXP} XP
                   </p>
-                  <p className="mt-0.5 text-[0.68rem] text-[#8F8574]">
+                  <p className="mt-0.5 text-[0.75rem] text-[#8F8574]">
                     earned this week
                   </p>
                 </div>
@@ -205,7 +205,7 @@ export default function WeeklyReviewDialog({
                     </div>
                     <span
                       className={cn(
-                        "text-[0.56rem] font-semibold uppercase tracking-[0.06em]",
+                        "text-[0.6875rem] font-semibold uppercase tracking-[0.06em]",
                         day.today
                           ? "text-[#E9C46A]"
                           : day.future
@@ -222,19 +222,19 @@ export default function WeeklyReviewDialog({
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-[1.15rem] border border-white/[0.06] bg-[#0A0704]/70 px-3.5 py-3">
-                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.15em] text-[#8F8574]">
+                <p className="text-[0.625rem] font-semibold uppercase tracking-[0.15em] text-[#8F8574]">
                   Active days
                 </p>
                 <p className="mt-1.5 flex items-baseline gap-1">
                   <span className="text-[1.6rem] font-semibold leading-none text-[#F3EBD9]">
                     {data.activeDays}
                   </span>
-                  <span className="text-[0.7rem] text-[#8F8574]">/ 7</span>
+                  <span className="text-[0.75rem] text-[#8F8574]">/ 7</span>
                 </p>
               </div>
 
               <div className="rounded-[1.15rem] border border-white/[0.06] bg-[#0A0704]/70 px-3.5 py-3">
-                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.15em] text-[#8F8574]">
+                <p className="text-[0.625rem] font-semibold uppercase tracking-[0.15em] text-[#8F8574]">
                   Momentum
                 </p>
                 {data.previousCompleted > 0 ? (
@@ -252,7 +252,7 @@ export default function WeeklyReviewDialog({
                       {delta > 0 ? "+" : ""}
                       {delta}
                     </span>
-                    <span className="text-[0.68rem] text-[#8F8574]">
+                    <span className="text-[0.75rem] text-[#8F8574]">
                       vs last week
                     </span>
                   </p>
@@ -268,7 +268,7 @@ export default function WeeklyReviewDialog({
                   Kept in motion
                 </h3>
                 {data.bestDay?.completed > 0 && (
-                  <p className="flex items-center gap-1 text-[0.68rem] text-[#9A8F7B]">
+                  <p className="flex items-center gap-1 text-[0.75rem] text-[#9A8F7B]">
                     <Flame className="size-3 text-[#C9A85B]" strokeWidth={2} />
                     Best: {data.bestDay.weekdayName} · {data.bestDay.completed}
                   </p>
@@ -288,7 +288,7 @@ export default function WeeklyReviewDialog({
                       <span className="min-w-0 flex-1 truncate text-[#E4DAC6]">
                         {task.title}
                       </span>
-                      <span className="shrink-0 text-[0.7rem] tabular-nums text-[#9A8F7B]">
+                      <span className="shrink-0 text-[0.75rem] tabular-nums text-[#9A8F7B]">
                         {count}×
                       </span>
                     </li>
@@ -323,7 +323,7 @@ export default function WeeklyReviewDialog({
                           <p className="min-w-0 truncate text-[0.78rem] font-medium text-[#E4DAC6]">
                             {event.title}
                           </p>
-                          <span className="shrink-0 text-[0.65rem] tabular-nums text-[#9A8F7B]">
+                          <span className="shrink-0 text-[0.75rem] tabular-nums text-[#9A8F7B]">
                             {items.length ? `${done}/${items.length}` : "—"}
                           </span>
                         </div>

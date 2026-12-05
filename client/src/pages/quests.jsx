@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Bell, Check, ChevronLeft, Flame, MoreHorizontal, Pencil, Timer, Trash2 } from "lucide-react";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { Bell, Check, Flame, MoreHorizontal, Pencil, Timer, Trash2 } from "lucide-react";
 
 import { CommandTrigger } from "@/components/command-palette";
 import FocusDialog from "@/components/focus-dialog";
@@ -114,7 +114,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[0.7rem] font-medium text-[#D6C9B2]">
+            <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[0.75rem] font-medium text-[#D6C9B2]">
               {FREQUENCY_LABEL[task.frequency] || "Daily"}
             </span>
             {habit.isHabit && (
@@ -122,7 +122,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
                 title={`Earned after ${habit.target} consecutive ${
                   task.frequency === "weekly" ? "weeks" : "days"
                 }`}
-                className="rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/10 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E9C46A]"
+                className="rounded-full border border-[#E9B84A]/25 bg-[#E9B84A]/10 px-2.5 py-1 text-[0.75rem] font-semibold text-[#E9C46A]"
               >
                 Habit
               </span>
@@ -130,7 +130,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
             {streak.current > 1 && (
               <span
                 title={`${streak.current}-${task.frequency === "weekly" ? "week" : "day"} streak on this quest`}
-                className="inline-flex items-center gap-1 rounded-full bg-[#E9B84A]/10 px-2.5 py-1 text-[0.7rem] font-semibold text-[#E9C46A]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#E9B84A]/10 px-2.5 py-1 text-[0.75rem] font-semibold text-[#E9C46A]"
               >
                 <Flame className="size-3" fill="currentColor" strokeWidth={0} aria-hidden />
                 {streak.current}
@@ -139,7 +139,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
             )}
             <span
               className={cn(
-                "rounded-full px-2.5 py-1 text-[0.7rem] font-semibold",
+                "rounded-full px-2.5 py-1 text-[0.75rem] font-semibold",
                 done
                   ? "bg-white/[0.03] text-[#8F8574]"
                   : "bg-[#E9B84A]/12 text-[#E0B04A]"
@@ -150,7 +150,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
             {due && (
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-1 text-[0.7rem] font-medium",
+                  "rounded-full px-2.5 py-1 text-[0.75rem] font-medium",
                   due.overdue && !done
                     ? "bg-[#E9A28C]/10 text-[#E9A28C]"
                     : "bg-white/[0.04] text-[#A99D88]"
@@ -223,7 +223,6 @@ export default function Quests() {
     lastAward,
     clearLastAward,
   } = useApp();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusedTaskId = searchParams.get("quest");
   const wantsNewQuest = searchParams.get("new") === "quest";
@@ -348,15 +347,6 @@ export default function Quests() {
   return (
     <>
       <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigate("/dashboard")}
-          aria-label="Back to dashboard"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-[#F6EEDC]/[0.07] text-[#F6EEDC] transition-colors hover:bg-[#F6EEDC]/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
-        >
-          <ChevronLeft className="size-[22px]" strokeWidth={2} />
-        </button>
-
         <h1 className="min-w-0 flex-1 truncate text-[clamp(2.3rem,10vw,2.75rem)] font-semibold leading-none tracking-[-0.045em] text-[#F7EFDD]">
           Quests
         </h1>
@@ -391,7 +381,7 @@ export default function Quests() {
             onClick={() => setFilter(item.value)}
             aria-pressed={filter === item.value}
             className={cn(
-              "h-11 rounded-full text-[0.72rem] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 sm:text-[0.8rem]",
+              "h-11 rounded-full text-[0.8125rem] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 sm:text-[0.8125rem]",
               filter === item.value
                 ? "bg-[#2B251B] text-[#F7EFDD] shadow-[inset_0_1px_0_rgba(255,244,205,0.07)]"
                 : "text-[#CFC2AA] hover:text-[#F7EFDD]"

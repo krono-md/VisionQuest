@@ -264,28 +264,28 @@ export default function JourneyCard({
           className="absolute inset-0"
         />
 
-        <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between px-4 pt-3.5 sm:px-5">
+        <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 px-4 pt-3.5 sm:px-5">
           {regionBanner ? (
             <span
               role="status"
               aria-live="polite"
-              className="vq-journey-milestone flex h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/45 bg-[#F0E3C7] px-2.5 text-[0.62rem] font-semibold text-[#2B1E0F]"
+              className="vq-journey-milestone flex min-h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/45 bg-[#F0E3C7] px-2.5 py-1 text-[0.6875rem] font-semibold leading-tight text-[#2B1E0F]"
             >
-              <Sparkles className="size-3" strokeWidth={2.2} />
+              <Sparkles className="size-3 shrink-0" strokeWidth={2.2} />
               Entering {regionBanner.name}
             </span>
           ) : isCelebrating && milestone ? (
             <span
               role="status"
               aria-live="polite"
-              className="vq-journey-milestone flex h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/45 bg-[#F0E3C7] px-2.5 text-[0.62rem] font-semibold text-[#2B1E0F]"
+              className="vq-journey-milestone flex min-h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/45 bg-[#F0E3C7] px-2.5 py-1 text-[0.6875rem] font-semibold leading-tight text-[#2B1E0F]"
             >
-              <MapPin className="size-3" strokeWidth={2.2} />
+              <MapPin className="size-3 shrink-0" strokeWidth={2.2} />
               {milestone.name}
             </span>
           ) : nextRegion ? (
-            <span className="flex h-8 items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-2.5 text-[0.62rem] font-medium text-[#2B1E0F]">
-              <Sparkles className="size-3" strokeWidth={2} />
+            <span className="flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-2.5 py-1 text-[0.6875rem] font-medium leading-tight text-[#2B1E0F]">
+              <Sparkles className="size-3 shrink-0" strokeWidth={2} />
               {nextRegion.name} · {formatDistance(Math.max(nextRegion.unlockAt - regionTotal, 0))} to go
             </span>
           ) : (
@@ -315,7 +315,7 @@ export default function JourneyCard({
             key={collectibleBanner.drop.itemId}
             role="status"
             aria-live="polite"
-            className="vq-cutscene-loot absolute bottom-3 left-4 z-30 inline-flex min-h-8 max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full px-2.5 text-[0.64rem] font-semibold"
+            className="vq-cutscene-loot absolute bottom-3 left-4 z-30 inline-flex min-h-8 max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full px-2.5 text-[0.7rem] font-semibold"
             style={{ "--loot-color": rarityById(collectibleBanner.drop.rarity).color }}
           >
             <LootIcon item={collectibleBanner.drop} />
@@ -330,7 +330,7 @@ export default function JourneyCard({
           <span
             role="status"
             aria-live="polite"
-            className="absolute bottom-3 left-4 z-30 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/35 bg-[#140F08]/90 px-2.5 text-[0.62rem] font-semibold text-[#D8B66A] backdrop-blur-sm"
+            className="absolute bottom-3 left-4 z-30 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#E9B84A]/35 bg-[#140F08]/90 px-2.5 text-[0.625rem] font-semibold text-[#D8B66A] backdrop-blur-sm"
           >
             <Ban className="size-3" strokeWidth={2.2} aria-hidden="true" />
             Daily collectible cap reached
@@ -367,7 +367,7 @@ export default function JourneyCard({
               <span className="block text-[0.72rem] font-semibold leading-tight text-[#F1D28D]">
                 {rewardMultiplier}× bonus
               </span>
-              <span className="mt-0.5 block text-[0.56rem] leading-tight text-[#8D8069]">
+              <span className="mt-0.5 block text-[0.6875rem] leading-tight text-[#8D8069]">
                 {streakLabel}
               </span>
             </span>
@@ -375,7 +375,7 @@ export default function JourneyCard({
         </div>
 
         <div className="mt-4">
-          <div className="flex items-center justify-between gap-4 text-[0.59rem] text-[#8F8574]">
+          <div className="flex items-center justify-between gap-4 text-[0.6875rem] text-[#8F8574]">
             <span className="truncate">{previousLabel}</span>
             <span className="shrink-0 tabular-nums text-[#B99A5B]">
               {progress.next ? `${formatDistance(progress.remaining)} to next` : "All markers cleared"}
@@ -397,7 +397,7 @@ export default function JourneyCard({
             <h2 className="text-[0.88rem] font-semibold tracking-[-0.01em] text-[#E8DDC8]">
               Today’s quests
             </h2>
-            <span className="text-[0.62rem] text-[#8F8574]">
+            <span className="text-[0.6875rem] text-[#8F8574]">
               {pendingCount ? `${pendingCount} left` : tasks.length ? "All clear" : "No quests"}
             </span>
           </div>
@@ -476,7 +476,7 @@ export default function JourneyCard({
                     >
                       {task.title}
                     </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.58rem] text-[#8F8574]">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875rem] text-[#8F8574]">
                       <span>{FREQUENCY_LABEL[task.frequency] ?? "Quest"}</span>
                       {dueCopy && (
                         <>
@@ -499,7 +499,7 @@ export default function JourneyCard({
 
                   <span
                     className={cn(
-                      "shrink-0 text-right text-[0.66rem] font-semibold tabular-nums",
+                      "shrink-0 text-right text-[0.7rem] font-semibold tabular-nums",
                       done ? "text-[#8F8574]" : "text-[#D8B66A]"
                     )}
                   >

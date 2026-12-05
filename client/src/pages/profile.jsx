@@ -87,7 +87,7 @@ function Stat({ value, label }) {
       <p className="text-[1.55rem] font-semibold leading-none tracking-[-0.035em] text-[#F7EFDD] tabular-nums">
         {value}
       </p>
-      <p className="mt-2 text-[0.68rem] leading-tight text-[#9D927E]">{label}</p>
+      <p className="mt-2 text-[0.75rem] leading-tight text-[#9D927E]">{label}</p>
     </div>
   );
 }
@@ -176,7 +176,7 @@ function BadgeBack({ badge, unlocked }) {
               unlocked ? "bg-[#E9C46A]" : "bg-[#8A7F6B]"
             )}
           />
-          {unlocked ? "Unlocked" : "Locked"}
+          {unlocked ? "Earned" : "Locked"}
         </span>
         <span
           className={cn(
@@ -220,7 +220,7 @@ function BadgeHex({ badge, unlocked, pinned, onTogglePinned }) {
         if (event.pointerType === "mouse") setHovered(false);
       }}
       aria-expanded={pinned}
-      aria-label={`${badge.name}, ${unlocked ? "unlocked" : "locked"}. ${badge.description}`}
+      aria-label={`${badge.name}, ${unlocked ? "earned" : "locked"}. ${badge.description}`}
       className="group vq-badge-hex relative shrink-0 cursor-pointer touch-manipulation select-none rounded-[1.2rem] transition-transform duration-300 ease-out hover:z-10 hover:-translate-y-1 hover:scale-[1.03] focus-visible:z-10 focus-visible:outline-none active:scale-100"
     >
       <span
@@ -432,7 +432,7 @@ export default function Profile() {
                 <Camera className="size-3.5" strokeWidth={1.9} />
               </span>
             </button>
-            <span className="pointer-events-none absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E9B84A]/35 bg-[#171008] px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-[#EAC46C] shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
+            <span className="pointer-events-none absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E9B84A]/35 bg-[#171008] px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-[#EAC46C] shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
               Level {level}
             </span>
           </div>
@@ -456,7 +456,7 @@ export default function Profile() {
             </p>
 
             <div className="mx-auto mt-4 w-full max-w-[15.5rem]">
-              <div className="flex items-center justify-between text-[0.62rem] font-medium uppercase tracking-[0.1em] text-[#8B8170]">
+              <div className="flex items-center justify-between text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-[#8B8170]">
                 <span>Progress</span>
                 <span className="tabular-nums tracking-[0.04em] text-[#B8A98C]">
                   {xp} / {XP_PER_LEVEL} XP
@@ -551,11 +551,11 @@ export default function Profile() {
             <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
               Badges
             </h2>
-            <p className="mt-1 text-[0.68rem] leading-snug text-[#8B8170]">
+            <p className="mt-1 text-[0.75rem] leading-snug text-[#8B8170]">
               Tap a badge for details.
             </p>
           </div>
-          <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#9D927E]">
+          <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.75rem] font-medium tabular-nums text-[#9D927E]">
             <span className="text-[#E9C46A]">{badgeCount}</span> of {BADGES.length}
           </p>
         </div>
@@ -570,11 +570,11 @@ export default function Profile() {
             <h2 className="text-[1.25rem] font-semibold tracking-[-0.025em] text-[#F3EBD9]">
               Trail Collection
             </h2>
-            <p className="mt-1 text-[0.68rem] leading-snug text-[#8B8170]">
+            <p className="mt-1 text-[0.75rem] leading-snug text-[#8B8170]">
               Items your runner picks up on quests.
             </p>
           </div>
-          <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.7rem] font-medium tabular-nums text-[#9D927E]">
+          <p className="rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.06] px-2.5 py-1 text-[0.75rem] font-medium tabular-nums text-[#9D927E]">
             <span className="text-[#E9C46A]">{collectedTotal}</span> of {COLLECTIBLES.length}
           </p>
         </div>
@@ -595,7 +595,7 @@ export default function Profile() {
                 >
                   {rarity.name}
                 </span>
-                <span className="text-[0.62rem] tabular-nums text-[#8B8170]">
+                <span className="text-[0.6875rem] tabular-nums text-[#8B8170]">
                   {ownedInTier.length} / {items.length}
                 </span>
               </div>
@@ -607,7 +607,7 @@ export default function Profile() {
                     return (
                       <span
                         key={item.id}
-                        className="flex items-center gap-1 rounded-full border border-dashed border-white/[0.1] px-2.5 py-1 text-[0.68rem] text-[#5C5344]"
+                        className="flex items-center gap-1 rounded-full border border-dashed border-white/[0.1] px-2.5 py-1 text-[0.75rem] text-[#5C5344]"
                       >
                         <span aria-hidden>?</span>
                         ???
@@ -618,7 +618,7 @@ export default function Profile() {
                     <span
                       key={item.id}
                       title={item.flavor}
-                      className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.68rem] font-medium text-[#EDE3CF]"
+                      className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.75rem] font-medium text-[#EDE3CF]"
                       style={{ borderColor: `${rarity.color}66`, background: `${rarity.color}14` }}
                     >
                       <Icon

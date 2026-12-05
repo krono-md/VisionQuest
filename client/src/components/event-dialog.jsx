@@ -202,7 +202,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
                       )}
                       strokeWidth={1.9}
                     />
-                    <span className="text-[0.7rem] font-semibold leading-none">{type}</span>
+                    <span className="text-[0.75rem] font-semibold leading-none">{type}</span>
                   </button>
                 );
               })}
@@ -243,7 +243,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <span className={cn(fieldLabelClass, "mb-0")}>Checklist</span>
-              <span className="text-[0.62rem] font-medium tabular-nums text-[#8F8574]">
+              <span className="text-[0.6875rem] font-medium tabular-nums text-[#8F8574]">
                 {items.length ? doneCount + " / " + items.length + " ready" : "Optional"}
               </span>
             </div>

@@ -34,7 +34,7 @@ export function DialogHeaderBlock({ eyebrow, title, description }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="flex items-center gap-2 text-[0.58rem] font-semibold uppercase tracking-[0.3em] text-[#C6A45E]">
+            <p className="flex items-center gap-2 text-[0.625rem] font-semibold uppercase tracking-[0.3em] text-[#C6A45E]">
               <span aria-hidden className="size-[5px] rotate-45 bg-[#C6A45E]/80" />
               {eyebrow}
             </p>
@@ -86,7 +86,7 @@ export function FieldLabel({ htmlFor, children, optional = false }) {
     <Tag htmlFor={htmlFor} className={fieldLabelClass}>
       {children}
       {optional && (
-        <span className="text-[0.62rem] font-normal normal-case tracking-normal text-[#8F8574]">
+        <span className="text-[0.6875rem] font-normal normal-case tracking-normal text-[#8F8574]">
           optional
         </span>
       )}
@@ -121,7 +121,7 @@ export function DialogActions({
       <button
         type="button"
         onClick={onCancel}
-        className="h-12 shrink-0 rounded-full border border-white/10 px-5 text-[0.86rem] font-medium text-[#B9AD97] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+        className="h-12 shrink-0 rounded-full border border-white/10 px-5 text-[0.875rem] font-medium text-[#B9AD97] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
       >
         Cancel
       </button>
