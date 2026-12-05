@@ -340,8 +340,8 @@ export default function JourneyCard({
       </div>
 
       <div className="px-5 pt-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
+        <div className="flex flex-col items-start gap-3 min-[380px]:flex-row min-[380px]:items-start min-[380px]:justify-between min-[380px]:gap-4">
+          <div className="w-full min-w-0 min-[380px]:w-auto">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <p className="font-heading text-[2.35rem] font-semibold leading-none tracking-[-0.06em] text-[#F7EFDD] tabular-nums">
                 {formatDistance(displayTotal)}
@@ -375,12 +375,12 @@ export default function JourneyCard({
         </div>
 
         <div className="mt-4">
-          <div className="flex items-center justify-between gap-4 text-[0.6875rem] text-[#8F8574]">
-            <span className="truncate">{previousLabel}</span>
+          <div className="flex items-center justify-between gap-4 text-[0.6875rem] text-[#8F8574] max-[399px]:flex-col max-[399px]:items-start max-[399px]:gap-1">
+            <span className="truncate max-[399px]:max-w-full">{previousLabel}</span>
             <span className="shrink-0 tabular-nums text-[#B99A5B]">
               {progress.next ? `${formatDistance(progress.remaining)} to next` : "All markers cleared"}
             </span>
-            <span className="truncate text-right">{nextLabel}</span>
+            <span className="truncate text-right max-[399px]:max-w-full max-[399px]:text-left">{nextLabel}</span>
           </div>
           <div className="relative mt-2 h-[5px] overflow-hidden rounded-full bg-white/[0.07]">
             <span

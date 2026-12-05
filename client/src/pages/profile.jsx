@@ -83,11 +83,11 @@ function formatMemberSince(iso) {
 
 function Stat({ value, label }) {
   return (
-    <div className="px-1 text-center">
+    <div className="px-0 text-center min-[360px]:px-1">
       <p className="text-[1.55rem] font-semibold leading-none tracking-[-0.035em] text-[#F7EFDD] tabular-nums">
         {value}
       </p>
-      <p className="mt-2 text-[0.75rem] leading-tight text-[#9D927E]">{label}</p>
+      <p className="mt-2 text-[0.6875rem] leading-tight text-[#9D927E] min-[360px]:text-[0.75rem]">{label}</p>
     </div>
   );
 }

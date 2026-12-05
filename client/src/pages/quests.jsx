@@ -381,7 +381,7 @@ export default function Quests() {
             onClick={() => setFilter(item.value)}
             aria-pressed={filter === item.value}
             className={cn(
-              "h-11 rounded-full text-[0.8125rem] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 sm:text-[0.8125rem]",
+              "h-11 whitespace-nowrap rounded-full text-[0.6875rem] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40 min-[360px]:text-[0.8125rem]",
               filter === item.value
                 ? "bg-[#2B251B] text-[#F7EFDD] shadow-[inset_0_1px_0_rgba(255,244,205,0.07)]"
                 : "text-[#CFC2AA] hover:text-[#F7EFDD]"
