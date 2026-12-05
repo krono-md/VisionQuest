@@ -119,7 +119,7 @@ export default function StreakDetailDialog({
         showCloseButton={false}
         className={cn(
           dialogShellClass,
-          "max-h-[min(90svh,42rem)] overflow-hidden",
+          "flex max-h-[min(90svh,42rem)] flex-col overflow-hidden",
           "max-sm:bottom-3 max-sm:top-auto max-sm:max-h-[calc(100svh-1.5rem)] max-sm:translate-y-0"
         )}
         onOpenAutoFocus={(event) => {
@@ -134,7 +134,7 @@ export default function StreakDetailDialog({
           description="Every completed quest keeps the fire going."
         />
 
-        <div className="relative max-h-[calc(90svh-9rem)] overflow-y-auto overscroll-contain px-5 pb-6">
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
           <section className="relative mt-4 overflow-hidden rounded-[1.5rem] border border-[#E9B84A]/25 bg-[linear-gradient(145deg,rgba(49,34,14,0.9),rgba(12,8,4,0.96)_62%)] p-5 shadow-[inset_0_1px_0_rgba(255,244,205,0.05)]">
             <div
               aria-hidden
