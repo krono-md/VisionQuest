@@ -65,7 +65,7 @@ function StreakTrail({ counts, today }) {
             <span
               className={cn(
                 "text-[0.6rem] font-semibold uppercase tracking-[0.08em]",
-                day.today ? "text-[#E9C46A]" : "text-[#776D5C]"
+                day.today ? "text-[#E9C46A]" : "text-[#8F8574]"
               )}
             >
               {day.initial}
@@ -193,7 +193,7 @@ export function StreakHeatmap({ counts, today }) {
           <span
             key={`${label}-${index}`}
             aria-hidden
-            className="pb-0.5 text-center text-[0.58rem] font-semibold uppercase tracking-[0.08em] text-[#6E6555]"
+            className="pb-0.5 text-center text-[0.58rem] font-semibold uppercase tracking-[0.08em] text-[#8F8574]"
           >
             {label}
           </span>

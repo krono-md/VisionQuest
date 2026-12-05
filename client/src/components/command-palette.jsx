@@ -215,7 +215,7 @@ export default function CommandPalette({ open, onOpenChange }) {
             aria-activedescendant={
               activeItem ? `command-${activeItem.key}` : undefined
             }
-            className="h-14 min-w-0 flex-1 bg-transparent text-[0.95rem] text-[#F7EFDD] outline-none placeholder:text-[#6E6555]"
+            className="h-14 min-w-0 flex-1 bg-transparent text-[0.95rem] text-[#F7EFDD] outline-none placeholder:text-[#8F8574]"
           />
           <kbd className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[0.58rem] font-medium text-[#8F8574] sm:block">
             Esc
@@ -235,7 +235,7 @@ export default function CommandPalette({ open, onOpenChange }) {
           ) : (
             groups.map((group) => (
               <div key={group.label} className="pb-1 last:pb-0">
-                <p className="px-2 pb-1 pt-2 text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#6E6555]">
+                <p className="px-2 pb-1 pt-2 text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#8F8574]">
                   {group.label}
                 </p>
 
@@ -279,7 +279,7 @@ export default function CommandPalette({ open, onOpenChange }) {
                           {item.label}
                         </span>
                         {item.hint && (
-                          <span className="mt-0.5 block truncate text-[0.66rem] text-[#7E7463]">
+                          <span className="mt-0.5 block truncate text-[0.66rem] text-[#8F8574]">
                             {item.hint}
                           </span>
                         )}

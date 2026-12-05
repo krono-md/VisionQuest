@@ -88,7 +88,7 @@ function TimeField({ unit, label, value, max, disabled, onChange }) {
       />
       <span
         aria-hidden
-        className="text-[0.55rem] font-semibold uppercase tracking-[0.12em] text-[#6E6555]"
+        className="text-[0.55rem] font-semibold uppercase tracking-[0.12em] text-[#8F8574]"
       >
         {unit}
       </span>

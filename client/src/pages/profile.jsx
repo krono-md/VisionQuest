@@ -368,6 +368,7 @@ export default function Profile() {
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
     preferences.notificationDot && notifications.some((item) => item.attention);
+  const attentionCount = notifications.filter((item) => item.attention).length;
 
   function handleLogout() {
     logout();
@@ -381,7 +382,7 @@ export default function Profile() {
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
-          aria-label="Notifications"
+          aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
           className="relative -mr-2 grid size-11 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />

@@ -183,7 +183,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
           ))}
         </div>
       ) : (
-        <p className="mt-8 text-[0.82rem] text-[#7F7565]">No checklist items yet.</p>
+        <p className="mt-8 text-[0.82rem] text-[#8F8574]">No checklist items yet.</p>
       )}
 
       {event.photos?.length > 0 && (
@@ -312,6 +312,7 @@ export default function Events() {
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
     preferences.notificationDot && notifications.some((item) => item.attention);
+  const attentionCount = notifications.filter((item) => item.attention).length;
 
   function openEdit(event) {
     setEditEvent(event);
@@ -341,7 +342,7 @@ export default function Events() {
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
-          aria-label="Notifications"
+          aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
           className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />
@@ -426,7 +427,7 @@ export default function Events() {
                 ))}
               </div>
             ) : (
-              <p className="mt-4 rounded-2xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-[0.8rem] text-[#7F7565]">
+              <p className="mt-4 rounded-2xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-[0.8rem] text-[#8F8574]">
                 No events on this day.
               </p>
             )}

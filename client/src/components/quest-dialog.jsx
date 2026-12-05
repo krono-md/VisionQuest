@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarRange, Sun, Target, Zap } from "lucide-react";
 import { notify } from "@/lib/notify";
 
@@ -32,6 +32,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
   const [frequency, setFrequency] = useState("daily");
   const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
+  const titleRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -48,6 +49,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
 
     if (!cleanTitle) {
       setError("Give your quest a name.");
+      titleRef.current?.focus();
       return;
     }
 
@@ -88,11 +90,14 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
 
         <form onSubmit={handleSubmit} className="relative mt-5 grid gap-4 px-6">
           <div>
-            <FieldLabel>Quest name</FieldLabel>
+            <FieldLabel htmlFor="quest-title">Quest name</FieldLabel>
             <input
+              ref={titleRef}
               id="quest-title"
               type="text"
               autoFocus
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "quest-title-error" : undefined}
               autoComplete="off"
               maxLength={80}
               value={title}
@@ -103,11 +108,11 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
               placeholder="e.g. Walk for 20 minutes"
               className={fieldInputClass}
             />
-            <FormError>{error}</FormError>
+            <FormError id="quest-title-error">{error}</FormError>
           </div>
 
           <div>
-            <FieldLabel optional>Note</FieldLabel>
+            <FieldLabel htmlFor="quest-description" optional>Note</FieldLabel>
             <textarea
               id="quest-description"
               rows={2}

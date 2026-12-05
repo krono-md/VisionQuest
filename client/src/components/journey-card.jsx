@@ -352,7 +352,7 @@ export default function JourneyCard({
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-[0.7rem] text-[#7D7260]">Total distance</p>
+            <p className="mt-1.5 text-[0.7rem] text-[#8F8574]">Total distance</p>
           </div>
 
           <button
@@ -375,7 +375,7 @@ export default function JourneyCard({
         </div>
 
         <div className="mt-4">
-          <div className="flex items-center justify-between gap-4 text-[0.59rem] text-[#7B705E]">
+          <div className="flex items-center justify-between gap-4 text-[0.59rem] text-[#8F8574]">
             <span className="truncate">{previousLabel}</span>
             <span className="shrink-0 tabular-nums text-[#B99A5B]">
               {progress.next ? `${formatDistance(progress.remaining)} to next` : "All markers cleared"}
@@ -394,10 +394,10 @@ export default function JourneyCard({
       <div className="mt-4 border-t border-white/[0.055]">
         <div className="flex items-center justify-between gap-4 px-5 pb-1.5 pt-3.5">
           <div className="flex items-baseline gap-2">
-            <h3 className="text-[0.88rem] font-semibold tracking-[-0.01em] text-[#E8DDC8]">
+            <h2 className="text-[0.88rem] font-semibold tracking-[-0.01em] text-[#E8DDC8]">
               Today’s quests
-            </h3>
-            <span className="text-[0.62rem] text-[#7A705F]">
+            </h2>
+            <span className="text-[0.62rem] text-[#8F8574]">
               {pendingCount ? `${pendingCount} left` : tasks.length ? "All clear" : "No quests"}
             </span>
           </div>
@@ -476,7 +476,7 @@ export default function JourneyCard({
                     >
                       {task.title}
                     </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.58rem] text-[#7D7260]">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.58rem] text-[#8F8574]">
                       <span>{FREQUENCY_LABEL[task.frequency] ?? "Quest"}</span>
                       {dueCopy && (
                         <>
@@ -500,7 +500,7 @@ export default function JourneyCard({
                   <span
                     className={cn(
                       "shrink-0 text-right text-[0.66rem] font-semibold tabular-nums",
-                      done ? "text-[#7B705E]" : "text-[#D8B66A]"
+                      done ? "text-[#8F8574]" : "text-[#D8B66A]"
                     )}
                   >
                     +{formatDistance(distance)}

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const DAY_CLASSES = [
-  "border-white/[0.06] bg-white/[0.025] text-[#6E6555]",
+  "border-white/[0.06] bg-white/[0.025] text-[#8F8574]",
   "border-[#E9B84A]/20 bg-[#E9B84A]/15 text-[#D8C49A]",
   "border-[#E9B84A]/30 bg-[#E9B84A]/30 text-[#F3EBD9]",
   "border-[#E9B84A]/40 bg-[#E9B84A]/55 text-[#241804]",
@@ -222,7 +222,7 @@ export default function StreakDetailDialog({
                 <span
                   key={`${label}-${index}`}
                   aria-hidden
-                  className="pb-0.5 text-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#6E6555]"
+                  className="pb-0.5 text-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#8F8574]"
                 >
                   {label}
                 </span>
@@ -304,7 +304,7 @@ export default function StreakDetailDialog({
                 )}
               </>
             ) : (
-              <p className="text-[0.68rem] text-[#7E7463]">
+              <p className="text-[0.68rem] text-[#8F8574]">
                 Tap a day to see its quests.
               </p>
             )}
@@ -312,7 +312,7 @@ export default function StreakDetailDialog({
 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-[1.15rem] border border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
-              <p className="text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-[#7E7463]">
+              <p className="text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-[#8F8574]">
                 Active days
               </p>
               <p className="mt-1.5 text-[1.15rem] font-semibold tracking-[-0.02em] text-[#F3EBD9]">
@@ -323,7 +323,7 @@ export default function StreakDetailDialog({
               </p>
             </div>
             <div className="rounded-[1.15rem] border border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
-              <p className="text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-[#7E7463]">
+              <p className="text-[0.56rem] font-semibold uppercase tracking-[0.14em] text-[#8F8574]">
                 Best streak
               </p>
               <p className="mt-1.5 text-[1.15rem] font-semibold tracking-[-0.02em] text-[#F3EBD9]">

@@ -154,7 +154,7 @@ export default function EventCalendar({ events, selectedDate, onSelectDate, toda
           <span
             key={`${weekday.name}-${index}`}
             title={weekday.name}
-            className="grid h-6 place-items-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#7F7565]"
+            className="grid h-6 place-items-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#8F8574]"
           >
             {weekday.short}
           </span>
@@ -200,7 +200,7 @@ export default function EventCalendar({ events, selectedDate, onSelectDate, toda
                       ? "text-[#F1CE79]"
                       : day.inMonth
                         ? "text-[#D8CDB6]"
-                        : "text-[#6E6555]"
+                        : "text-[#8F8574]"
                 )}
               >
                 {day.day}
@@ -217,7 +217,7 @@ export default function EventCalendar({ events, selectedDate, onSelectDate, toda
                   </span>
                 ))}
                 {count > 2 && (
-                  <span className="px-1 text-[0.52rem] leading-tight text-[#7F7565]">
+                  <span className="px-1 text-[0.52rem] leading-tight text-[#8F8574]">
                     +{count - 2} more
                   </span>
                 )}

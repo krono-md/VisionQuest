@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Cake,
   CalendarDays,
@@ -50,6 +50,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
   const [endDate, setEndDate] = useState("");
   const [items, setItems] = useState([]);
   const [error, setError] = useState(null);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -85,14 +86,21 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
 
     if (!cleanTitle) {
       setError({ field: "title", message: "Give your event a name." });
+      titleRef.current?.focus();
       return;
     }
     if (!startDate) {
-      setError({ field: "date", message: "Add a start date." });
+      setError({ field: "date", target: "event-start", message: "Add a start date." });
+      document.getElementById("event-start")?.focus();
       return;
     }
     if (endDate && endDate < startDate) {
-      setError({ field: "date", message: "The end date can’t be before the start date." });
+      setError({
+        field: "date",
+        target: "event-end",
+        message: "The end date can’t be before the start date.",
+      });
+      document.getElementById("event-end")?.focus();
       return;
     }
 
@@ -142,11 +150,14 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
 
         <form onSubmit={handleSubmit} className="relative mt-5 grid gap-4 px-6">
           <div>
-            <FieldLabel>Event name</FieldLabel>
+            <FieldLabel htmlFor="event-title">Event name</FieldLabel>
             <input
+              ref={titleRef}
               id="event-title"
               type="text"
               autoFocus
+              aria-invalid={error?.field === "title" ? true : undefined}
+              aria-describedby={error?.field === "title" ? "event-title-error" : undefined}
               autoComplete="off"
               maxLength={80}
               value={title}
@@ -157,7 +168,9 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
               placeholder="e.g. Mt. Fuji Hiking"
               className={fieldInputClass}
             />
-            <FormError>{error?.field === "title" ? error.message : null}</FormError>
+            <FormError id="event-title-error">
+              {error?.field === "title" ? error.message : null}
+            </FormError>
           </div>
 
           <fieldset className="min-w-0 border-0 p-0">
@@ -203,6 +216,8 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
               value={startDate}
               onChange={handleStartChange}
               placeholder="Pick a day"
+              invalid={error?.target === "event-start"}
+              describedBy={error?.target === "event-start" ? "event-date-error" : undefined}
             />
 
             <DateField
@@ -216,15 +231,19 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
               }}
               min={startDate || null}
               placeholder="No end date"
+              invalid={error?.target === "event-end"}
+              describedBy={error?.target === "event-end" ? "event-date-error" : undefined}
             />
 
-            <FormError>{error?.field === "date" ? error.message : null}</FormError>
+            <FormError id="event-date-error">
+              {error?.field === "date" ? error.message : null}
+            </FormError>
           </div>
 
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <span className={cn(fieldLabelClass, "mb-0")}>Checklist</span>
-              <span className="text-[0.62rem] font-medium tabular-nums text-[#7F7565]">
+              <span className="text-[0.62rem] font-medium tabular-nums text-[#8F8574]">
                 {items.length ? doneCount + " / " + items.length + " ready" : "Optional"}
               </span>
             </div>
@@ -257,14 +276,14 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
                     onChange={(inputEvent) => updateItem(item.id, { text: inputEvent.target.value })}
                     placeholder={`Item ${index + 1}`}
                     aria-label={`Checklist item ${index + 1}`}
-                    className="h-10 min-w-0 flex-1 bg-transparent text-[0.84rem] text-[#F2E9D7] outline-none placeholder:text-[#6B6253]"
+                    className="h-10 min-w-0 flex-1 bg-transparent text-[0.84rem] text-[#F2E9D7] outline-none placeholder:text-[#8F8574]"
                   />
 
                   <button
                     type="button"
                     onClick={() => removeItem(item.id)}
                     aria-label="Remove checklist item"
-                    className="grid size-8 shrink-0 place-items-center rounded-full text-[#7F7565] transition-colors hover:bg-white/[0.06] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
+                    className="grid size-8 shrink-0 place-items-center rounded-full text-[#8F8574] transition-colors hover:bg-white/[0.06] hover:text-[#E9A28C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9A28C]/40"
                   >
                     <X className="size-3.5" aria-hidden />
                   </button>

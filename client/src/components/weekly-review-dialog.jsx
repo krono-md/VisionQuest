@@ -148,7 +148,7 @@ export default function WeeklyReviewDialog({
                       {data.completed}
                     </span>
                     {data.eligible > 0 && (
-                      <span className="text-[1.25rem] font-medium text-[#6E6555]">
+                      <span className="text-[1.25rem] font-medium text-[#8F8574]">
                         / {data.eligible}
                       </span>
                     )}
@@ -162,7 +162,7 @@ export default function WeeklyReviewDialog({
                   <p className="text-[1.15rem] font-semibold text-[#E9C46A]">
                     {data.weekXP} XP
                   </p>
-                  <p className="mt-0.5 text-[0.68rem] text-[#7E7463]">
+                  <p className="mt-0.5 text-[0.68rem] text-[#8F8574]">
                     earned this week
                   </p>
                 </div>
@@ -210,7 +210,7 @@ export default function WeeklyReviewDialog({
                           ? "text-[#E9C46A]"
                           : day.future
                             ? "text-[#51493D]"
-                            : "text-[#7E7463]"
+                            : "text-[#8F8574]"
                       )}
                     >
                       {day.weekday}
@@ -222,19 +222,19 @@ export default function WeeklyReviewDialog({
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-[1.15rem] border border-white/[0.06] bg-[#0A0704]/70 px-3.5 py-3">
-                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.15em] text-[#7E7463]">
+                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.15em] text-[#8F8574]">
                   Active days
                 </p>
                 <p className="mt-1.5 flex items-baseline gap-1">
                   <span className="text-[1.6rem] font-semibold leading-none text-[#F3EBD9]">
                     {data.activeDays}
                   </span>
-                  <span className="text-[0.7rem] text-[#7E7463]">/ 7</span>
+                  <span className="text-[0.7rem] text-[#8F8574]">/ 7</span>
                 </p>
               </div>
 
               <div className="rounded-[1.15rem] border border-white/[0.06] bg-[#0A0704]/70 px-3.5 py-3">
-                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.15em] text-[#7E7463]">
+                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.15em] text-[#8F8574]">
                   Momentum
                 </p>
                 {data.previousCompleted > 0 ? (
@@ -252,7 +252,7 @@ export default function WeeklyReviewDialog({
                       {delta > 0 ? "+" : ""}
                       {delta}
                     </span>
-                    <span className="text-[0.68rem] text-[#7E7463]">
+                    <span className="text-[0.68rem] text-[#8F8574]">
                       vs last week
                     </span>
                   </p>
@@ -295,7 +295,7 @@ export default function WeeklyReviewDialog({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2.5 rounded-xl border border-dashed border-white/[0.08] px-3.5 py-3 text-[0.75rem] leading-relaxed text-[#7E7463]">
+                <p className="mt-2.5 rounded-xl border border-dashed border-white/[0.08] px-3.5 py-3 text-[0.75rem] leading-relaxed text-[#8F8574]">
                   No completions recorded this week.
                 </p>
               )}

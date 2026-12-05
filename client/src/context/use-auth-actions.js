@@ -93,14 +93,14 @@ export function useAuthActions({ state, setState, setLastAward }) {
  }
 
  async function updateProfile({ name, email }) {
- if (!currentUser) return { ok: false, error: "You need to be signed in." };
+ if (!currentUser) return { ok: false, error: "You need to be signed in.", field: "form" };
 
  const cleanName = name.trim();
  const emailNorm = email.trim().toLowerCase();
 
- if (!cleanName) return { ok: false, error: "Enter your name." };
+ if (!cleanName) return { ok: false, error: "Enter your name.", field: "name" };
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNorm)) {
- return { ok: false, error: "Enter a valid email address." };
+ return { ok: false, error: "Enter a valid email address.", field: "email" };
  }
 
  try {
@@ -108,7 +108,12 @@ export function useAuthActions({ state, setState, setLastAward }) {
  setUser(user);
  return { ok: true };
  } catch (error) {
- return { ok: false, error: error.message };
+ const field = /email/i.test(error.message)
+ ? "email"
+ : /name/i.test(error.message)
+ ? "name"
+ : "form";
+ return { ok: false, error: error.message, field };
  }
  }
 

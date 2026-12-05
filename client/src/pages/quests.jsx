@@ -141,7 +141,7 @@ function QuestCard({ task, done, today, highlighted, onToggle, onEdit, onDelete,
               className={cn(
                 "rounded-full px-2.5 py-1 text-[0.7rem] font-semibold",
                 done
-                  ? "bg-white/[0.03] text-[#7E7565]"
+                  ? "bg-white/[0.03] text-[#8F8574]"
                   : "bg-[#E9B84A]/12 text-[#E0B04A]"
               )}
             >
@@ -314,6 +314,7 @@ export default function Quests() {
   const notifications = buildNotifications(userTasks, userEvents);
   const hasAttention =
     preferences.notificationDot && notifications.some((item) => item.attention);
+  const attentionCount = notifications.filter((item) => item.attention).length;
 
   function openEdit(task) {
     setEditTask(task);
@@ -365,7 +366,7 @@ export default function Quests() {
         <button
           type="button"
           onClick={() => setNotificationsOpen(true)}
-          aria-label="Notifications"
+          aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
           className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
         >
           <Bell className="size-[22px]" strokeWidth={1.7} />

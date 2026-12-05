@@ -11,10 +11,10 @@ export const dialogShellClass =
   "max-w-[calc(100%-2rem)] gap-0 rounded-[1.75rem] border-[#E9B84A]/25 bg-[#0E0A06] p-0 text-[#F6EEDC] shadow-[0_50px_120px_-40px_rgba(0,0,0,0.95)] sm:max-w-[22.5rem]";
 
 export const fieldInputClass =
-  "h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 text-[0.92rem] text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#6B6253] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
+  "h-12 w-full rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 text-[0.92rem] text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#8F8574] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
 
 export const fieldTextareaClass =
-  "w-full resize-none rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 py-3 text-[0.9rem] leading-relaxed text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#6B6253] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
+  "w-full resize-none rounded-2xl border border-white/[0.08] bg-[#0B0804]/70 px-4 py-3 text-[0.9rem] leading-relaxed text-[#F2E9D7] shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] outline-none transition-colors placeholder:text-[#8F8574] focus:border-[#E9B84A]/45 focus:bg-[#0B0804] focus:ring-2 focus:ring-[#E9B84A]/15";
 
 export function DialogBackdrop() {
   return (
@@ -79,24 +79,27 @@ export function DialogHeaderBlock({ eyebrow, title, description }) {
 export const fieldLabelClass =
   "mb-2 flex items-baseline gap-1.5 text-[0.63rem] font-semibold uppercase tracking-[0.18em] text-[#8F8574]";
 
-export function FieldLabel({ children, optional = false }) {
+export function FieldLabel({ htmlFor, children, optional = false }) {
+  const Tag = htmlFor ? "label" : "span";
+
   return (
-    <span className={fieldLabelClass}>
+    <Tag htmlFor={htmlFor} className={fieldLabelClass}>
       {children}
       {optional && (
-        <span className="text-[0.62rem] font-normal normal-case tracking-normal text-[#6B6253]">
+        <span className="text-[0.62rem] font-normal normal-case tracking-normal text-[#8F8574]">
           optional
         </span>
       )}
-    </span>
+    </Tag>
   );
 }
 
-export function FormError({ children }) {
+export function FormError({ id, children }) {
   if (!children) return null;
 
   return (
     <p
+      id={id}
       role="alert"
       className="mt-2 flex items-center gap-2 rounded-xl border border-[#E9A28C]/25 bg-[#E9A28C]/[0.06] px-3 py-2 text-[0.78rem] text-[#E9A28C]"
     >

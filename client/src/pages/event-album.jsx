@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 
 import EventCollage from "@/components/event-collage";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useApp } from "@/context/app-context";
 import { formatEventDates } from "@/lib/events";
 import { notify } from "@/lib/notify";
@@ -35,6 +35,11 @@ export default function EventAlbum() {
   const [collageOpen, setCollageOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef(null);
+  const viewerTriggerRef = useRef(null);
+  const backRef = useRef(null);
+  const deleteTriggerRef = useRef(null);
+  const confirmCancelRef = useRef(null);
+  const confirmDeleteRef = useRef(null);
 
   const viewerIndex = viewerId ? photos.findIndex((photo) => photo.id === viewerId) : -1;
   const viewer = viewerIndex >= 0 ? photos[viewerIndex] : null;
@@ -45,17 +50,15 @@ export default function EventAlbum() {
   }, [event?.title]);
 
   useEffect(() => {
+    if (!confirmDelete) return undefined;
+    const frame = requestAnimationFrame(() => confirmCancelRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [confirmDelete]);
+
+  useEffect(() => {
     if (!viewer) return undefined;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
     function handleKey(keyEvent) {
-      if (keyEvent.key === "Escape") {
-        if (confirmDelete) setConfirmDelete(false);
-        else if (viewer) setViewerId(null);
-        return;
-      }
       if (!viewer || confirmDelete || photos.length < 2) return;
       if (keyEvent.key === "ArrowRight") {
         setViewerId(photos[(viewerIndex + 1) % photos.length].id);
@@ -65,10 +68,7 @@ export default function EventAlbum() {
     }
 
     document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = previousOverflow;
-    };
+    return () => document.removeEventListener("keydown", handleKey);
   }, [viewer, confirmDelete, photos, viewerIndex]);
 
   if (!currentUser) return <Navigate to="/login" replace />;
@@ -120,12 +120,33 @@ export default function EventAlbum() {
     }
   }
 
+  function cancelDeleteConfirm() {
+    setConfirmDelete(false);
+    requestAnimationFrame(() => deleteTriggerRef.current?.focus());
+  }
+
+  function handleConfirmKeyDown(keyEvent) {
+    if (keyEvent.key !== "Tab") return;
+    const focusables = [confirmCancelRef.current, confirmDeleteRef.current].filter(Boolean);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (keyEvent.shiftKey && document.activeElement === first) {
+      keyEvent.preventDefault();
+      last.focus();
+    } else if (!keyEvent.shiftKey && document.activeElement === last) {
+      keyEvent.preventDefault();
+      first.focus();
+    }
+  }
+
   const dates = formatEventDates(event);
 
   return (
     <>
       <header className="flex items-center justify-between gap-3">
         <button
+          ref={backRef}
           type="button"
           onClick={() => navigate("/events")}
           aria-label="Back to events"
@@ -176,7 +197,11 @@ export default function EventAlbum() {
         <button
           type="button"
           onClick={() => setViewerId(cover.id)}
-          className="relative -mx-5 mt-4 block overflow-hidden text-left sm:-mx-6"
+          aria-label={`Open cover photo from ${event.title}`}
+          onClickCapture={(clickEvent) => {
+            viewerTriggerRef.current = clickEvent.currentTarget;
+          }}
+          className="relative -mx-5 mt-4 block w-[calc(100%+2.5rem)] overflow-hidden text-left sm:-mx-6 sm:w-[calc(100%+3rem)]"
         >
           <img
             src={cover.src}
@@ -244,24 +269,30 @@ export default function EventAlbum() {
 
       {rest.length > 0 && (
         <div className="mt-2.5 columns-2 gap-2 [column-fill:balance]">
-          {rest.map((photo) => (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => setViewerId(photo.id)}
-              aria-label="Open photo"
-              className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-[1rem] bg-[#120D08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50"
-              style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
-            >
-              <img
-                src={photo.thumbSrc}
-                alt=""
-                loading="lazy"
-                draggable={false}
-                className="size-full object-cover"
-              />
-            </button>
-          ))}
+          {rest.map((photo) => {
+            const photoIndex = photos.findIndex((item) => item.id === photo.id);
+            return (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={(clickEvent) => {
+                  viewerTriggerRef.current = clickEvent.currentTarget;
+                  setViewerId(photo.id);
+                }}
+                aria-label={`Open photo ${photoIndex + 1} of ${photos.length} from ${event.title}`}
+                className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-[1rem] bg-[#120D08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/50"
+                style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+              >
+                <img
+                  src={photo.thumbSrc}
+                  alt=""
+                  loading="lazy"
+                  draggable={false}
+                  className="size-full object-cover"
+                />
+              </button>
+            );
+          })}
 
           <button
             type="button"
@@ -279,15 +310,42 @@ export default function EventAlbum() {
         </div>
       )}
 
-      {viewer &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Photo"
-            className="fixed inset-0 z-[75] flex flex-col bg-[#060402]/97 backdrop-blur-sm"
-          >
-            <div className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Dialog
+        open={Boolean(viewer)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setViewerId(null);
+            setConfirmDelete(false);
+          }
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          aria-modal="true"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const target = viewerTriggerRef.current;
+            if (target?.isConnected) target.focus();
+            else backRef.current?.focus();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (confirmDelete) {
+              event.preventDefault();
+              cancelDeleteConfirm();
+            }
+          }}
+          className="inset-0 top-0 left-0 z-[75] flex h-svh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-[#060402]/97 p-0 text-[#F2E8D6] shadow-none backdrop-blur-sm sm:max-w-none"
+        >
+          {viewer && (
+            <>
+              <DialogTitle className="sr-only">
+                Photo {viewerIndex + 1} of {photos.length}
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                {event.title}
+              </DialogDescription>
+
+              <div className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <button
                 type="button"
                 onClick={() => setViewerId(null)}
@@ -308,6 +366,7 @@ export default function EventAlbum() {
                   <Star className="size-5" strokeWidth={1.8} fill={viewerIsCover ? "currentColor" : "none"} />
                 </button>
                 <button
+                  ref={deleteTriggerRef}
                   type="button"
                   onClick={() => setConfirmDelete(true)}
                   aria-label="Delete photo"
@@ -321,7 +380,7 @@ export default function EventAlbum() {
             <div className="relative flex flex-1 items-center justify-center overflow-hidden px-3">
               <img
                 src={viewer.src}
-                alt=""
+                alt={`Photo ${viewerIndex + 1} of ${photos.length} from ${event.title}`}
                 className="max-h-[calc(100svh-9.5rem)] max-w-full object-contain"
                 draggable={false}
               />
@@ -352,22 +411,37 @@ export default function EventAlbum() {
 
             {confirmDelete && (
               <div className="absolute inset-0 z-10 grid place-items-center bg-black/65 px-6">
-                <div className="w-full max-w-xs rounded-[1.6rem] border border-white/[0.09] bg-[#14100B] p-5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.95)]">
-                  <p className="text-[0.98rem] font-semibold tracking-[-0.02em] text-[#F4EAD8]">
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-photo-title"
+                  aria-describedby="delete-photo-description"
+                  onKeyDown={handleConfirmKeyDown}
+                  className="w-full max-w-xs rounded-[1.6rem] border border-white/[0.09] bg-[#14100B] p-5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.95)]"
+                >
+                  <p
+                    id="delete-photo-title"
+                    className="text-[0.98rem] font-semibold tracking-[-0.02em] text-[#F4EAD8]"
+                  >
                     Delete this photo?
                   </p>
-                  <p className="mt-1 text-[0.78rem] leading-relaxed text-[#948875]">
+                  <p
+                    id="delete-photo-description"
+                    className="mt-1 text-[0.78rem] leading-relaxed text-[#948875]"
+                  >
                     This cannot be undone.
                   </p>
                   <div className="mt-5 flex gap-2">
                     <button
+                      ref={confirmCancelRef}
                       type="button"
-                      onClick={() => setConfirmDelete(false)}
+                      onClick={cancelDeleteConfirm}
                       className="h-11 flex-1 rounded-full border border-white/[0.1] text-[0.78rem] font-semibold text-[#D8CDB6] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
                     >
                       Cancel
                     </button>
                     <button
+                      ref={confirmDeleteRef}
                       type="button"
                       onClick={handleDeletePhoto}
                       className="h-11 flex-1 rounded-full bg-[#E7A08E] text-[0.78rem] font-semibold text-[#1C0F09] transition-colors hover:bg-[#EFAF9E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7A08E]/50"
@@ -378,9 +452,10 @@ export default function EventAlbum() {
                 </div>
               </div>
             )}
-          </div>,
-          document.body
-        )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {collageOpen && (
         <EventCollage event={event} photos={photos} onClose={() => setCollageOpen(false)} />

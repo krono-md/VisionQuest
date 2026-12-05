@@ -6,7 +6,10 @@ let client = null;
 let database = null;
 
 export async function connectDatabase() {
-  client = new MongoClient(MONGO_URL, { serverSelectionTimeoutMS: 4000 });
+  client = new MongoClient(MONGO_URL, {
+    serverSelectionTimeoutMS: 4000,
+    promoteBuffers: true,
+  });
   await client.connect();
   database = client.db(DB_NAME);
   await ensureIndexes();

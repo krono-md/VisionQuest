@@ -92,6 +92,8 @@ export default function DateField({
   optional = false,
   min = null,
   clearable = true,
+  invalid = false,
+  describedBy,
 }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => viewFor(value));
@@ -171,6 +173,8 @@ export default function DateField({
         aria-expanded={open}
         aria-controls={panelId}
         aria-labelledby={labelId}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onClick={() => setOpen((current) => !current)}
         className={cn(
           "flex h-12 w-full items-center gap-3 rounded-2xl border bg-[#0B0804]/70 px-4 text-left shadow-[inset_0_1px_0_rgba(255,244,205,0.04)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/25",
@@ -187,7 +191,7 @@ export default function DateField({
         <span
           className={cn(
             "min-w-0 flex-1 truncate text-[0.9rem]",
-            value ? "text-[#F2E9D7]" : "text-[#6B6253]"
+            value ? "text-[#F2E9D7]" : "text-[#8F8574]"
           )}
         >
           {value ? formatFieldDate(value) : placeholder}
@@ -237,7 +241,7 @@ export default function DateField({
             {WEEKDAYS.map((weekday, index) => (
               <span
                 key={`${weekday}-${index}`}
-                className="grid h-6 place-items-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#7F7565]"
+                className="grid h-6 place-items-center text-[0.56rem] font-semibold uppercase tracking-[0.08em] text-[#8F8574]"
               >
                 {weekday}
               </span>
@@ -265,7 +269,7 @@ export default function DateField({
                         ? "text-[#4E4739] opacity-40"
                         : cn(
                             "hover:bg-white/[0.06]",
-                            day.inMonth ? "text-[#E7DCC8]" : "text-[#6E6555]",
+                            day.inMonth ? "text-[#E7DCC8]" : "text-[#8F8574]",
                             day.today &&
                               "text-[#F1CE79] ring-1 ring-inset ring-[#E9B84A]/45"
                           )
