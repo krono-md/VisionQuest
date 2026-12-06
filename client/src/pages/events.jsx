@@ -55,7 +55,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
     <article
       id={`event-${event.id}`}
       className={cn(
-        "scroll-mt-7 rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)] md:scroll-mt-24",
+        "flex flex-col scroll-mt-7 rounded-[1.6rem] border border-[#E9B84A]/45 bg-[#0D0905]/75 p-5 pb-7 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#E9B84A]/60 hover:shadow-[0_22px_48px_-34px_rgba(233,184,74,0.6)] md:scroll-mt-24",
         highlighted && "ring-2 ring-[#E9B84A]/60 ring-offset-2 ring-offset-[#0A0703]"
       )}
     >
@@ -147,7 +147,7 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
         </div>
       )}
 
-      {totalItems > 0 ? (
+      {totalItems > 0 && (
         <div className="mt-4 grid gap-1.5">
           {event.items.map((item) => (
             <button
@@ -182,8 +182,6 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
             </button>
           ))}
         </div>
-      ) : (
-        <p className="mt-8 text-[0.82rem] text-[#8F8574]">No checklist items yet.</p>
       )}
 
       {event.photos?.length > 0 && (
@@ -204,6 +202,21 @@ function EventCard({ event, today, highlighted = false, onToggleItem, onEdit, on
             />
           ))}
         </button>
+      )}
+
+      {totalItems === 0 && (
+        <div className="mt-auto pt-7">
+          <p className="text-[0.82rem] text-[#8F8574]">No checklist items yet.</p>
+          <button
+            type="button"
+            onClick={() => onEdit(event)}
+            aria-label={`Add checklist to ${event.title}`}
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E9B84A]/25 px-3.5 text-[0.75rem] font-semibold text-[#D8B66A] transition-colors hover:bg-[#E9B84A]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/40"
+          >
+            <Plus className="size-3.5" strokeWidth={2.2} />
+            Add checklist
+          </button>
+        </div>
       )}
     </article>
   );
@@ -441,7 +454,7 @@ export default function Events() {
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 md:items-start">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
           {events.map((event) => (
             <EventCard
               key={event.id}
