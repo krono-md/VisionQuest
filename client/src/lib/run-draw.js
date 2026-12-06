@@ -5,6 +5,7 @@ import {
   mulberry32,
 } from "./journey-cinema.js";
 import { meadowTheme, withAlpha } from "./biomes.js";
+import { drawRunnerSprite } from "./runner-sprites.js";
 
 const SCENE_SEED = 1337;
 const BLADE_TILE = 640;
@@ -73,47 +74,104 @@ const BLADE_LAYERS = [
 
 const CHARACTERS = {
   pebble: {
-    head: [{ type: "circle", cx: 80, cy: 41, r: 18.5 }],
-    torso: { type: "rrect", x: 52, y: 56, w: 43, h: 50, r: 20 },
+    head: [
+      { type: "circle", cx: 80, cy: 42, r: 16 },
+      { type: "path", d: "M62 43C56 35 58 24 66 19L62 10 72 16 75 7 82 15 90 8 91 19 100 15 97 28C102 33 101 42 97 47L92 36 89 45 82 34 78 44 73 32 68 43Z" },
+    ],
+    accent: { type: "circle", cx: 95, cy: 45, r: 2.4 },
+    torso: [
+      { type: "path", d: "M51 71C51 60 58 53 68 53L88 53C97 53 100 60 99 71L97 94C96 103 89 106 80 106L62 106C54 106 51 100 51 93Z" },
+      { type: "path", d: "M61 58C60 49 68 45 78 49 87 44 96 48 96 57 88 54 72 54 61 58Z" },
+    ],
+    torsoAccent: [
+      { type: "path", d: "M73 59 71 68", stroke: true, width: 1.5 },
+      { type: "path", d: "M82 59 83 67", stroke: true, width: 1.5 },
+    ],
     hip: [71, 101], shoulder: [80, 63],
     thigh: 15, shin: 14, legWidth: 15.5, armWidth: 11, backFoot: 11, frontFoot: 13,
     armUpper: 15, armLower: 13,
   },
   wedge: {
-    head: [{ type: "poly", pts: [[70, 64], [70, 33], [102, 23], [84, 52]] }],
-    torso: { type: "rrect", x: 54, y: 55, w: 38, h: 48, r: 17, rot: -3 },
+    head: [
+      { type: "path", d: "M62 47 64 29 74 17 84 24 92 13 97 26 106 35 98 44 101 53 89 50 83 56 76 49 68 54Z" },
+      { type: "path", d: "M93 25 107 38 101 51 92 43Z" },
+    ],
+    accent: { type: "circle", cx: 94, cy: 45, r: 2.3 },
+    torso: [
+      { type: "path", d: "M53 66 57 54 72 51 91 55 98 65 93 81 96 92 82 97 75 92 61 97 55 87Z" },
+      { type: "path", d: "M55 80 46 101 58 112 64 96Z" },
+    ],
+    torsoAccent: [{ type: "path", d: "M65 59 73 69", stroke: true, width: 2 }],
     hip: [70, 100], shoulder: [79, 62],
     thigh: 17, shin: 15, legWidth: 12.5, armWidth: 9.5, backFoot: 11, frontFoot: 14,
     armUpper: 16, armLower: 14,
   },
   pillar: {
-    head: [{ type: "rrect", x: 67, y: 19, w: 24, h: 32, r: 9, rot: 2 }],
-    torso: { type: "rrect", x: 56, y: 52, w: 31, h: 52, r: 13 },
+    head: [
+      { type: "ellipse", cx: 78, cy: 39, rx: 13.5, ry: 17 },
+      { type: "path", d: "M64 39C61 26 68 18 79 18 89 18 95 25 94 36L88 30 85 39 80 31 75 40 71 34Z" },
+      { type: "path", d: "M86 22C90 10 101 7 107 13 113 19 110 30 103 37L103 28 97 42 96 32 91 47 92 28 87 39Z" },
+    ],
+    accent: { type: "rrect", x: 85, y: 18, w: 6, h: 8, r: 2.5, rot: 16 },
+    torso: [{ type: "path", d: "M62 64C61 55 66 51 74 51L86 51C92 51 95 57 94 65L91 91 98 118 83 113 80 99 76 116 60 120 63 91Z" }],
+    torsoAccent: [{ type: "path", d: "M79 58 78 112", stroke: true, width: 1.7 }],
     hip: [70, 101], shoulder: [77, 61],
     thigh: 17, shin: 15, legWidth: 12, armWidth: 9, backFoot: 11, frontFoot: 13,
     armUpper: 16, armLower: 14,
   },
   scout: {
     head: [
-      { type: "circle", cx: 81, cy: 40, r: 15.5 },
-      { type: "poly", pts: [[85, 30], [97, 15], [89, 33]] },
+      { type: "circle", cx: 81, cy: 42, r: 14.5 },
+      { type: "path", d: "M66 43C63 31 70 24 80 24 91 24 97 31 94 42L88 36 86 43 80 35 75 44 71 37 68 45Z" },
+      { type: "path", d: "M68 27 55 15 65 30Z" },
+      { type: "path", d: "M72 22 68 10 79 22Z" },
     ],
-    torso: { type: "rrect", x: 59, y: 55, w: 32, h: 47, r: 15, rot: -2 },
+    accent: [
+      { type: "path", d: "M67 34Q81 29 95 34", stroke: true, width: 4.2 },
+      { type: "circle", cx: 88, cy: 34, r: 4.2, stroke: true, width: 1.8 },
+    ],
+    torso: [
+      { type: "path", d: "M63 59C55 54 49 47 41 41L36 32 47 36 52 43C58 49 62 52 68 55Z" },
+      { type: "path", d: "M64 63C55 66 50 75 43 85L37 82 44 68 52 60 63 57Z" },
+      { type: "path", d: "M65 55C72 52 84 52 91 56L89 64C81 60 73 60 64 63Z" },
+      { type: "path", d: "M57 64C58 55 64 51 73 51L87 51C93 52 96 58 94 65L91 84C90 91 85 94 78 94L66 94C60 93 57 88 58 80Z" },
+    ],
+    torsoAccent: [{ type: "path", d: "M78 57 75 67", stroke: true, width: 1.8 }],
     hip: [71, 99], shoulder: [79, 61],
     thigh: 16, shin: 15, legWidth: 11.5, armWidth: 9, backFoot: 10, frontFoot: 13,
     armUpper: 15.5, armLower: 13.5,
   },
   stack: {
-    head: [{ type: "circle", cx: 78, cy: 41, r: 16.5 }],
-    torso: { type: "circle", cx: 68, cy: 85, r: 26.5 },
+    head: [
+      { type: "circle", cx: 79, cy: 43, r: 15 },
+      { type: "path", d: "M63 40C55 36 54 26 61 22 58 13 67 7 74 12 78 4 88 5 91 13 100 10 106 18 102 26 109 33 104 43 96 44 100 51 94 56 87 51 84 58 76 57 73 51 66 56 60 50 63 44Z" },
+    ],
+    accent: { type: "circle", cx: 95, cy: 47, r: 3.6, stroke: true, width: 1.7 },
+    torso: [
+      { type: "path", d: "M46 74C46 60 56 51 70 51L86 51C99 51 106 60 105 74L102 95C101 104 94 108 84 108L66 108C56 108 47 104 46 95Z" },
+      { type: "path", d: "M66 55 58 66 72 64Z" },
+      { type: "path", d: "M89 55 98 65 85 64Z" },
+    ],
+    torsoAccent: [{ type: "path", d: "M78 58 77 92", stroke: true, width: 1.6 }],
     hip: [68, 104], shoulder: [85, 65],
     thigh: 13, shin: 12, legWidth: 15, armWidth: 10, backFoot: 10, frontFoot: 12,
     armUpper: 14, armLower: 12,
   },
   totem: {
-    head: [{ type: "rrect", x: 63, y: 20, w: 33, h: 30, r: 8, rot: -2 }],
-    accent: { type: "rrect", x: 66, y: 31, w: 27, h: 7.5, r: 3.7, rot: -2 },
-    torso: { type: "rrect", x: 51, y: 52, w: 43, h: 53, r: 15 },
+    head: [
+      { type: "path", d: "M64 24C64 18 69 15 76 15L91 15C97 15 100 19 100 26L98 40C97 49 89 53 81 53 71 53 64 47 63 38Z" },
+      { type: "path", d: "M76 17 71 3 81 1 92 15Z" },
+    ],
+    accent: { type: "rrect", x: 68, y: 27, w: 27, h: 6.5, r: 3.25, rot: -2 },
+    torso: [
+      { type: "path", d: "M50 66C51 56 60 51 72 51L89 51C98 52 102 59 101 69L97 91 106 119 88 113 80 101 70 115 52 120 54 93Z" },
+      { type: "path", d: "M68 55 58 50 62 66 72 61Z" },
+      { type: "path", d: "M89 55 100 50 99 66 89 61Z" },
+    ],
+    torsoAccent: [
+      { type: "path", d: "M61 88 96 88", stroke: true, width: 3.2 },
+      { type: "circle", cx: 79, cy: 88, r: 3.4 },
+    ],
     hip: [68, 101], shoulder: [83, 62],
     thigh: 15, shin: 14, legWidth: 17, armWidth: 11.5, backFoot: 12, frontFoot: 15,
     armUpper: 15.5, armLower: 13.5,
@@ -820,6 +878,17 @@ function drawPath(ctx, cam, view, C) {
   }
 }
 
+const PATH_CACHE = new WeakMap();
+
+function cachedPath(shape) {
+  let path = PATH_CACHE.get(shape);
+  if (!path) {
+    path = new Path2D(shape.d);
+    PATH_CACHE.set(shape, path);
+  }
+  return path;
+}
+
 function drawShape(ctx, shape, fill) {
   if (Array.isArray(shape)) {
     for (const s of shape) drawShape(ctx, s, fill);
@@ -829,7 +898,32 @@ function drawShape(ctx, shape, fill) {
   if (shape.type === "circle") {
     ctx.beginPath();
     ctx.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
+    if (shape.stroke) {
+      ctx.strokeStyle = fill;
+      ctx.lineWidth = shape.width ?? 2;
+      ctx.stroke();
+    } else {
+      ctx.fill();
+    }
+    return;
+  }
+  if (shape.type === "ellipse") {
+    ctx.beginPath();
+    ctx.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, 0, 0, Math.PI * 2);
     ctx.fill();
+    return;
+  }
+  if (shape.type === "path") {
+    const path = cachedPath(shape);
+    if (shape.stroke) {
+      ctx.strokeStyle = fill;
+      ctx.lineWidth = shape.width ?? 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(path);
+    } else {
+      ctx.fill(path);
+    }
     return;
   }
   if (shape.type === "rrect") {
@@ -931,6 +1025,7 @@ function drawRunnerBody(ctx, ch, pose, fill, accent = false, C = meadowTheme.col
   ctx.rotate(pose.lean);
   ctx.translate(-hipX, -hipY);
   drawShape(ctx, ch.torso, fill);
+  if (accent && ch.torsoAccent) drawShape(ctx, ch.torsoAccent, C.rim);
 
   ctx.save();
   const headPivotY = shoulderY - 6;
@@ -946,18 +1041,31 @@ function drawRunnerBody(ctx, ch, pose, fill, accent = false, C = meadowTheme.col
   drawLeg(ctx, ch, hipX + 5, hipY, pose.legs[0], ch.frontFoot, fill);
 }
 
-export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = meadowTheme.colors) {
+export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = meadowTheme.colors, height = 150) {
   const ch = CHARACTERS[characterId] ?? CHARACTERS.pebble;
   ctx.save();
   ctx.translate(runnerX - CENTER_X, -GROUND_Y + (pose.bobY ?? 0));
 
-  ctx.save();
-  ctx.translate(70, 72);
-  ctx.scale(1.08, 1.08);
-  ctx.translate(-70, -72);
-  drawRunnerBody(ctx, ch, pose, C.rim, false, C);
-  ctx.restore();
-  drawRunnerBody(ctx, ch, pose, bodyColor, true, C);
+  const drewSprite = drawRunnerSprite(ctx, {
+    characterId,
+    mode: pose.mode,
+    cycle: pose.cycle,
+    celebrateT: pose.celebrateT,
+    x: CENTER_X,
+    y: GROUND_Y - 2,
+    height,
+  });
+
+  if (!drewSprite) {
+    ctx.save();
+    ctx.translate(70, 72);
+    ctx.scale(1.08, 1.08);
+    ctx.translate(-70, -72);
+    drawRunnerBody(ctx, ch, pose, C.rim, false, C);
+    ctx.restore();
+    drawRunnerBody(ctx, ch, pose, bodyColor, true, C);
+  }
+
   ctx.restore();
 }
 
@@ -1124,6 +1232,7 @@ export function drawFrame(ctx, options) {
     speed = 0.5,
     trail = null,
     celebrateT = 0,
+    runnerHeight = 150,
     theme = meadowTheme,
   } = options;
 
@@ -1240,12 +1349,6 @@ export function drawFrame(ctx, options) {
     drawRocks(ctx, scene.rocks, theme.scenery.rocks, cam, view);
     drawDust(ctx, scene, runnerX, time, speed, C);
     if (trail) drawTrail(ctx, trail);
-
-    ctx.fillStyle = "rgba(23,16,9,0.26)";
-    ctx.beginPath();
-    ctx.ellipse(runnerX - 4, 2, 34, 4.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawRunner(ctx, characterId, pose, bodyColor, runnerX, C);
   });
 
   withParallax(ctx, cam, PARALLAX.grassNear, () => {
@@ -1260,6 +1363,14 @@ export function drawFrame(ctx, options) {
       view,
       PARALLAX.grassNear
     );
+  });
+
+  withParallax(ctx, cam, PARALLAX.ground, () => {
+    ctx.fillStyle = "rgba(23,16,9,0.26)";
+    ctx.beginPath();
+    ctx.ellipse(runnerX - 4, 2, 34, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawRunner(ctx, characterId, pose, bodyColor, runnerX, C, runnerHeight);
   });
 
   const lensBoost = 0.5 + camera.lens * 0.75;

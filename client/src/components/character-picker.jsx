@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Lock, Sparkles } from "lucide-react";
 
-import ShapeRunner from "@/components/shape-runner";
+import CharacterAvatar from "@/components/character-avatar";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   DialogBackdrop,
@@ -18,10 +18,11 @@ import {
   unlockProgress,
   unlockedCharacterIds,
 } from "@/lib/journey";
+import { celebrationDuration, preloadAvatarFrames } from "@/lib/avatar-frames";
 import { cn } from "@/lib/utils";
 
 export default function CharacterPicker({ open, onOpenChange }) {
-  const { currentUser, userTasks, selectJourneyCharacter } = useApp();
+  const { currentUser, userTasks, selectJourneyCharacter, preferences } = useApp();
   const stats = useMemo(
     () => characterStats({ user: currentUser, tasks: userTasks ?? [] }),
     [currentUser, userTasks]
@@ -29,10 +30,42 @@ export default function CharacterPicker({ open, onOpenChange }) {
   const unlocked = useMemo(() => unlockedCharacterIds(stats), [stats]);
   const currentId = currentUser?.journey?.characterId ?? CHARACTERS[0].id;
   const [selectedId, setSelectedId] = useState(currentId);
+  const [celebratingId, setCelebratingId] = useState(null);
+  const [celebratingTick, setCelebratingTick] = useState(0);
+  const previewTokenRef = useRef(0);
+  const reducedMotion =
+    Boolean(preferences?.reduceMotion) ||
+    (typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
-    if (open) setSelectedId(currentId);
+    if (open) {
+      setSelectedId(currentId);
+      setCelebratingId(null);
+    }
   }, [currentId, open]);
+
+  useEffect(() => {
+    if (!celebratingId) return undefined;
+    const timer = window.setTimeout(
+      () => setCelebratingId(null),
+      reducedMotion ? 900 : celebrationDuration(celebratingId)
+    );
+    return () => window.clearTimeout(timer);
+  }, [celebratingId, celebratingTick, reducedMotion]);
+
+  async function preview(character) {
+    const token = previewTokenRef.current + 1;
+    previewTokenRef.current = token;
+    setSelectedId(character.id);
+    setCelebratingId(null);
+
+    await preloadAvatarFrames(character.id);
+    if (token !== previewTokenRef.current) return;
+
+    setCelebratingId(character.id);
+    setCelebratingTick((tick) => tick + 1);
+  }
 
   const selected = characterById(selectedId);
   const selectedProgress = unlockProgress(selected.unlock, stats);
@@ -56,9 +89,12 @@ export default function CharacterPicker({ open, onOpenChange }) {
           <div className="px-6 pt-5">
             <div className="vq-picker-stage relative flex h-[9.5rem] items-end justify-center overflow-hidden rounded-[1.4rem] border border-[#24190E]/20 pb-[0.16rem]">
               <span aria-hidden className="vq-picker-ground" />
-              <ShapeRunner
+              <CharacterAvatar
+                key={`${selected.id}-${celebratingTick}`}
                 characterId={selected.id}
-                className="relative z-10 h-[8.7rem] w-auto"
+                celebrating={celebratingId === selected.id}
+                reducedMotion={reducedMotion}
+                className="relative z-10 h-[10rem] w-[7.5rem]"
                 label={selected.name}
               />
               <span className="absolute right-4 top-3 z-10 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/75 px-2 py-1 text-[0.625rem] font-medium tabular-nums text-[#2B1E0F]">
@@ -97,7 +133,7 @@ export default function CharacterPicker({ open, onOpenChange }) {
                     key={character.id}
                     type="button"
                     disabled={isLocked}
-                    onClick={() => setSelectedId(character.id)}
+                    onClick={() => preview(character)}
                     aria-pressed={isSelected}
                     className={cn(
                       "group relative flex min-h-[5.4rem] items-center gap-2.5 overflow-hidden rounded-[1.1rem] border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45",
@@ -108,7 +144,11 @@ export default function CharacterPicker({ open, onOpenChange }) {
                     )}
                   >
                     <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[0.8rem] bg-[#D8C39A]">
-                      <ShapeRunner characterId={character.id} className="h-[3.3rem] w-auto" />
+                      <CharacterAvatar
+                        characterId={character.id}
+                        animated={false}
+                        className="h-12 w-9"
+                      />
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[0.8125rem] font-semibold text-[#EDE3CF]">

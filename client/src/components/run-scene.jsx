@@ -2,13 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { biomeSpecAt, biomeThemeAt, journeyOverride } from "@/lib/biomes";
 import { characterById } from "@/lib/journey";
-import {
-  cameraAt,
-  clamp,
-  computePose,
-  initTrail,
-  stepTrail,
-} from "@/lib/journey-cinema";
+import { cameraAt, clamp, computePose } from "@/lib/journey-cinema";
 import {
   CELEBRATION_MS,
   runCadenceAt,
@@ -17,7 +11,8 @@ import {
   runSpeedAt,
   WORLD_PX_PER_METER,
 } from "@/lib/journey-run";
-import { buildScene, drawFrame, RUNNER_CHARACTERS } from "@/lib/run-draw";
+import { buildScene, drawFrame } from "@/lib/run-draw";
+import { preloadRunnerSprites } from "@/lib/runner-sprites";
 import { cn } from "@/lib/utils";
 
 const HUD_EMIT_MS = 90;
@@ -43,16 +38,17 @@ export default function RunScene({
   const canvasRef = useRef(null);
   const metersRef = useRef(meters);
   const celebratingRef = useRef(celebrating);
+  const celebrationStartRef = useRef(0);
   const onProgressRef = useRef(onProgress);
   const onRunEndRef = useRef(onRunEnd);
   const onRegionEnterRef = useRef(onRegionEnter);
 
   const worldXRef = useRef(null);
-  const trailRef = useRef(null);
   const clockRef = useRef(0);
   const regionRef = useRef(null);
   const announcedRegionRef = useRef({ runId: null, regionId: null });
   const journeyAnchorRef = useRef(null);
+  const staticRenderRef = useRef(null);
 
   metersRef.current = meters;
   celebratingRef.current = celebrating;
@@ -63,6 +59,10 @@ export default function RunScene({
   const runId = run?.id ?? null;
 
   useEffect(() => {
+    celebrationStartRef.current = celebrating ? performance.now() : 0;
+  }, [celebrating]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext("2d");
@@ -70,9 +70,6 @@ export default function RunScene({
 
     const scene = getScene(variant);
     const character = characterById(characterId);
-    const ch = RUNNER_CHARACTERS[character.id] ?? RUNNER_CHARACTERS.pebble;
-    if (!trailRef.current) trailRef.current = initTrail();
-    const trail = trailRef.current;
     const reduce = reduceMotion;
 
     if (worldXRef.current == null) {
@@ -139,17 +136,6 @@ export default function RunScene({
       canvas.height = Math.round(height * dpr);
     }
 
-    function anchorTrail(runnerX) {
-      const anchorX = runnerX + (ch.shoulder[0] - 8) - 60;
-      const anchorY = ch.shoulder[1] - 2 - 133;
-      stepTrail(trail, anchorX, anchorY, {
-        dt: 1 / 60,
-        speed: 0.4,
-        time: 0,
-        resting: true,
-      });
-    }
-
     function render(now) {
 
       const dt = previous ? Math.min(Math.max((now - previous) / 1000, 0), 0.05) : 1 / 60;
@@ -185,7 +171,11 @@ export default function RunScene({
       } else if (celebratingRef.current) {
         mode = "celebrate";
         speed = 0;
-        celebrateT = Math.min(time, CELEBRATION_MS / 1000);
+        const celebrationStart = celebrationStartRef.current || now;
+        celebrateT = Math.min(
+          Math.max((now - celebrationStart) / 1000, 0),
+          CELEBRATION_MS / 1000
+        );
       } else {
         mode = "idle";
         speed = 0;
@@ -208,13 +198,9 @@ export default function RunScene({
         speed,
         time: sceneTime,
       });
-
-      stepTrail(trail, runnerX + (ch.shoulder[0] - 8) - 60, ch.shoulder[1] - 2 - 133, {
-        dt,
-        speed: mode === "run" ? speed : 0.12,
-        time: sceneTime,
-        resting: mode !== "run",
-      });
+      pose.mode = mode;
+      pose.cycle = cycle;
+      pose.celebrateT = celebrateT;
 
       const cam = cameraAt(activeRun ? travel : value, variant, { idle: mode === "idle", time: sceneTime });
 
@@ -230,8 +216,8 @@ export default function RunScene({
         bodyColor: character.body,
         time: sceneTime,
         speed: mode === "run" ? speed : 0.06,
-        trail,
         celebrateT,
+        runnerHeight: variant === "card" ? 180 : 160,
         theme: themeFor(value),
       });
 
@@ -239,15 +225,18 @@ export default function RunScene({
     }
 
     function renderStatic() {
+      const mode = celebratingRef.current ? "celebrate" : activeRun ? "run" : "idle";
       const pose = computePose({
-        mode: celebratingRef.current ? "celebrate" : "run",
+        mode,
         cycle: 0.22,
         speed: 0.55,
         time: 0.8,
       });
       pose.bobY = 0;
+      pose.mode = mode;
+      pose.cycle = 0.22;
+      pose.celebrateT = celebratingRef.current ? 0.05 : 0;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      anchorTrail(worldXRef.current);
       const cam = cameraAt(celebratingRef.current ? 1 : 0.96, variant);
       const runnerX = worldXRef.current;
       const zoomFit = variant === "card" ? height / 200 : clamp(height / 640, 0.8, 1.35);
@@ -262,33 +251,47 @@ export default function RunScene({
         bodyColor: character.body,
         time: 1.2,
         speed: 0.4,
-        trail,
-        celebrateT: celebratingRef.current ? 0.5 : 0,
+        celebrateT: celebratingRef.current ? 0.05 : 0,
+        runnerHeight: variant === "card" ? 180 : 160,
         theme: themeFor(0),
       });
     }
 
+    staticRenderRef.current = renderStatic;
+
     const observer = new ResizeObserver(() => {
       resize();
-      if (reduce) renderStatic();
+      renderStatic();
     });
     observer.observe(canvas);
     resize();
+
+    let cancelled = false;
+    preloadRunnerSprites(character.id).then(() => {
+      if (cancelled) return;
+      if (reduce || document.hidden) renderStatic();
+    });
 
     if (reduce) {
       renderStatic();
     } else {
       started = performance.now();
       previous = started;
-      anchorTrail(worldXRef.current);
+      renderStatic();
       raf = window.requestAnimationFrame(render);
     }
 
     return () => {
+      cancelled = true;
+      staticRenderRef.current = null;
       window.cancelAnimationFrame(raf);
       observer.disconnect();
     };
   }, [variant, characterId, reduceMotion, runId]);
+
+  useEffect(() => {
+    if (reduceMotion) staticRenderRef.current?.();
+  }, [reduceMotion, celebrating, characterId]);
 
   return (
     <canvas

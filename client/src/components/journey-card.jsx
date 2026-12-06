@@ -257,7 +257,10 @@ export default function JourneyCard({
           meters={displayTotal}
           run={runSpec}
           celebrating={isCelebrating}
-          reduceMotion={Boolean(preferences.reduceMotion)}
+          reduceMotion={Boolean(
+            preferences.reduceMotion ||
+              window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+          )}
           onProgress={handleProgress}
           onRunEnd={handleRunEnd}
           onRegionEnter={handleRegionEnter}

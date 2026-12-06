@@ -21,7 +21,7 @@ export const CHARACTERS = [
   {
     id: "pebble",
     name: "Pebble",
-    description: "Round head. Heavy feet.",
+    description: "Flat top. Heavy feet.",
     body: "#0A0704",
     buffName: "Lucky Step",
     buff: { xpBoost: 0.05 },
@@ -30,7 +30,7 @@ export const CHARACTERS = [
   {
     id: "wedge",
     name: "Wedge",
-    description: "Sharp head. Long stride.",
+    description: "Swept quiff. Long stride.",
     body: "#0B0803",
     buffName: "Long Stride",
     buff: { kmBoost: 0.06 },
@@ -39,7 +39,7 @@ export const CHARACTERS = [
   {
     id: "pillar",
     name: "Pillar",
-    description: "Tall frame. Narrow stride.",
+    description: "Long braid. Narrow stride.",
     body: "#090704",
     buffName: "Discipline",
     buff: { capBoost: 30 },
@@ -48,7 +48,7 @@ export const CHARACTERS = [
   {
     id: "scout",
     name: "Scout",
-    description: "Light build. Quick knees.",
+    description: "Headband. Quick knees.",
     body: "#0B0704",
     buffName: "Windreader",
     buff: { shield: 1 },
@@ -57,7 +57,7 @@ export const CHARACTERS = [
   {
     id: "stack",
     name: "Stack",
-    description: "Wide body. Short stride.",
+    description: "Wild hair. Wide stance.",
     body: "#0A0603",
     buffName: "Momentum",
     buff: { xpBoost: 0.1, kmBoost: 0.08 },
@@ -66,7 +66,7 @@ export const CHARACTERS = [
   {
     id: "totem",
     name: "Totem",
-    description: "Square head. Heavy step.",
+    description: "Antenna. Heavy step.",
     body: "#080503",
     buffName: "Golden Touch",
     buff: { xpBoost: 0.15, kmBoost: 0.12, shield: 2 },

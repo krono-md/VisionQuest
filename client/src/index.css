@@ -1394,7 +1394,7 @@ background:#d8c39a}
 .vq-picker-stage:before{
 content:"";background:linear-gradient(#0000 61%,#23180c0f 61% 62%,#0000 62%),linear-gradient(#0000 78%,#23180c0d 78%);position:absolute;inset:0}
 .vq-picker-ground{
-opacity:.75;background:#24190e;height:1px;position:absolute;bottom:1.15rem;left:0;right:0;width:auto;transform:none}
+opacity:.75;background:#24190e;height:1px;position:absolute;bottom:.3rem;left:0;right:0;width:auto;transform:none}
 .vq-runner{
 --vq-run-cycle:.6s;--vq-dance:4s;overflow:visible}
 .vq-runner-core,.vq-runner-upper,.vq-runner-head,.vq-runner-leg,.vq-runner-foot,.vq-runner-arm,.vq-runner-shin,.vq-runner-forearm{
@@ -2450,4 +2450,43 @@ display:none}
 animation:none!important}
 .vq-cutscene-sparks{
 display:none}
+}
+
+.vq-avatar {
+  position: relative;
+  display: block;
+  flex: none;
+  isolation: isolate;
+  filter: drop-shadow(0 3px 4px rgba(36, 25, 14, 0.16));
+}
+.vq-avatar-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  user-select: none;
+}
+.vq-avatar-cheer {
+  opacity: 0;
+}
+.vq-avatar.is-celebrating .vq-avatar-idle {
+  opacity: 0;
+}
+.vq-avatar.is-celebrating .vq-avatar-cheer.is-active {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vq-avatar--animated:not(.is-celebrating) .vq-avatar-idle {
+    animation: vq-avatar-breathe 4.6s ease-in-out infinite;
+  }
+}
+@keyframes vq-avatar-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+html[data-reduce-motion="true"] .vq-avatar .vq-avatar-idle {
+  animation: none !important;
 }
