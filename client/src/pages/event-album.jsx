@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   Loader2,
   Plus,
-  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -23,7 +22,7 @@ import { prepareEventPhoto, eventCover } from "@/lib/photos";
 export default function EventAlbum() {
   const { eventId } = useParams();
   const navigate = useNavigate();
-  const { currentUser, userEvents, addEventPhoto, deleteEventPhoto, setEventCover } = useApp();
+  const { currentUser, userEvents, addEventPhoto, deleteEventPhoto } = useApp();
 
   const event = userEvents.find((item) => item.id === eventId);
   const photos = event?.photos ?? [];
@@ -43,7 +42,6 @@ export default function EventAlbum() {
 
   const viewerIndex = viewerId ? photos.findIndex((photo) => photo.id === viewerId) : -1;
   const viewer = viewerIndex >= 0 ? photos[viewerIndex] : null;
-  const viewerIsCover = Boolean(viewer && cover?.id === viewer.id);
 
   useEffect(() => {
     document.title = event ? `${event.title} · Album · VisionQuest` : "VisionQuest";
@@ -104,11 +102,6 @@ export default function EventAlbum() {
     if (!photos.length) return;
     const next = (viewerIndex + direction + photos.length) % photos.length;
     setViewerId(photos[next].id);
-  }
-
-  async function handleCover() {
-    if (!viewer || viewerIsCover) return;
-    await setEventCover(event.id, viewer.id);
   }
 
   async function handleDeletePhoto() {
@@ -197,7 +190,7 @@ export default function EventAlbum() {
         <button
           type="button"
           onClick={() => setViewerId(cover.id)}
-          aria-label={`Open cover photo from ${event.title}`}
+          aria-label={`Open photo from ${event.title}`}
           onClickCapture={(clickEvent) => {
             viewerTriggerRef.current = clickEvent.currentTarget;
           }}
@@ -361,15 +354,6 @@ export default function EventAlbum() {
               </button>
 
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleCover}
-                  disabled={viewerIsCover}
-                  aria-label={viewerIsCover ? "Cover photo" : "Make cover photo"}
-                  className={`grid size-11 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45 ${viewerIsCover ? "text-[#E9B84A]" : "text-[#D8CDB6] hover:bg-white/[0.06]"}`}
-                >
-                  <Star className="size-5" strokeWidth={1.8} fill={viewerIsCover ? "currentColor" : "none"} />
-                </button>
                 <button
                   ref={deleteTriggerRef}
                   type="button"

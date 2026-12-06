@@ -112,6 +112,4 @@ export const api = {
   addEventPhoto: (id, body) => request(`/events/${id}/photos`, { method: "POST", body }),
   deleteEventPhoto: (id, photoId) =>
     request(`/events/${id}/photos/${photoId}`, { method: "DELETE" }),
-  setEventCover: (id, photoId) =>
-    request(`/events/${id}/photos/${photoId}/cover`, { method: "PATCH" }),
 };

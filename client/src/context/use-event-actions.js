@@ -197,22 +197,6 @@ export function useEventActions({ state, setState }) {
  }
  }
 
- async function setEventCover(eventId, photoId) {
- try {
- const { event, user, newBadges } = await api.setEventCover(eventId, photoId);
- setState((prev) => ({
- ...prev,
- user,
- events: prev.events.map((item) => (item.id === eventId ? event : item)),
- }));
- notifyBadges(newBadges, user);
- return event;
- } catch (error) {
- showError(error);
- return null;
- }
- }
-
  function addEventItem(eventId, text) {
  queueChecklistWrite(eventId, () => api.addEventItem(eventId, { id: uid(), text }));
  }
@@ -234,6 +218,5 @@ export function useEventActions({ state, setState }) {
  removeEventItem,
  addEventPhoto,
  deleteEventPhoto,
- setEventCover,
  };
 }
