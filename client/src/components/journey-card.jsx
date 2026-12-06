@@ -288,7 +288,6 @@ export default function JourneyCard({
             </span>
           ) : nextRegion ? (
             <span className="flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-[#24190E]/20 bg-[#E7D5B0]/55 px-2.5 py-1 text-[0.6875rem] font-medium leading-tight text-[#2B1E0F]">
-              <Sparkles className="size-3 shrink-0 max-[359px]:hidden" strokeWidth={2} />
               {nextRegion.name} · {formatDistance(Math.max(nextRegion.unlockAt - regionTotal, 0))} to go
             </span>
           ) : (

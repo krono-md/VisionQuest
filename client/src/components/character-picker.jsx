@@ -16,7 +16,7 @@ import {
   characterStats,
   formatDistance,
   unlockProgress,
-  unlockedCharacterIds,
+  unlockedCharacterIdsFor,
 } from "@/lib/journey";
 import { celebrationDuration, preloadAvatarFrames } from "@/lib/avatar-frames";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,10 @@ export default function CharacterPicker({ open, onOpenChange }) {
     () => characterStats({ user: currentUser, tasks: userTasks ?? [] }),
     [currentUser, userTasks]
   );
-  const unlocked = useMemo(() => unlockedCharacterIds(stats), [stats]);
+  const unlocked = useMemo(
+    () => unlockedCharacterIdsFor(currentUser, userTasks ?? []),
+    [currentUser, userTasks]
+  );
   const currentId = currentUser?.journey?.characterId ?? CHARACTERS[0].id;
   const [selectedId, setSelectedId] = useState(currentId);
   const [celebratingId, setCelebratingId] = useState(null);
@@ -107,19 +110,22 @@ export default function CharacterPicker({ open, onOpenChange }) {
                 <p className="text-[1.05rem] font-semibold text-[#F5ECD9]">{selected.name}</p>
                 <p className="mt-0.5 text-[0.75rem] leading-relaxed text-[#8E8371]">{selected.description}</p>
                 <p className="mt-1.5 flex items-start gap-1.5 text-[0.75rem] font-medium text-[#E9C46A]">
-                  <Sparkles className="mt-0.5 size-3 shrink-0" strokeWidth={2.2} />
                   <span className="min-w-0">
                     {selected.buffName} · {buffText(selected)}
                   </span>
                 </p>
-                {!selectedProgress.met && (
+                {!selectedProgress.met && !unlocked.includes(selected.id) && (
                   <p className="mt-1 text-[0.75rem] leading-relaxed text-[#8E8371]">
                     Unlock: {selectedProgress.label}
                   </p>
                 )}
               </div>
               <span className="mt-0.5 shrink-0 rounded-full border border-[#E9B84A]/20 bg-[#E9B84A]/[0.08] px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[#C9A85B]">
-                {unlocked.includes(selected.id) ? "Ready" : "Locked"}
+                {unlocked.includes(selected.id)
+                  ? selected.id === currentId
+                    ? "Equipped"
+                    : "Ready"
+                  : "Locked"}
               </span>
             </div>
 

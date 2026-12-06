@@ -14,6 +14,7 @@ process.env.PHOTO_STORAGE = "mongodb";
 
 const { createApp } = await import("../src/app.js");
 const { closeDatabase, connectDatabase } = await import("../src/db.js");
+const { toggleTask } = await import("../src/domain.js");
 const { ensureUploadDir } = await import("../src/photos.js");
 
 let BASE;
@@ -367,6 +368,36 @@ test("undoing a completed quest cannot farm collectibles", async () => {
  assert.equal(session.body.user.totalXP, before.xp);
  assert.equal(collectibles, before.collectibles);
  }
+});
+
+test("undoing a quest keeps the equipped runner", () => {
+  const today = "2026-12-06";
+  const task = {
+    _id: "runner-quest",
+    title: "Runner check",
+    frequency: "daily",
+    taskType: "habit",
+    xpReward: 20,
+    completedDates: [today],
+    xpAwards: { [today]: 20 },
+  };
+  const user = {
+    _id: "runner-user",
+    totalXP: 100,
+    unlockedBadges: [],
+    xpToday: { date: today, earned: 20 },
+    journey: {
+      characterId: "totem",
+      initialized: true,
+      unlocked: ["pebble", "wedge", "scout", "stack", "totem"],
+      awards: { [task._id]: { [today]: { meters: 47_000, multiplier: 1.5 } } },
+    },
+  };
+
+  const result = toggleTask({ user, tasks: [task], events: [], task, today });
+
+  assert.equal(result.user.journey.characterId, "totem");
+  assert.ok(result.user.journey.unlocked.includes("totem"));
 });
 
 test("undoing a completed quest revokes the badges it unlocked", async () => {

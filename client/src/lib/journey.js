@@ -84,6 +84,7 @@ export const MILESTONES = [
 ];
 
 const CHARACTER_LOOKUP = new Map(CHARACTERS.map((character) => [character.id, character]));
+const CHARACTER_IDS = new Set(CHARACTERS.map((character) => character.id));
 
 export function characterById(id) {
   return CHARACTER_LOOKUP.get(id) ?? CHARACTER_LOOKUP.get(DEFAULT_CHARACTER_ID);
@@ -126,10 +127,11 @@ export function formatDistanceGain(meters) {
   return `+${formatDistance(meters)}`;
 }
 
-export function unlockedCharacterIds(stats = {}) {
-  return CHARACTERS.filter((character) => meetsUnlock(character.unlock, stats)).map(
-    (character) => character.id
-  );
+export function unlockedCharacterIds(stats = {}, saved = []) {
+  const savedIds = new Set(Array.isArray(saved) ? saved : []);
+  return CHARACTERS.filter(
+    (character) => savedIds.has(character.id) || meetsUnlock(character.unlock, stats)
+  ).map((character) => character.id);
 }
 
 export function characterStats({ user, tasks = [] } = {}) {
@@ -139,6 +141,33 @@ export function characterStats({ user, tasks = [] } = {}) {
     // Longest streaks are day-independent, so no "today" is needed here.
     streak: computeActivityStreak(tasks, 0, null).longest,
   };
+}
+
+export function unlockedCharacterIdsFor(user, tasks = []) {
+  const journey = journeyOf(user);
+  return unlockedCharacterIds(characterStats({ user, tasks }), [
+    ...(Array.isArray(journey.unlocked) ? journey.unlocked : []),
+    journey.characterId,
+  ]);
+}
+
+export function syncUnlockedCharacters(user, tasks = [], extra = []) {
+  const journey = journeyOf(user);
+  const ids = new Set([
+    ...unlockedCharacterIdsFor(user, tasks),
+    ...(Array.isArray(extra) ? extra : []),
+  ]);
+  const unlocked = CHARACTERS.filter((character) => ids.has(character.id)).map(
+    (character) => character.id
+  );
+  const current = Array.isArray(journey.unlocked) ? journey.unlocked : [];
+  if (
+    unlocked.length === current.length &&
+    unlocked.every((characterId, index) => characterId === current[index])
+  ) {
+    return user;
+  }
+  return { ...user, journey: { ...journey, unlocked } };
 }
 
 export function meetsUnlock(unlock, stats = {}) {
@@ -231,7 +260,14 @@ export function crossedMilestones(before, after) {
 }
 
 export function journeyOf(user) {
-  return user?.journey ?? { characterId: DEFAULT_CHARACTER_ID, awards: {}, initialized: true };
+  return (
+    user?.journey ?? {
+      characterId: DEFAULT_CHARACTER_ID,
+      awards: {},
+      initialized: true,
+      unlocked: [DEFAULT_CHARACTER_ID],
+    }
+  );
 }
 
 export function journeyAwards(user) {
@@ -297,7 +333,12 @@ export function removeJourneyAwards(user, taskId, dates) {
 }
 
 export function createJourney() {
-  return { characterId: DEFAULT_CHARACTER_ID, awards: {}, initialized: true };
+  return {
+    characterId: DEFAULT_CHARACTER_ID,
+    awards: {},
+    initialized: true,
+    unlocked: [DEFAULT_CHARACTER_ID],
+  };
 }
 
 function normalizedAwards(raw) {
@@ -343,14 +384,18 @@ export function ensureJourneyData(data) {
         sum + Object.values(dates).reduce((dateSum, award) => dateSum + Number(award.meters), 0),
       0
     );
-    const unlocked = unlockedCharacterIds({
-      meters: total,
-      quests: completedQuestCount(tasks),
-      streak: computeActivityStreak(tasks, 0, null).longest,
-    });
-    const characterId = unlocked.includes(existing?.characterId)
+    const savedUnlocked = Array.isArray(existing?.unlocked) ? existing.unlocked : [];
+    const characterId = CHARACTER_IDS.has(existing?.characterId)
       ? existing.characterId
       : DEFAULT_CHARACTER_ID;
+    const unlocked = unlockedCharacterIds(
+      {
+        meters: total,
+        quests: completedQuestCount(tasks),
+        streak: computeActivityStreak(tasks, 0, null).longest,
+      },
+      [...savedUnlocked, characterId]
+    );
 
     return {
       ...user,
@@ -358,6 +403,7 @@ export function ensureJourneyData(data) {
         characterId,
         awards,
         initialized: true,
+        unlocked,
       },
     };
   });

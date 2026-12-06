@@ -11,22 +11,21 @@ import {
 } from "../../client/src/lib/collectibles.js";
 import {
   computeActivityStreak,
-  completedQuestCount,
   earnedBadgeIds,
   xpAwardedOn,
   xpEarnedOn,
 } from "../../client/src/lib/gamification.js";
 import { uid } from "../../client/src/lib/id.js";
 import {
-  DEFAULT_CHARACTER_ID,
   activeBuff,
   addJourneyAward,
   buffedQuestAward,
   crossedMilestones,
   journeyOf,
   removeJourneyAwards,
+  syncUnlockedCharacters,
   totalDistanceForUser,
-  unlockedCharacterIds,
+  unlockedCharacterIdsFor,
 } from "../../client/src/lib/journey.js";
 import { isTaskDone } from "../../client/src/lib/tasks.js";
 
@@ -133,6 +132,7 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
   };
 
   if (alreadyDone) {
+    const unlockedBefore = unlockedCharacterIdsFor(user, tasks);
     const xpDelta = -removedXp;
     const nextTask = { ...task, completedDates, xpAwards };
     const allTasks = tasks.map((item) => (item._id === task._id ? nextTask : item));
@@ -147,15 +147,7 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
     );
     nextUser = removeJourneyAwards(nextUser, task._id, removedDates);
     nextUser = removeCollectibles(nextUser, task._id, removedDates);
-    if (
-      !unlockedCharacterIds({
-        meters: totalDistanceForUser(nextUser),
-        quests: completedQuestCount(allTasks),
-        streak: computeActivityStreak(allTasks).longest,
-      }).includes(journeyOf(nextUser).characterId)
-    ) {
-      nextUser = { ...nextUser, journey: { ...journeyOf(nextUser), characterId: DEFAULT_CHARACTER_ID } };
-    }
+    nextUser = syncUnlockedCharacters(nextUser, allTasks, unlockedBefore);
     const { user: synced, fresh } = syncBadges(nextUser, allTasks, events, { reconcile: true });
     return {
       task: nextTask,
@@ -208,6 +200,7 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
   if (drop) nextUser = addCollectible(nextUser, task._id, today, drop);
   const totalAfter = totalDistanceForUser(nextUser);
   const milestones = crossedMilestones(totalBefore, totalAfter);
+  nextUser = syncUnlockedCharacters(nextUser, allTasks);
   const { user: synced, fresh } = syncBadges(nextUser, allTasks, events);
 
   return {

@@ -8,9 +8,9 @@ import { removeUserUploads } from "../photos.js";
 import { requireAuth } from "../session.js";
 import { DEFAULT_PREFERENCES } from "../seed.js";
 import {
-  characterStats,
   journeyOf,
-  unlockedCharacterIds,
+  syncUnlockedCharacters,
+  unlockedCharacterIdsFor,
 } from "../../../client/src/lib/journey.js";
 
 export const meRouter = Router();
@@ -76,14 +76,15 @@ meRouter.patch("/avatar", route(async (req, res) => {
   meRouter.patch("/journey", route(async (req, res) => {
     const characterId = asText(req.body?.characterId);
     const userTasks = await tasks().find({ userId: req.userDoc._id }).toArray();
-    const unlocked = unlockedCharacterIds(
-      characterStats({ user: withToday(req, req.userDoc), tasks: userTasks })
-    );
+    const unlocked = unlockedCharacterIdsFor(withToday(req, req.userDoc), userTasks);
     if (!characterId || !unlocked.includes(characterId)) {
       throw new HttpError(409, "That runner is still locked.");
     }
 
-    const journey = { ...journeyOf(req.userDoc), characterId };
+    const journey = syncUnlockedCharacters(
+      { ...req.userDoc, journey: { ...journeyOf(req.userDoc), characterId } },
+      userTasks
+    ).journey;
     const updated = await users().findOneAndUpdate(
       { _id: req.userDoc._id },
       { $set: { journey } },

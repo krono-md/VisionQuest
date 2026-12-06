@@ -269,7 +269,6 @@ export default function WeeklyReviewDialog({
                 </h3>
                 {data.bestDay?.completed > 0 && (
                   <p className="flex items-center gap-1 text-[0.75rem] text-[#9A8F7B]">
-                    <Flame className="size-3 text-[#C9A85B]" strokeWidth={2} />
                     Best: {data.bestDay.weekdayName} · {data.bestDay.completed}
                   </p>
                 )}

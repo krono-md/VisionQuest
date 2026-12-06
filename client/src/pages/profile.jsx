@@ -612,7 +612,6 @@ export default function Profile() {
                         key={item.id}
                         className="flex items-center gap-1 rounded-full border border-dashed border-white/[0.1] px-2.5 py-1 text-[0.75rem] text-[#5C5344]"
                       >
-                        <span aria-hidden>?</span>
                         ???
                       </span>
                     );
