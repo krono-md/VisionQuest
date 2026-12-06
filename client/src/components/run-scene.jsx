@@ -11,6 +11,7 @@ import {
   runSpeedAt,
   WORLD_PX_PER_METER,
 } from "@/lib/journey-run";
+import { preloadBiomeBackdrop } from "@/lib/biome-backdrop";
 import { buildScene, drawFrame } from "@/lib/run-draw";
 import { preloadRunnerSprites } from "@/lib/runner-sprites";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,8 @@ export default function RunScene({
     const scene = getScene(variant);
     const character = characterById(characterId);
     const reduce = reduceMotion;
+    const backdropScale = () =>
+      variant === "card" ? Math.min(0.6, Math.max(0.26, width / 1900)) : 0.36;
 
     if (worldXRef.current == null) {
       worldXRef.current = metersRef.current * WORLD_PX_PER_METER;
@@ -105,7 +108,13 @@ export default function RunScene({
         announcedRegionRef.current.regionId = region.id;
       }
       regionRef.current = region;
-      return biomeThemeAt(journeyMeters);
+      const theme = biomeThemeAt(journeyMeters);
+      const backdrop = theme.backdrop ?? "";
+      if (canvas.dataset.backdrop !== backdrop) {
+        if (backdrop) canvas.dataset.backdrop = backdrop;
+        else delete canvas.dataset.backdrop;
+      }
+      return theme;
     };
 
     if (activeRun && announcedRegionRef.current.runId !== activeRun.id) {
@@ -205,6 +214,8 @@ export default function RunScene({
       const cam = cameraAt(activeRun ? travel : value, variant, { idle: mode === "idle", time: sceneTime });
 
       const zoomFit = variant === "card" ? height / 200 : clamp(height / 640, 0.8, 1.35);
+      const theme = themeFor(value);
+      if (theme.backdrop) preloadBiomeBackdrop(theme.backdrop);
       drawFrame(ctx, {
         scene,
         width,
@@ -218,7 +229,8 @@ export default function RunScene({
         speed: mode === "run" ? speed : 0.06,
         celebrateT,
         runnerHeight: variant === "card" ? 180 : 160,
-        theme: themeFor(value),
+        backdropScale: backdropScale(),
+        theme,
       });
 
       raf = window.requestAnimationFrame(render);
@@ -240,6 +252,8 @@ export default function RunScene({
       const cam = cameraAt(celebratingRef.current ? 1 : 0.96, variant);
       const runnerX = worldXRef.current;
       const zoomFit = variant === "card" ? height / 200 : clamp(height / 640, 0.8, 1.35);
+      const theme = themeFor(0);
+      if (theme.backdrop) preloadBiomeBackdrop(theme.backdrop);
       drawFrame(ctx, {
         scene,
         width,
@@ -253,7 +267,8 @@ export default function RunScene({
         speed: 0.4,
         celebrateT: celebratingRef.current ? 0.05 : 0,
         runnerHeight: variant === "card" ? 180 : 160,
-        theme: themeFor(0),
+        backdropScale: backdropScale(),
+        theme,
       });
     }
 
@@ -267,7 +282,17 @@ export default function RunScene({
     resize();
 
     let cancelled = false;
-    preloadRunnerSprites(character.id).then(() => {
+    const startTheme = biomeThemeAt(journeyAt(0));
+    const aheadTheme = biomeThemeAt(journeyAt(0) + 600);
+    const endTheme = activeRun ? biomeThemeAt(journeyAt(1)) : null;
+    const backdropPreloads = [
+      ...new Set(
+        [startTheme, aheadTheme, endTheme]
+          .flatMap((theme) => [theme?.backdrop, theme?.backdropPrev])
+          .filter(Boolean)
+      ),
+    ].map((id) => preloadBiomeBackdrop(id));
+    Promise.all([preloadRunnerSprites(character.id), ...backdropPreloads]).then(() => {
       if (cancelled) return;
       if (reduce || document.hidden) renderStatic();
     });

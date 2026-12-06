@@ -2279,6 +2279,20 @@ display:flex;flex-wrap:wrap;align-items:center;gap:.42rem;margin-top:.9rem;font-
 .vq-cutscene-rewards>span{
 display:inline-flex;align-items:center;min-height:1.75rem;padding:.32rem .64rem;border-radius:999px;
 border:1px solid rgba(67,45,20,.18);background:rgba(255,247,226,.38)}
+/* Imported night art is too dark for the default ink-colored cutscene header. */
+.vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-header{
+padding-bottom:clamp(1.8rem,4vh,2.8rem);
+background:linear-gradient(180deg,rgba(4,8,18,.72) 0%,rgba(4,8,18,.34) 56%,transparent 100%)}
+.vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-kicker{
+color:#f2d391;text-shadow:0 1px 8px rgba(2,6,14,.8)}
+.vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-kicker-dot{
+background:#f4cd72;box-shadow:0 0 0 4px rgba(244,205,114,.14),0 0 14px rgba(244,205,114,.5)}
+.vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-title{
+color:#f8f1e1;text-shadow:0 2px 24px rgba(3,7,16,.8),0 1px 2px rgba(3,7,16,.7)}
+.vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-rewards{
+color:#f0e5d2}
+.vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-rewards>span{
+border-color:rgba(255,246,224,.22);background:rgba(6,10,22,.66)}
 .vq-cutscene-gain{
 border-color:transparent!important;background:#24180b!important;color:#f2cc6c!important;font-size:.8rem!important;
 letter-spacing:-.02em;box-shadow:0 6px 20px rgba(36,24,11,.18)}

@@ -7,6 +7,7 @@ const meadowSpec = {
   id: "meadow",
   name: "Golden Meadow",
   unlockAt: 0,
+  backdrop: "meadow",
   colors: {
     skyTop: "#7FB4DC",
     skyMid: "#A9CFE4",
@@ -78,6 +79,10 @@ const nightSpec = {
   id: "night",
   name: "Starfall Ridge",
   unlockAt: 100000,
+  backdrop: "night",
+  // The imported ridge is much darker than the daylight biomes. Knock the
+  // avatar's brightness and saturation down so it reads as moonlight, not sun.
+  avatarGrade: { brightness: 0.82, saturation: 0.74 },
   colors: {
     skyTop: "#1B2450",
     skyMid: "#2E3A6B",
@@ -149,6 +154,7 @@ const pinesSpec = {
   id: "pines",
   name: "Whispering Pines",
   unlockAt: 10000,
+  backdrop: "pines",
   colors: {
     skyTop: "#5C7FA6",
     skyMid: "#8FAEC4",
@@ -226,6 +232,7 @@ const dunesSpec = {
   id: "dunes",
   name: "Sunscorch Dunes",
   unlockAt: 30000,
+  backdrop: "dunes",
   colors: {
     skyTop: "#E8A65B",
     skyMid: "#F2C98A",
@@ -303,6 +310,7 @@ const frostSpec = {
   id: "frost",
   name: "Frostfield",
   unlockAt: 50000,
+  backdrop: "frost",
   colors: {
     skyTop: "#9FB8D2",
     skyMid: "#C2D3E4",
@@ -411,6 +419,8 @@ function lerpNum(a, b, t) {
   return a + (b - a) * t;
 }
 
+const NEUTRAL_AVATAR_GRADE = { brightness: 1, saturation: 1 };
+
 export function lerpColor(a, b, t) {
   if (t <= 0) return a;
   if (t >= 1) return b;
@@ -454,6 +464,42 @@ function resolveTheme(a, b, t) {
   for (const prop of ["drift", "sway", "glow", "fall", "size"]) {
     particle[prop] = lerpNum(a.particle[prop], b.particle[prop], t);
   }
+  const gradeA = a.avatarGrade ?? NEUTRAL_AVATAR_GRADE;
+  const gradeB = b.avatarGrade ?? NEUTRAL_AVATAR_GRADE;
+  // Match the imported backdrop's fast fade-in so the avatar's lighting
+  // changes with the scene rather than arriving late at the boundary.
+  const gradeT = Math.min(1, t * 4);
+  const avatarGrade = {
+    brightness: lerpNum(gradeA.brightness, gradeB.brightness, gradeT),
+    saturation: lerpNum(gradeA.saturation, gradeB.saturation, gradeT),
+  };
+  let backdrop = null;
+  let backdropAlpha = 0;
+  // When two imported backdrops meet, keep the outgoing one opaque underneath
+  // while the incoming one fades in quickly. The incoming backdrop is fully
+  // opaque before the biome boundary, so the procedural fallback never shows.
+  let backdropPrev = null;
+  let backdropPrevAlpha = 0;
+  if (a.backdrop === b.backdrop) {
+    backdrop = a.backdrop ?? null;
+    backdropAlpha = backdrop ? 1 : 0;
+  } else if (a.backdrop && b.backdrop) {
+    backdrop = b.backdrop;
+    backdropAlpha = Math.min(1, t * 4);
+    backdropPrev = t < 0.25 ? a.backdrop : null;
+    backdropPrevAlpha = backdropPrev ? 1 : 0;
+  } else if (a.backdrop) {
+    backdrop = a.backdrop;
+    // Hold the imported scene until the last eighth of the transition, then
+    // hand off to the procedural scene before the boundary.
+    backdropAlpha = Math.max(0, Math.min(1, (0.5 - t) * 8));
+  } else if (b.backdrop) {
+    backdrop = b.backdrop;
+    backdropAlpha = Math.min(1, t * 4);
+  }
+
+  const backdropState = { backdrop, backdropAlpha, backdropPrev, backdropPrevAlpha };
+
   return {
     colors,
     layers,
@@ -465,6 +511,8 @@ function resolveTheme(a, b, t) {
     },
     glowTips: lerpNum(a.glowTips, b.glowTips, t),
     particle,
+    avatarGrade,
+    ...backdropState,
   };
 }
 

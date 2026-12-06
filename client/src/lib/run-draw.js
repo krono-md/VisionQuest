@@ -6,6 +6,7 @@ import {
 } from "./journey-cinema.js";
 import { meadowTheme, withAlpha } from "./biomes.js";
 import { drawRunnerSprite } from "./runner-sprites.js";
+import { drawBiomeBackdrop } from "./biome-backdrop.js";
 
 const SCENE_SEED = 1337;
 const BLADE_TILE = 640;
@@ -1041,9 +1042,18 @@ function drawRunnerBody(ctx, ch, pose, fill, accent = false, C = meadowTheme.col
   drawLeg(ctx, ch, hipX + 5, hipY, pose.legs[0], ch.frontFoot, fill);
 }
 
-export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = meadowTheme.colors, height = 150) {
+export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = meadowTheme.colors, height = 150, grade = null) {
   const ch = CHARACTERS[characterId] ?? CHARACTERS.pebble;
   ctx.save();
+  if (grade) {
+    ctx.filter = `brightness(${grade.brightness}) saturate(${grade.saturation})`;
+    // A faint moonlit edge keeps the graded avatar from going flat against
+    // the dark ridge.
+    ctx.shadowColor = "rgba(145, 196, 255, 0.3)";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = -2;
+    ctx.shadowOffsetY = 2;
+  }
   ctx.translate(runnerX - CENTER_X, -GROUND_Y + (pose.bobY ?? 0));
 
   const drewSprite = drawRunnerSprite(ctx, {
@@ -1233,6 +1243,7 @@ export function drawFrame(ctx, options) {
     trail = null,
     celebrateT = 0,
     runnerHeight = 150,
+    backdropScale = 0.3,
     theme = meadowTheme,
   } = options;
 
@@ -1365,21 +1376,48 @@ export function drawFrame(ctx, options) {
     );
   });
 
+  const drawBackdrop = (id, alpha) =>
+    drawBiomeBackdrop(ctx, {
+      id,
+      alpha,
+      scale: backdropScale,
+      cam,
+      view,
+      colors: C,
+    });
+
+  let backdropDrawn = false;
+  if (theme.backdropPrev) {
+    backdropDrawn = drawBackdrop(theme.backdropPrev, theme.backdropPrevAlpha ?? 1) || backdropDrawn;
+  }
+  if (theme.backdrop) {
+    backdropDrawn = drawBackdrop(theme.backdrop, theme.backdropAlpha ?? 0) || backdropDrawn;
+  }
+
+  if (backdropDrawn) {
+    withParallax(ctx, cam, PARALLAX.ground, () => {
+      drawDust(ctx, scene, runnerX, time, speed, C);
+      if (trail) drawTrail(ctx, trail);
+    });
+  }
+
   withParallax(ctx, cam, PARALLAX.ground, () => {
     ctx.fillStyle = "rgba(23,16,9,0.26)";
     ctx.beginPath();
     ctx.ellipse(runnerX - 4, 2, 34, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
-    drawRunner(ctx, characterId, pose, bodyColor, runnerX, C, runnerHeight);
+    drawRunner(ctx, characterId, pose, bodyColor, runnerX, C, runnerHeight, theme.avatarGrade);
   });
 
-  const lensBoost = 0.5 + camera.lens * 0.75;
-  ctx.save();
-  ctx.globalAlpha = 0.35 + camera.lens * 0.62;
-  withParallax(ctx, cam, PARALLAX.grassLens, () =>
-    drawBladeLayer(ctx, BLADE_LAYERS[3], scene.blades.lens, time, cam, view, lensBoost, theme.layers.lens, theme.glowTips)
-  );
-  ctx.restore();
+  if (!backdropDrawn) {
+    const lensBoost = 0.5 + camera.lens * 0.75;
+    ctx.save();
+    ctx.globalAlpha = 0.35 + camera.lens * 0.62;
+    withParallax(ctx, cam, PARALLAX.grassLens, () =>
+      drawBladeLayer(ctx, BLADE_LAYERS[3], scene.blades.lens, time, cam, view, lensBoost, theme.layers.lens, theme.glowTips)
+    );
+    ctx.restore();
+  }
 
   withParallax(ctx, cam, PARALLAX.pollen, () => drawPollen(ctx, scene, time, cam, view, theme));
 
