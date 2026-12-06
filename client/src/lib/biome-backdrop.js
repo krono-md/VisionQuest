@@ -1,19 +1,13 @@
-// CraftPix freebies. Their licenses permit commercial use without attribution;
-// see the LICENSE.txt files beside each backdrop.
 const BACKDROPS = {
-  // "Free Summer Pixel Art Backgrounds", scene 5. The 576px scene is mirrored
-  // end-to-end so its single painted vista can loop without a seam.
   meadow: {
     sourceWidth: 576,
     sourceHeight: 324,
-    // Anchor in the foreground wildflowers, leaving a strip of meadow below.
     sourceGroundY: 300,
     scaleFactor: 2.7,
     minScale: 0.45,
     maxScale: 1.15,
     pixelArt: true,
     mirror: true,
-    // Average color along the bottom of the meadow layer.
     groundFill: "#54874D",
     layers: [
       { src: "/biomes/meadow/sky.png", parallax: 0.02 },
@@ -22,19 +16,15 @@ const BACKDROPS = {
       { src: "/biomes/meadow/flowers.png", parallax: 1 },
     ],
   },
-  // "Free Nature Backgrounds Pixel Art", scene 4. The 576px scene is
-  // mirrored end-to-end so its single painted vista can loop without a seam.
   pines: {
     sourceWidth: 576,
     sourceHeight: 324,
-    // Anchor on the open grass shelf in front of the pine line.
     sourceGroundY: 300,
     scaleFactor: 2.7,
     minScale: 0.45,
     maxScale: 1.15,
     pixelArt: true,
     mirror: true,
-    // Average color along the bottom of the forest floor.
     groundFill: "#2D4C3C",
     layers: [
       { src: "/biomes/pines/sky.png", parallax: 0.02 },
@@ -43,12 +33,9 @@ const BACKDROPS = {
       { src: "/biomes/pines/bushes.png", parallax: 1 },
     ],
   },
-  // "Free Desert Scrolling 2D Game Backgrounds", scene 2.
   dunes: {
     sourceWidth: 1920,
     sourceHeight: 1080,
-    // The brown soil path begins around y=1040. Anchor slightly below that
-    // so boots and shadow settle into the soil, with the stone curb behind.
     sourceGroundY: 1065,
     layers: [
       { src: "/biomes/dunes/sky.png", parallax: 0.02 },
@@ -58,20 +45,15 @@ const BACKDROPS = {
       { src: "/biomes/dunes/ground.png", parallax: 1 },
     ],
   },
-  // "Free Winter Nature Pixel Game Backgrounds", scene 2. The 576px scene
-  // is mirrored end-to-end so its single painted vista can loop without a seam.
   frost: {
     sourceWidth: 576,
     sourceHeight: 324,
-    // Anchor on the frozen lake's foreground shelf, leaving ice detail below
-    // the runner's feet before the fill begins.
     sourceGroundY: 300,
     scaleFactor: 2.7,
     minScale: 0.45,
     maxScale: 1.15,
     pixelArt: true,
     mirror: true,
-    // Average color of the ice layer's bottom row, used below the artwork.
     groundFill: "#6db4e1",
     layers: [
       { src: "/biomes/frost/sky.png", parallax: 0.02 },
@@ -80,14 +62,10 @@ const BACKDROPS = {
       { src: "/biomes/frost/tree.png", parallax: 1 },
     ],
   },
-  // "Free Horizontal 2D Game Backgrounds", game background 3. A moonlit
-  // ridge with a walkable foreground shelf and layered pine silhouettes.
   night: {
     sourceWidth: 1920,
     sourceHeight: 1080,
-    // Anchor on the broad foreground ridge, below the distant tree line.
     sourceGroundY: 960,
-    // Average color along the bottom of the foreground ridge.
     groundFill: "#101428",
     layers: [
       { src: "/biomes/night/sky.png", parallax: 0.02 },

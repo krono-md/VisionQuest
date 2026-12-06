@@ -237,8 +237,6 @@ export default function Dashboard() {
     };
   }, []);
 
-  // The server projects its `today` from this device's timezone, so quests
-  // and the dashboard agree even when the server runs in another zone.
   const today = currentUser?.today || todayISO();
   const weekStart = isoDaysAgo((new Date(`${today}T12:00:00`).getDay() + 6) % 7, today);
   const firstName = currentUser?.name?.trim().split(/\s+/)[0] || "there";
@@ -248,8 +246,6 @@ export default function Dashboard() {
     return Boolean(task.dueDate && task.dueDate >= weekStart && task.dueDate <= today);
   });
 
-  // A daily quest done Mon/Tue/Wed counts three times: this tracks completions,
-  // not how many different quests were touched.
   const weekCompletions = userTasks.reduce(
     (sum, task) =>
       sum + (task.completedDates ?? []).filter((date) => date >= weekStart && date <= today).length,

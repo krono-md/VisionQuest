@@ -12,6 +12,41 @@ export const tasksRouter = Router();
 
 tasksRouter.use(requireAuth);
 
+const TOGGLE_LOCK_MS = 10_000;
+
+async function acquireTaskToggleLock(taskId, userId) {
+  const token = uid();
+  const locked = await tasks().findOneAndUpdate(
+    {
+      _id: taskId,
+      userId,
+      $or: [
+        { toggleLock: { $exists: false } },
+        { toggleLock: null },
+        { toggleLockedAt: { $lt: new Date(Date.now() - TOGGLE_LOCK_MS) } },
+      ],
+    },
+    { $set: { toggleLock: token, toggleLockedAt: new Date() } },
+    { returnDocument: "after" }
+  );
+
+  if (locked) return { task: locked, token };
+
+  const exists = await tasks().findOne(
+    { _id: taskId, userId },
+    { projection: { _id: 1 } }
+  );
+  if (!exists) throw new HttpError(404, "Quest not found.");
+  throw new HttpError(409, "That quest is busy. Try again.");
+}
+
+async function releaseTaskToggleLock(taskId, userId, token) {
+  await tasks().updateOne(
+    { _id: taskId, userId, toggleLock: token },
+    { $unset: { toggleLock: "", toggleLockedAt: "" } }
+  );
+}
+
 function validateTaskInput(body, { partial = false, existing = null } = {}) {
   const out = {};
   const has = (key) => body?.[key] !== undefined;
@@ -116,71 +151,70 @@ tasksRouter.delete("/:id", route(async (req, res) => {
 tasksRouter.post("/:id/toggle", route(async (req, res) => {
   const userId = req.userDoc._id;
   const zone = requestTimeZone(req);
-  const [task, eventDocs] = await Promise.all([
-    tasks().findOne({ _id: req.params.id, userId }),
-    events().find({ userId }).toArray(),
-  ]);
-  if (!task) throw new HttpError(404, "Quest not found.");
 
-  const attempts = Boolean(task.completedDates?.length) ? 6 : 24;
-  let taskDoc = task;
-  let conflict = false;
+  const lock = await acquireTaskToggleLock(req.params.id, userId);
+  try {
+    const task = lock.task;
+    const eventDocs = await events().find({ userId }).toArray();
+    const attempts = Boolean(task.completedDates?.length) ? 6 : 24;
+    let taskDoc = task;
+    let conflict = false;
 
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    // Re-read the user on every pass: another toggle may have moved XP.
-    const userDoc = await users().findOne({ _id: userId });
-    if (!userDoc) throw new HttpError(401, "Your session expired. Sign in again.");
-    const taskDocs = await tasks().find({ userId }).toArray();
-    const current = taskDocs.find((doc) => doc._id === taskDoc._id) ?? taskDoc;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const userDoc = await users().findOne({ _id: userId });
+      if (!userDoc) throw new HttpError(401, "Your session expired. Sign in again.");
+      const taskDocs = await tasks().find({ userId }).toArray();
+      const current = taskDocs.find((doc) => doc._id === taskDoc._id) ?? taskDoc;
 
-    const result = toggleTask({
-      user: userDoc,
-      tasks: taskDocs,
-      events: eventDocs,
-      task: current,
-      today: userToday(zone),
-    });
+      const result = toggleTask({
+        user: userDoc,
+        tasks: taskDocs,
+        events: eventDocs,
+        task: current,
+        today: userToday(zone),
+      });
 
-    // Compare-and-set on the previous state so concurrent toggles retry instead
-    // of overwriting each other's XP, journey, badges, and drops.
-    const claim = await users().findOneAndUpdate(
-      { _id: userId, totalXP: userDoc.totalXP ?? 0, xpToday: userDoc.xpToday ?? null },
-      {
-        $set: {
-          totalXP: result.user.totalXP,
-          unlockedBadges: result.user.unlockedBadges,
-          journey: result.user.journey,
-          xpToday: result.user.xpToday,
-          collectibles: result.user.collectibles,
-          collectibleAwards: result.user.collectibleAwards,
-          collectibleHistory: result.user.collectibleHistory,
+      const claim = await users().findOneAndUpdate(
+        { _id: userId, totalXP: userDoc.totalXP ?? 0, xpToday: userDoc.xpToday ?? null },
+        {
+          $set: {
+            totalXP: result.user.totalXP,
+            unlockedBadges: result.user.unlockedBadges,
+            journey: result.user.journey,
+            xpToday: result.user.xpToday,
+            collectibles: result.user.collectibles,
+            collectibleAwards: result.user.collectibleAwards,
+            collectibleHistory: result.user.collectibleHistory,
+          },
         },
-      },
-      { returnDocument: "after" }
-    );
+        { returnDocument: "after" }
+      );
 
-    if (!claim) {
-      conflict = true;
-      continue;
+      if (!claim) {
+        conflict = true;
+        continue;
+      }
+
+      await tasks().updateOne(
+        { _id: current._id, userId, completedDates: current.completedDates ?? [] },
+        { $set: { completedDates: result.task.completedDates, xpAwards: result.task.xpAwards } }
+      );
+
+      res.json({
+        task: toTask(result.task),
+        user: toUser(withToday(req, claim)),
+        newBadges: result.newBadges,
+        lastAward: result.lastAward,
+        reopened: result.reopened,
+        activityAfter: result.activityAfter,
+        activityToday: userToday(zone),
+      });
+      return;
     }
 
-    await tasks().updateOne(
-      { _id: current._id, userId, completedDates: current.completedDates ?? [] },
-      { $set: { completedDates: result.task.completedDates, xpAwards: result.task.xpAwards } }
-    );
-
-    res.json({
-      task: toTask(result.task),
-      user: toUser(withToday(req, claim)),
-      newBadges: result.newBadges,
-      lastAward: result.lastAward,
-      reopened: result.reopened,
-      activityAfter: result.activityAfter,
-      activityToday: userToday(zone),
-    });
-    return;
+    if (conflict) throw new HttpError(409, "That quest is busy. Try again.");
+    throw new HttpError(500, "Something went wrong. Try again.");
+  } finally {
+    await releaseTaskToggleLock(req.params.id, userId, lock.token).catch(() => {});
   }
-
-  if (conflict) throw new HttpError(409, "That quest is busy. Try again.");
-  throw new HttpError(500, "Something went wrong. Try again.");
 }));

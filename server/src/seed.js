@@ -75,8 +75,6 @@ export function starterTasks(userId) {
 }
 
 export function demoSeed({ asTemplate = false } = {}) {
-  // The template is built in memory and never inserted, so every visitor gets
-  // a private copy: edits, deletions, and photo uploads stay theirs alone.
   const id = uid();
   const today = todayISO();
 

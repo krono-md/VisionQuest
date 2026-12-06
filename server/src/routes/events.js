@@ -5,11 +5,12 @@ import { events, tasks, users } from "../db.js";
 import { syncBadges, toEvent, toUser } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
 import {
+  holdDeletedEventUploads,
   isSafeSegment,
   photoFileExists,
   photoUrls,
+  releaseDeletedEventUploads,
   removePhotoFiles,
-  removeUserUploads,
   saveEventPhoto,
 } from "../photos.js";
 import { requireAuth } from "../session.js";
@@ -33,10 +34,6 @@ function validateItems(items) {
   })).filter((item) => item.text);
 }
 
-// An editor save is a snapshot of the list taken when the dialog opened. An
-// item that already exists keeps the done state the database has now, so a
-// save cannot undo a tick made in another tab or on another device. Rows the
-// snapshot does not know about are kept rather than deleted by the save.
 function mergeSavedItems(currentItems, nextItems) {
   const current = currentItems ?? [];
   const previous = new Map(current.map((item) => [item.id, item.done]));
@@ -44,6 +41,24 @@ function mergeSavedItems(currentItems, nextItems) {
   const savedIds = new Set(saved.map((item) => item.id));
   const extras = current.filter((item) => !savedIds.has(item.id));
   return [...saved, ...extras].slice(0, MAX_ITEMS);
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+function validateDate(value, label) {
+  if (value === undefined || value === null || value === "") return null;
+  const text = String(value);
+  const parsed = DATE_ONLY.test(text) ? new Date(`${text}T12:00:00Z`) : null;
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== text) {
+    throw new HttpError(400, `Enter a valid ${label}.`);
+  }
+  return text;
+}
+
+function assertDateOrder(startDate, endDate) {
+  if (startDate && endDate && endDate < startDate) {
+    throw new HttpError(400, "The end date can’t be before the start date.");
+  }
 }
 
 function validateEventInput(body, { partial = false } = {}) {
@@ -62,8 +77,9 @@ function validateEventInput(body, { partial = false } = {}) {
   }
 
   if (!partial || has("description")) out.description = asText(body?.description).slice(0, 600);
-  if (!partial || has("startDate")) out.startDate = body?.startDate ? String(body.startDate) : null;
-  if (!partial || has("endDate")) out.endDate = body?.endDate ? String(body.endDate) : null;
+  if (!partial || has("startDate")) out.startDate = validateDate(body?.startDate, "start date");
+  if (!partial || has("endDate")) out.endDate = validateDate(body?.endDate, "end date");
+  assertDateOrder(out.startDate, out.endDate);
   if (!partial || has("items")) out.items = validateItems(body?.items ?? []);
 
   return out;
@@ -140,6 +156,7 @@ eventsRouter.post("/", route(async (req, res) => {
     createdAt: req.body?.createdAt ? String(req.body.createdAt) : new Date().toISOString(),
   };
   await events().insertOne(event);
+  await releaseDeletedEventUploads(event._id);
   await respondWithUser(req, res, event, 201);
 }));
 
@@ -175,14 +192,23 @@ eventsRouter.post("/:id/photos", route(async (req, res) => {
   if (!event.coverPhotoId) patch.$set.coverPhotoId = photoId;
 
   const updated = await events().findOneAndUpdate(
-    { _id: event._id, userId: req.userDoc._id },
+    {
+      _id: event._id,
+      userId: req.userDoc._id,
+      $expr: { $lt: [{ $size: { $ifNull: ["$photos", []] } }, MAX_PHOTOS] },
+    },
     patch,
     { returnDocument: "after" }
   );
 
   if (!updated) {
     await removePhotoFiles(req.userDoc._id, event._id, photoId);
-    throw new HttpError(404, "Event not found.");
+    const stillExists = await events().findOne(
+      { _id: event._id, userId: req.userDoc._id },
+      { projection: { _id: 1 } }
+    );
+    if (!stillExists) throw new HttpError(404, "Event not found.");
+    throw new HttpError(409, "This album is full.");
   }
 
   await respondWithUser(req, res, updated, 201);
@@ -263,9 +289,11 @@ eventsRouter.patch("/:id", route(async (req, res) => {
 
   const input = validateEventInput(req.body, { partial: true });
   if (!Object.keys(input).length) throw new HttpError(400, "Nothing to update.");
+  assertDateOrder(
+    input.startDate !== undefined ? input.startDate : event.startDate,
+    input.endDate !== undefined ? input.endDate : event.endDate
+  );
 
-  // A save from an open editor must not undo ticks made elsewhere meanwhile,
-  // and rows added meanwhile are kept rather than dropped.
   if (input.items) input.items = mergeSavedItems(event.items, input.items);
 
   const updated = await events().findOneAndUpdate(
@@ -277,8 +305,6 @@ eventsRouter.patch("/:id", route(async (req, res) => {
   await respondWithUser(req, res, updated);
 }));
 
-// Checklist edits are per item so two devices never overwrite each other's
-// list. Each call retries when the version it read is no longer current.
 async function mutateItems(eventId, userId, mutate) {
   for (let attempt = 0; attempt < 24; attempt++) {
     const event = await events().findOne({ _id: eventId, userId });
@@ -287,9 +313,6 @@ async function mutateItems(eventId, userId, mutate) {
     const current = event.items ?? [];
     const next = mutate(current);
 
-    // Compare-and-set on the version read above. The update also stamps the
-    // version, because a name the document lacks would be written literally
-    // rather than incremented.
     const guard = event.__v === undefined ? { __v: { $exists: false } } : { __v: event.__v };
     const result = await events().updateOne(
       { _id: eventId, userId, ...guard },
@@ -310,11 +333,9 @@ eventsRouter.post("/:id/items", route(async (req, res) => {
   const item = {
     id: requestedId && isSafeSegment(requestedId) ? requestedId : uid(),
     text,
-    // A retried request keeps the state it already had instead of resetting it.
     done: Boolean(req.body?.done),
   };
 
-  // Idempotent: a device that retries an add must not create a duplicate row.
   const updated = await mutateItems(req.params.id, req.userDoc._id, (items) => {
     if (items.some((entry) => entry.id === item.id)) return items;
     if (items.length >= MAX_ITEMS) throw new HttpError(400, "That checklist is too long.");
@@ -356,8 +377,6 @@ eventsRouter.delete("/:id/items/:itemId", route(async (req, res) => {
 eventsRouter.delete("/:id", route(async (req, res) => {
   const event = await events().findOneAndDelete({ _id: req.params.id, userId: req.userDoc._id });
   if (!event) throw new HttpError(404, "Event not found.");
-  // Photos belong to the event, so they go with it instead of lingering as
-  // orphaned files until the next sweep.
-  await removeUserUploads(req.userDoc._id, event._id);
+  await holdDeletedEventUploads(req.userDoc._id, event._id);
   await respondWithUser(req, res, event);
 }));

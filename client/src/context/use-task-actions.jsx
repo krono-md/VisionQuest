@@ -16,7 +16,7 @@ export function useTaskActions({
  setLastAward,
 }) {
  async function addTask(input) {
- if (!currentUser) return;
+ if (!currentUser) return null;
  try {
  const { task } = await api.createTask(input);
  setState((prev) => ({ ...prev, tasks: [...prev.tasks, task] }));
@@ -25,8 +25,10 @@ export function useTaskActions({
  description: `+${task.xpReward} XP when completed`,
  icon: ListPlus,
  });
+ return task;
  } catch (error) {
  showError(error);
+ return null;
  }
  }
 
@@ -37,8 +39,10 @@ export function useTaskActions({
  ...prev,
  tasks: prev.tasks.map((item) => (item.id === taskId ? task : item)),
  }));
+ return task;
  } catch (error) {
  showError(error);
+ return null;
  }
  }
 

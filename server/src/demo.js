@@ -3,7 +3,6 @@ import { removeUserUploads } from "./photos.js";
 import { DEMO_EMAIL, DEMO_TTL_MS, demoSeed } from "./seed.js";
 import { uid } from "../../client/src/lib/id.js";
 
-// Demo data is built in memory every time, never shared between visitors.
 export function demoFromTemplate(template = demoSeed({ asTemplate: true })) {
   const userId = uid();
   const now = new Date().toISOString();
@@ -56,7 +55,9 @@ export function demoFromTemplate(template = demoSeed({ asTemplate: true })) {
 }
 
 export async function removeLegacySharedDemo() {
-  const legacy = await users().find({ email: DEMO_EMAIL, passwordHash: { $type: "string" } }).toArray();
+  const legacy = await users()
+    .find({ email: DEMO_EMAIL, isDemo: true, passwordHash: { $type: "string" } })
+    .toArray();
   for (const old of legacy) {
     await Promise.all([
       tasks().deleteMany({ userId: old._id }),
@@ -68,8 +69,6 @@ export async function removeLegacySharedDemo() {
   }
 }
 
-// Demo copies are disposable. Anything older than a day is swept so the
-// database does not grow one account per visitor forever.
 export async function pruneDemoAccounts(maxAgeMs = DEMO_TTL_MS) {
   const stale = await users()
     .find({ isDemo: true, createdAt: { $lt: new Date(Date.now() - maxAgeMs).toISOString() } })

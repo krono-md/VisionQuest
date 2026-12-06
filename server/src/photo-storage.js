@@ -1,7 +1,3 @@
-// Where an uploaded photo lives. Mongo is the default because it survives a
-// redeploy; a disk folder is a development convenience only. Hosts that
-// advertise an ephemeral filesystem, and production builds generally, always
-// fall back to Mongo even if PHOTO_STORAGE=local was left in the environment.
 const EPHEMERAL_HOST_VARS = ["RENDER", "RENDER_EXTERNAL_URL", "FLY_APP_NAME", "DYNO"];
 
 export function isEphemeralHost(env = process.env) {

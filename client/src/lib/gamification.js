@@ -88,7 +88,6 @@ function keysFor(dates, frequency) {
 
 function gapOk(prevKey, key, frequency) {
   if (frequency === "weekly") {
-    // Compare real week starts: a bare week number restarts every January.
     return dayDiff(weekStartISO(prevKey), weekStartISO(key)) === 7;
   }
   return dayDiff(prevKey, key) === 1;
@@ -117,7 +116,6 @@ export function computeStreak(completedDates = [], frequency = "daily", today = 
     if (run > longest) longest = run;
   }
 
-  // `today` is the user's local day; a single reviewer can leave it unset.
   const todayKey = typeof today === "string" ? today : todayISO();
   const last = keys[keys.length - 1];
   const anchor =

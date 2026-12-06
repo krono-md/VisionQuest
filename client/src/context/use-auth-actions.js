@@ -2,8 +2,6 @@ import { api, ApiError, clearToken } from "@/lib/api";
 
 import { preferencesOf, showError } from "./app-helpers";
 
-// Sign-in, session, profile, and journey identity. Everything here owns the
-// user half of the store; the task and event hooks own their own collections.
 export function useAuthActions({ state, setState, setLastAward }) {
  const currentUser = state.user;
 
@@ -78,8 +76,6 @@ export function useAuthActions({ state, setState, setLastAward }) {
  }
  }
 
- // Resolves with the saved user, or null when the upload failed, so callers
- // only report success once the server actually stored the picture.
  async function updateAvatar(avatar) {
  if (!currentUser) return null;
  try {

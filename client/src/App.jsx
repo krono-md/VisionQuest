@@ -10,8 +10,6 @@ import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 
-// The signed-in screens are most of the app, so they load on demand and the
-// landing page stays small.
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const Quests = lazy(() => import("@/pages/quests"));
 const Events = lazy(() => import("@/pages/events"));

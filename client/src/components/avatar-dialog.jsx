@@ -99,7 +99,6 @@ export default function AvatarDialog({ open, onOpenChange, user, initials }) {
       const dataUrl = await makeAvatar(file);
       const saved = await updateAvatar(dataUrl);
       if (!saved) {
-        // The toast already explained what went wrong.
         setError("That photo couldn’t be saved. Try again.");
         return;
       }

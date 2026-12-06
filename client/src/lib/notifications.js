@@ -35,7 +35,6 @@ function eventTiming(days, started) {
 }
 
 export function buildNotifications(tasks = [], events = [], today = null) {
-  // `today` is the user's local day so overdue and due-today agree with quests.
   if (typeof today !== "string") today = todayISO();
   const openTasks = tasks.filter((task) => !isTaskDone(task, today));
   const leading = [];

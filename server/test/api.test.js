@@ -7,7 +7,6 @@ import { MongoClient } from "mongodb";
 const MONGO_URL = process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017";
 const TEST_DB = "visionquest_test";
 
-// The config module reads these at import time, so set them before loading it.
 process.env.MONGODB_DB = TEST_DB;
 process.env.NODE_ENV = "test";
 process.env.PHOTO_STORAGE = "mongodb";
@@ -131,6 +130,36 @@ test("quest writes succeed with the CSRF header", async () => {
   assert.equal(toggled.body.user.totalXP, 5);
 });
 
+test("a quest toggle cannot overlap another toggle", async () => {
+ jar = ownerJar;
+ const { tasks } = await import("../src/db.js");
+ const created = await call("/tasks", {
+ method: "POST",
+ body: { title: "Toggle lock", frequency: "daily", taskType: "habit", xpReward: 5 },
+ });
+ assert.equal(created.status, 201);
+ const taskId = created.body.task.id;
+
+ await tasks().updateOne(
+ { _id: taskId },
+ { $set: { toggleLock: "test-lock", toggleLockedAt: new Date() } }
+ );
+
+ const blocked = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+ assert.equal(blocked.status, 409);
+ const session = await call("/auth/session");
+ const stillOpen = session.body.tasks.find((task) => task.id === taskId);
+ assert.equal(stillOpen.completedDates.length, 0);
+
+ await tasks().updateOne(
+ { _id: taskId },
+ { $unset: { toggleLock: "", toggleLockedAt: "" } }
+ );
+ const toggled = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
+ assert.equal(toggled.status, 200);
+ assert.equal(toggled.body.task.completedDates.length, 1);
+});
+
 test("checklist writes are per item and keep concurrent progress", async () => {
   const created = await call("/events", {
     method: "POST",
@@ -205,8 +234,6 @@ test("demo visitors get private copies", async () => {
   assert.equal(secondSession.status, 200);
   assert.notEqual(secondSession.body.user.id, first.body.user.id);
   assert.equal(firstXp > 0, true);
-  // Demo data starts with history of its own; what must not carry over is the
-  // tick the first visitor just made.
   const secondQuest = secondSession.body.tasks.find((task) => task.title === quest.title);
   assert.ok(secondQuest, "the second demo copy should carry its own quests");
   assert.equal(secondQuest.completedDates.includes(toggle.body.user.today), false);
@@ -239,7 +266,6 @@ test("a stale editor save keeps rows added elsewhere", async () => {
   await call(`/events/${eventId}/items`, { method: "POST", body: { id: "itemtwo02", text: "Added elsewhere" } });
   await call(`/events/${eventId}/items/itemone01/toggle`, { method: "POST", body: {} });
 
-  // The editor still shows the list it opened: one row, unticked.
   const saved = await call(`/events/${eventId}`, {
     method: "PATCH",
     body: { title: "Shared list", items: [{ id: "itemone01", text: "Keep", done: false }] },
@@ -355,8 +381,6 @@ test("undoing a completed quest cannot farm collectibles", async () => {
  };
  const snapshot = completed.body.task;
 
- // Delete and undo three times. The POST writes the quest back but never
- // touches XP or collectibles, so replaying it cannot mint anything new.
  for (let round = 0; round < 3; round++) {
  assert.equal((await call(`/tasks/${taskId}`, { method: "DELETE" })).status, 200);
  const restored = await call("/tasks", { method: "POST", body: snapshot });
@@ -430,6 +454,120 @@ test("undoing a completed quest revokes the badges it unlocked", async () => {
   assert.equal(session.body.user.unlockedBadges.includes("first-task"), false);
 });
 
+test("deleting an event keeps its album available for undo", async () => {
+ jar = {};
+ const email = `photo-undo-${Date.now()}@example.com`;
+ const registered = await fetch(`${BASE}/auth/register`, {
+ method: "POST",
+ headers: { "content-type": "application/json" },
+ body: JSON.stringify({ name: "Photo Undo", email, password: "secret123" }),
+ });
+ assert.equal(registered.status, 201);
+ absorb(setCookies(registered));
+
+ const created = await call("/events", {
+ method: "POST",
+ body: { title: "Photo undo", eventType: "Other", startDate: "2026-12-10", items: [] },
+ });
+ assert.equal(created.status, 201);
+ const eventId = created.body.event.id;
+
+ const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x00, 0x00, 0x00]).toString("base64");
+ const uploaded = await call(`/events/${eventId}/photos`, {
+ method: "POST",
+ body: {
+ width: 4,
+ height: 4,
+ photo: `data:image/jpeg;base64,${jpeg}`,
+ thumb: `data:image/jpeg;base64,${jpeg}`,
+ },
+ });
+ assert.equal(uploaded.status, 201);
+ assert.equal(uploaded.body.event.photos.length, 1);
+
+ const deleted = await call(`/events/${eventId}`, { method: "DELETE" });
+ assert.equal(deleted.status, 200);
+
+ const restored = await call("/events", { method: "POST", body: deleted.body.event });
+ assert.equal(restored.status, 201);
+ assert.equal(restored.body.event.photos.length, 1, "undo should still see the photo file");
+
+ const origin = BASE.replace(/\/api$/, "");
+ const photoUrl = origin + restored.body.event.photos[0].src;
+ const anonymous = await fetch(photoUrl);
+ assert.equal(anonymous.status, 401);
+ const image = await fetch(photoUrl, { headers: { cookie: cookieHeader() } });
+ assert.equal(image.status, 200);
+});
+
+test("the demo email is reserved and cleanup leaves real accounts alone", async () => {
+ const { users } = await import("../src/db.js");
+ const registered = await fetch(`${BASE}/auth/register`, {
+ method: "POST",
+ headers: { "content-type": "application/json" },
+ body: JSON.stringify({
+ name: "Demo Email",
+ email: "demo@visionquest.app",
+ password: "secret123",
+ }),
+ });
+ assert.equal(registered.status, 409);
+
+ const realAccount = {
+ _id: "demo-email-real-account",
+ email: "demo@visionquest.app",
+ name: "Real account",
+ passwordHash: "not-a-real-password-hash",
+ isDemo: false,
+ createdAt: new Date().toISOString(),
+ };
+ await users().insertOne(realAccount);
+
+ jar = {};
+ const demo = await call("/auth/demo", { method: "POST", body: {} });
+ assert.equal(demo.status, 200);
+ assert.ok(await users().findOne({ _id: realAccount._id }), "real account must survive demo cleanup");
+ await users().deleteOne({ _id: realAccount._id });
+});
+
+test("event dates are validated on the server", async () => {
+ jar = ownerJar;
+ const invalid = await call("/events", {
+ method: "POST",
+ body: { title: "Bad date", eventType: "Other", startDate: "2026-02-31", items: [] },
+ });
+ assert.equal(invalid.status, 400);
+
+ const backwards = await call("/events", {
+ method: "POST",
+ body: {
+ title: "Backwards",
+ eventType: "Other",
+ startDate: "2026-12-10",
+ endDate: "2026-12-01",
+ items: [],
+ },
+ });
+ assert.equal(backwards.status, 400);
+
+ const range = await call("/events", {
+ method: "POST",
+ body: {
+ title: "Date range",
+ eventType: "Other",
+ startDate: "2026-12-10",
+ endDate: "2026-12-12",
+ items: [],
+ },
+ });
+ assert.equal(range.status, 201);
+ const moved = await call(`/events/${range.body.event.id}`, {
+ method: "PATCH",
+ body: { startDate: "2026-12-14" },
+ });
+ assert.equal(moved.status, 400);
+});
+
 test("logout clears the session", async () => {
   jar = ownerJar;
   const response = await call("/auth/logout", { method: "POST", body: {} });
@@ -490,7 +628,6 @@ test("rate limit buckets are shared through MongoDB", async () => {
  assert.equal(blocked.response.statusCode, 429);
  assert.ok(Number(blocked.response.headers["Retry-After"]) > 0);
 
- // A second limiter instance reads the same bucket, as another API would.
  const secondLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
  assert.equal((await run(secondLimiter)).allowed, false);
 

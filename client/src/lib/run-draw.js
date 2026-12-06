@@ -1047,8 +1047,6 @@ export function drawRunner(ctx, characterId, pose, bodyColor, runnerX = 0, C = m
   ctx.save();
   if (grade) {
     ctx.filter = `brightness(${grade.brightness}) saturate(${grade.saturation})`;
-    // A faint moonlit edge keeps the graded avatar from going flat against
-    // the dark ridge.
     ctx.shadowColor = "rgba(145, 196, 255, 0.3)";
     ctx.shadowBlur = 3;
     ctx.shadowOffsetX = -2;

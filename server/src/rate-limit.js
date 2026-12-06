@@ -1,8 +1,5 @@
 import { db } from "./db.js";
 
-// Rate limit buckets live in MongoDB so every API instance shares them. A
-// request keys a bucket by limiter name and client IP; a TTL index on
-// resetAt lets Mongo discard closed windows.
 const WINDOW_MS = 15 * 60 * 1000;
 const COLLECTION = "rate_limits";
 
@@ -17,8 +14,6 @@ export async function ensureRateLimitIndexes() {
 async function consume(key, windowMs) {
  const now = new Date();
  const resetAt = new Date(now.getTime() + windowMs);
- // One atomic upsert keeps two instances from overwriting each other's
- // counts, and lets an expired (or TTL-removed) bucket start a new window.
  const expired = {
  $or: [{ $eq: [{ $type: "$resetAt" }, "missing"] }, { $lte: ["$resetAt", now] }],
  };
@@ -46,7 +41,6 @@ export function rateLimit({ name, max, windowMs = WINDOW_MS, message }) {
  try {
  bucket = await consume(key, windowMs);
  } catch (error) {
- // A database hiccup must not lock every visitor out of the app.
  console.error("Rate limit check failed:", error.message);
  next();
  return;

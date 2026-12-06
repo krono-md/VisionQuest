@@ -1,6 +1,3 @@
-// The session itself is an httpOnly cookie the page can never read. This
-// readable twin is only a CSRF token: the server compares it with the header
-// below, and a cross-site request cannot read it to send a matching copy.
 const CSRF_COOKIE = "vq_csrf";
 
 export class ApiError extends Error {
@@ -29,7 +26,6 @@ export function hasCsrfToken() {
   return Boolean(readCookie(CSRF_COOKIE));
 }
 
-// Kept for a token left behind by the older localStorage build.
 export function clearToken() {
   try {
     localStorage.removeItem("visionquest-token");
@@ -38,7 +34,6 @@ export function clearToken() {
   }
 }
 
-// The server needs the browser's zone to decide when the user's day starts and ends.
 function timeZoneHeader() {
   try {
     const offset = -new Date().getTimezoneOffset();
@@ -65,8 +60,6 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
     response = await fetch(`/api${path}`, {
       method,
       headers,
-      // Send and store the session cookies; this also keeps the API usable
-      // when the client runs on its own dev origin behind the Vite proxy.
       credentials: "same-origin",
       body: body === undefined ? undefined : JSON.stringify(body),
     });

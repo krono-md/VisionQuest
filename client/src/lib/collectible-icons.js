@@ -1,9 +1,3 @@
-// Icon components for collectible items. Kept separate from collectibles.js
-// because that module is also loaded server-side (no React there).
-//
-// Per Modern Web Guidance's icons guide: lucide renders as inline SVG, so
-// icons follow currentColor and stay decorative (aria-hidden) when the item
-// name is shown next to them.
 import {
   Circle,
   CircleDot,

@@ -2,12 +2,20 @@ import { toISO } from "../../client/src/lib/date.js";
 
 const OFFSET_PATTERN = /^([+-])(\d{2}):?(\d{2})$/;
 
-// Quest days roll over at the user's local midnight, so the client sends its
-// UTC offset (like "+05:30") or IANA zone with every date-sensitive request.
+function parseOffset(value) {
+  const match = OFFSET_PATTERN.exec(String(value ?? ""));
+  if (!match) return null;
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  if (hours > 14 || minutes > 59 || hours * 60 + minutes > 14 * 60) return null;
+  return { sign: match[1], total: hours * 60 + minutes };
+}
+
 export function requestTimeZone(req) {
   const header = String(req.get("x-vq-timezone") ?? "").trim();
   if (!header) return null;
-  if (OFFSET_PATTERN.test(header)) return { offset: header };
+  if (parseOffset(header)) return { offset: header };
+  if (OFFSET_PATTERN.test(header)) return null;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: header });
     return { timeZone: header };
@@ -17,10 +25,9 @@ export function requestTimeZone(req) {
 }
 
 function offsetMinutes(date, offset) {
-  const match = OFFSET_PATTERN.exec(offset);
-  if (!match) return 0;
-  const total = Number(match[2]) * 60 + Number(match[3]);
-  return match[1] === "-" ? -total : total;
+  const parsed = parseOffset(offset);
+  if (!parsed) return 0;
+  return parsed.sign === "-" ? -parsed.total : parsed.total;
 }
 
 function shifted(date, offset) {

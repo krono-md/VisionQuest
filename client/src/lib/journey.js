@@ -138,7 +138,6 @@ export function characterStats({ user, tasks = [] } = {}) {
   return {
     meters: totalDistanceForUser(user),
     quests: completedQuestCount(tasks),
-    // Longest streaks are day-independent, so no "today" is needed here.
     streak: computeActivityStreak(tasks, 0, null).longest,
   };
 }

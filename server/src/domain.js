@@ -191,8 +191,6 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
   if (award.meters > 0) {
     nextUser = addJourneyAward(nextUser, task._id, today, award);
   }
-  // Re-completing a quest on the same day restores the day's original drop
-  // rather than rolling a fresh one, so toggling cannot reroll collectibles.
   const rememberedDrop = rememberedCollectible(user, task._id, today);
   const collectibleCapped =
     !rememberedDrop && collectiblesEarnedOn(user, today) >= DAILY_COLLECTIBLE_CAP;

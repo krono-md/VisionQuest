@@ -26,6 +26,7 @@ export const users = () => db().collection("users");
 export const tasks = () => db().collection("tasks");
 export const events = () => db().collection("events");
 export const sessions = () => db().collection("sessions");
+export const photoRetention = () => db().collection("photo_retention");
 
 async function backfillXpAwards() {
   const docs = await tasks().find({ completedDates: { $ne: [] } }).toArray();
@@ -58,8 +59,6 @@ async function backfillXpAwards() {
 }
 
 async function ensureIndexes() {
-  // Demo copies share the demo email and carry no password hash, so the email
-  // uniqueness rule only applies to real accounts.
   const indexes = await users().listIndexes().toArray().catch(() => []);
   const emailIndex = indexes.find((index) => index.name === "email_1");
   if (emailIndex && !emailIndex.partialFilterExpression) {
@@ -70,16 +69,15 @@ async function ensureIndexes() {
     { unique: true, partialFilterExpression: { passwordHash: { $type: "string" } } }
   );
 
-  // Events written before checklist writes became versioned get a baseline.
   await events().updateMany({ __v: { $exists: false } }, { $set: { __v: 0 } });
 
   await Promise.all([
-    // Shared across API instances; expired buckets fall out of the window.
     db().collection("rate_limits").createIndex({ resetAt: 1 }, { expireAfterSeconds: 0 }),
     tasks().createIndex({ userId: 1 }),
     events().createIndex({ userId: 1 }),
     sessions().createIndex({ token: 1 }, { unique: true }),
     sessions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    photoRetention().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     users().createIndex({ isDemo: 1, createdAt: 1 }),
   ]);
 }

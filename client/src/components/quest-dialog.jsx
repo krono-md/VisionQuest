@@ -32,7 +32,13 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
   const [frequency, setFrequency] = useState("daily");
   const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
   const titleRef = useRef(null);
+  const rewardXp =
+    task && frequency === task.frequency && Number.isFinite(Number(task.xpReward))
+      ? Number(task.xpReward)
+      : DEFAULT_XP[frequency];
 
   useEffect(() => {
     if (!open) return;
@@ -41,10 +47,14 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
     setFrequency(task?.frequency ?? "daily");
     setDueDate(task?.dueDate ?? "");
     setError("");
+    setFormError("");
+    setSaving(false);
   }, [open, task]);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (saving) return;
+
     const cleanTitle = title.trim();
 
     if (!cleanTitle) {
@@ -58,20 +68,34 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
       description: description.trim(),
       frequency,
       dueDate: frequency === "one-time" ? dueDate || null : null,
-      xpReward: DEFAULT_XP[frequency],
+      xpReward: rewardXp,
     };
 
-    if (task) {
-      updateTask(task.id, payload);
-      notify({ title: "Quest updated" });
-    } else {
-      addTask({
-        ...payload,
-        taskType: frequency === "daily" ? "habit" : "routine",
-      });
-    }
+    setFormError("");
+    setSaving(true);
 
-    onOpenChange(false);
+    try {
+      const saved = task
+        ? await updateTask(task.id, payload)
+        : await addTask({
+            ...payload,
+            taskType: frequency === "daily" ? "habit" : "routine",
+          });
+
+      if (!saved) {
+        setFormError(
+          task
+            ? "Couldn’t save your changes. Check your connection and try again."
+            : "Couldn’t add this quest. Check your connection and try again."
+        );
+        return;
+      }
+
+      if (task) notify({ title: "Quest updated" });
+      onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -104,6 +128,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
               onChange={(event) => {
                 setTitle(event.target.value);
                 setError("");
+                setFormError("");
               }}
               placeholder="e.g. Walk for 20 minutes"
               className={fieldInputClass}
@@ -178,7 +203,7 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
             <Zap aria-hidden className="size-3 shrink-0 text-[#C9A85B]" strokeWidth={2} />
             Earns
             <span className="font-semibold text-[#C9A85B]">
-              +{DEFAULT_XP[frequency]} XP
+              +{rewardXp} XP
             </span>
             {frequency === "one-time" ? "when completed." : "each completion."}
           </p>
@@ -194,9 +219,12 @@ export default function QuestDialog({ open, onOpenChange, task = null }) {
             />
           )}
 
+          <FormError id="quest-form-error">{formError}</FormError>
+
           <DialogActions
             onCancel={() => onOpenChange(false)}
-            submitLabel={task ? "Save changes" : "Add quest"}
+            submitLabel={saving ? "Saving…" : task ? "Save changes" : "Add quest"}
+            pending={saving}
           />
         </form>
       </DialogContent>

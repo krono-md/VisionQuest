@@ -8,8 +8,6 @@ import { notify } from "@/lib/notify";
 import { notifyBadges, showError } from "./app-helpers";
 
 export function useEventActions({ state, setState }) {
- // Checklist writes are queued per event so this tab's changes land in order.
- // The server writes per item too, so another device racing us is safe.
  const checklistQueueRef = useRef(new Map());
 
  function queueChecklistWrite(eventId, request) {
@@ -21,7 +19,6 @@ export function useEventActions({ state, setState }) {
  try {
  await previous;
  } catch {
- // The failed write already surfaced its own error.
  }
  }
 
@@ -30,7 +27,6 @@ export function useEventActions({ state, setState }) {
  result = await request();
  } catch (error) {
  showError(error);
- // Re-sync so the list shows what the server actually stored.
  api
  .session()
  .then((payload) => setState({ user: payload.user, tasks: payload.tasks, events: payload.events }))
@@ -56,7 +52,7 @@ export function useEventActions({ state, setState }) {
  }
 
  async function addEvent(input) {
- if (!state.user) return;
+ if (!state.user) return null;
  try {
  const { event, user, newBadges } = await api.createEvent(input);
  setState((prev) => ({ ...prev, user, events: [...prev.events, event] }));
@@ -66,31 +62,38 @@ export function useEventActions({ state, setState }) {
  description: event.title,
  icon: CalendarDays,
  });
+ return event;
  } catch (error) {
  showError(error);
+ return null;
  }
  }
 
  async function updateEvent(eventId, input, itemsBefore = null) {
  const { items, ...metadata } = input;
+ let event;
  try {
- const { event, user, newBadges } = await api.updateEvent(eventId, metadata);
+ const saved = await api.updateEvent(eventId, metadata);
+ event = saved.event;
  setState((prev) => ({
  ...prev,
- user,
+ user: saved.user,
  events: prev.events.map((item) => (item.id === eventId ? event : item)),
  }));
- notifyBadges(newBadges, user);
+ notifyBadges(saved.newBadges, saved.user);
  } catch (error) {
  showError(error);
- return;
+ return null;
  }
 
- // The editor's list is a snapshot. Apply only what actually changed, one
- // item at a time, so concurrent ticks or additions are never overwritten.
  if (Array.isArray(items) && Array.isArray(itemsBefore)) {
+ try {
  await syncEventItems(eventId, itemsBefore, items);
+ } catch {
  }
+ }
+
+ return event;
  }
 
  function syncEventItems(eventId, beforeItems, nextItems) {

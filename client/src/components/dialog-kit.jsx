@@ -115,13 +115,15 @@ export function DialogActions({
   submitType = "submit",
   onSubmit,
   tone = "gold",
+  pending = false,
 }) {
   return (
     <div className="flex items-center gap-2 pb-6 pt-1">
       <button
         type="button"
         onClick={onCancel}
-        className="h-12 shrink-0 rounded-full border border-white/10 px-5 text-[0.875rem] font-medium text-[#B9AD97] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40"
+        disabled={pending}
+        className="h-12 shrink-0 rounded-full border border-white/10 px-5 text-[0.875rem] font-medium text-[#B9AD97] transition-colors hover:border-white/20 hover:bg-white/[0.04] hover:text-[#F6EEDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/40 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Cancel
       </button>
@@ -129,8 +131,10 @@ export function DialogActions({
       <button
         type={submitType}
         onClick={onSubmit}
+        disabled={pending}
+        aria-busy={pending || undefined}
         className={cn(
-          "flex h-12 flex-1 items-center justify-center rounded-full text-[0.95rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0A06]",
+          "flex h-12 flex-1 items-center justify-center rounded-full text-[0.95rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0A06] disabled:cursor-wait disabled:opacity-70",
           tone === "danger"
             ? "border border-[#E9A28C]/30 bg-[#E9A28C]/10 text-[#E9A28C] hover:bg-[#E9A28C]/15 focus-visible:ring-[#E9A28C]/40"
             : "vq-gold-button focus-visible:ring-[#E4B94A]/60"

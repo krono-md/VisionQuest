@@ -902,8 +902,6 @@ html[data-reduce-motion="true"] *::after {
   }
 
   .vq-badge-row + .vq-badge-row {
-    /* Nest rows so every edge gap equals --vq-hex-gap: diagonal neighbours
-       sit at half a step across and 0.866 * (hex + gap) down. */
     margin-top: calc(
       (100% - 2 * var(--vq-hex-gap)) / 3 * -0.2887 +
         var(--vq-hex-gap) * 0.866
@@ -911,8 +909,6 @@ html[data-reduce-motion="true"] *::after {
   }
 
   .vq-badge-row + .vq-badge-row.vq-badge-row--stacked {
-    /* Same vertical axis as the row above: no interlock, so keep one full gap
-       between the bottom and top vertices instead. */
     margin-top: var(--vq-hex-gap);
   }
 
@@ -2279,7 +2275,6 @@ display:flex;flex-wrap:wrap;align-items:center;gap:.42rem;margin-top:.9rem;font-
 .vq-cutscene-rewards>span{
 display:inline-flex;align-items:center;min-height:1.75rem;padding:.32rem .64rem;border-radius:999px;
 border:1px solid rgba(67,45,20,.18);background:rgba(255,247,226,.38)}
-/* Imported night art is too dark for the default ink-colored cutscene header. */
 .vq-cutscene:has(.vq-cutscene-canvas[data-backdrop="night"]) .vq-cutscene-header{
 padding-bottom:clamp(1.8rem,4vh,2.8rem);
 background:linear-gradient(180deg,rgba(4,8,18,.72) 0%,rgba(4,8,18,.34) 56%,transparent 100%)}

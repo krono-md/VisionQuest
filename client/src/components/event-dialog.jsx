@@ -50,6 +50,8 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
   const [endDate, setEndDate] = useState("");
   const [items, setItems] = useState([]);
   const [error, setError] = useState(null);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
   const titleRef = useRef(null);
 
   useEffect(() => {
@@ -60,6 +62,8 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
     setEndDate(event?.endDate ?? "");
     setItems((event?.items ?? []).map((item) => ({ ...item })));
     setError(null);
+    setFormError("");
+    setSaving(false);
   }, [open, event, initialDate]);
 
   function updateItem(id, patch) {
@@ -80,8 +84,10 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
     setError(null);
   }
 
-  function handleSubmit(eventObject) {
+  async function handleSubmit(eventObject) {
     eventObject.preventDefault();
+    if (saving) return;
+
     const cleanTitle = title.trim();
 
     if (!cleanTitle) {
@@ -122,14 +128,28 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
       items: cleanItems,
     };
 
-    if (event) {
-      updateEvent(event.id, payload, event.items ?? []);
-      notify({ title: "Event updated" });
-    } else {
-      addEvent(payload);
-    }
+    setFormError("");
+    setSaving(true);
 
-    onOpenChange(false);
+    try {
+      const saved = event
+        ? await updateEvent(event.id, payload, event.items ?? [])
+        : await addEvent(payload);
+
+      if (!saved) {
+        setFormError(
+          event
+            ? "Couldn’t save your changes. Check your connection and try again."
+            : "Couldn’t add this event. Check your connection and try again."
+        );
+        return;
+      }
+
+      if (event) notify({ title: "Event updated" });
+      onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   }
 
   const doneCount = items.filter((item) => item.done).length;
@@ -164,6 +184,7 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
               onChange={(inputEvent) => {
                 setTitle(inputEvent.target.value);
                 setError(null);
+                setFormError("");
               }}
               placeholder="e.g. Mt. Fuji Hiking"
               className={fieldInputClass}
@@ -301,9 +322,12 @@ export default function EventDialog({ open, onOpenChange, event = null, initialD
             </button>
           </div>
 
+          <FormError id="event-form-error">{formError}</FormError>
+
           <DialogActions
             onCancel={() => onOpenChange(false)}
-            submitLabel={event ? "Save changes" : "Add event"}
+            submitLabel={saving ? "Saving…" : event ? "Save changes" : "Add event"}
+            pending={saving}
           />
         </form>
       </DialogContent>

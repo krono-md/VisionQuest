@@ -4,7 +4,7 @@ import { withToday } from "../calendar.js";
 import { events, sessions, tasks, users } from "../db.js";
 import { toEvent, toTask, toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
-import { DEFAULT_PREFERENCES, starterTasks } from "../seed.js";
+import { DEFAULT_PREFERENCES, DEMO_EMAIL, starterTasks } from "../seed.js";
 import { demoFromTemplate, pruneDemoAccounts, removeLegacySharedDemo } from "../demo.js";
 import { rateLimit } from "../rate-limit.js";
 import { hashPassword, verifyPassword } from "../security.js";
@@ -14,9 +14,6 @@ import { uid } from "../../../client/src/lib/id.js";
 
 export const authRouter = Router();
 
-// Sign-in guessing and bulk sign-ups share a budget per IP. The real login
-// check stays where it is; this only stops the request before it costs a
-// password hash or a database write.
 const loginLimit = rateLimit({
   name: "login",
   max: 20,
@@ -34,8 +31,6 @@ const demoLimit = rateLimit({
   message: "Too many demo sessions. Try again later.",
 });
 
-// The session cookie is the only credential the client ever sees; the payload
-// carries just the data the screens need.
 async function payloadFor(req, userId) {
   const [user, taskDocs, eventDocs] = await Promise.all([
     users().findOne({ _id: userId }),
@@ -56,6 +51,9 @@ authRouter.post("/register", registerLimit, route(async (req, res) => {
 
   if (!name) throw new HttpError(400, "Enter your name.");
   if (!isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
+  if (email === DEMO_EMAIL) {
+    throw new HttpError(409, "That email is reserved for demo sessions. Use another address.");
+  }
   if (password.length < 6) throw new HttpError(400, "Use at least 6 characters for your password.");
 
   const existing = await users().findOne({ email });
@@ -91,7 +89,6 @@ authRouter.post("/login", loginLimit, route(async (req, res) => {
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const user = await users().findOne({ email });
 
-  // Demo copies carry no password hash, so they can never be signed into.
   if (!user?.passwordHash || !verifyPassword(password, user.passwordHash)) {
     throw new HttpError(401, "Incorrect email or password.");
   }
@@ -100,8 +97,6 @@ authRouter.post("/login", loginLimit, route(async (req, res) => {
   res.json(await payloadFor(req, user._id));
 }));
 
-// Every visitor gets a private, disposable copy of the demo built from an
-// in-memory template, so nobody sees another person's edits or photo uploads.
 authRouter.post("/demo", demoLimit, route(async (req, res) => {
   await Promise.all([removeLegacySharedDemo(), pruneDemoAccounts()]);
 

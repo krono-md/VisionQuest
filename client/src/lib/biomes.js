@@ -80,8 +80,6 @@ const nightSpec = {
   name: "Starfall Ridge",
   unlockAt: 100000,
   backdrop: "night",
-  // The imported ridge is much darker than the daylight biomes. Knock the
-  // avatar's brightness and saturation down so it reads as moonlight, not sun.
   avatarGrade: { brightness: 0.82, saturation: 0.74 },
   colors: {
     skyTop: "#1B2450",
@@ -466,8 +464,6 @@ function resolveTheme(a, b, t) {
   }
   const gradeA = a.avatarGrade ?? NEUTRAL_AVATAR_GRADE;
   const gradeB = b.avatarGrade ?? NEUTRAL_AVATAR_GRADE;
-  // Match the imported backdrop's fast fade-in so the avatar's lighting
-  // changes with the scene rather than arriving late at the boundary.
   const gradeT = Math.min(1, t * 4);
   const avatarGrade = {
     brightness: lerpNum(gradeA.brightness, gradeB.brightness, gradeT),
@@ -475,9 +471,6 @@ function resolveTheme(a, b, t) {
   };
   let backdrop = null;
   let backdropAlpha = 0;
-  // When two imported backdrops meet, keep the outgoing one opaque underneath
-  // while the incoming one fades in quickly. The incoming backdrop is fully
-  // opaque before the biome boundary, so the procedural fallback never shows.
   let backdropPrev = null;
   let backdropPrevAlpha = 0;
   if (a.backdrop === b.backdrop) {
@@ -490,8 +483,6 @@ function resolveTheme(a, b, t) {
     backdropPrevAlpha = backdropPrev ? 1 : 0;
   } else if (a.backdrop) {
     backdrop = a.backdrop;
-    // Hold the imported scene until the last eighth of the transition, then
-    // hand off to the procedural scene before the boundary.
     backdropAlpha = Math.max(0, Math.min(1, (0.5 - t) * 8));
   } else if (b.backdrop) {
     backdrop = b.backdrop;

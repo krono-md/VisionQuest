@@ -92,8 +92,6 @@ export function collectiblesOf(user) {
   return user?.collectibles ?? {};
 }
 
-// One drop per completed quest per day, up to this many per day. The count is
-// derived from date-keyed award history, so it naturally resets at midnight.
 export const DAILY_COLLECTIBLE_CAP = 5;
 
 export function collectiblesEarnedOn(user, date) {
@@ -102,7 +100,6 @@ export function collectiblesEarnedOn(user, date) {
   for (const [taskId, days] of Object.entries(history)) {
     if (days?.[date]) taskIds.add(taskId);
   }
-  // Awards created before history tracking still count toward today's cap.
   const awards = user?.collectibleAwards ?? {};
   for (const [taskId, days] of Object.entries(awards)) {
     if (days?.[date]) taskIds.add(taskId);
@@ -143,8 +140,6 @@ export function addCollectible(user, taskId, date, drop) {
   const record = withItem(remembered ?? drop) ?? drop;
   const stamped = { ...record, at: record.at ?? Date.now() };
 
-  // The first drop for a quest and day is kept forever. Re-completing the same
-  // day restores it instead of rolling again, so toggling cannot reroll rarity.
   const nextHistory = taskHistory[date]
     ? history
     : { ...history, [taskId]: { ...taskHistory, [date]: stamped } };
@@ -182,8 +177,6 @@ export function removeCollectibles(user, taskId, dates) {
     if (!record) continue;
     counts[record.itemId] = Math.max(0, (counts[record.itemId] ?? 0) - 1);
     if (!counts[record.itemId]) delete counts[record.itemId];
-    // Keep the original roll as history so re-completing restores that exact
-    // item. This also backfills awards created before history was tracked.
     if (!nextTaskHistory[date]) {
       nextTaskHistory[date] = withItem(record) ?? record;
       historyChanged = true;

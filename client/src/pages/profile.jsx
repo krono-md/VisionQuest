@@ -290,9 +290,6 @@ function BadgeHoneycomb({ unlockedIds }) {
   return (
     <div className="mt-7 flex w-full flex-col items-center">
       {rows.map((row, rowIndex) => {
-        // Rows of 2 hexes nest into the valleys of the row above; rows of 3 or 1
-        // sit on the same vertical axes. A row that lands on the same axes as the
-        // row above it cannot interlock, so it needs a plain stacked gap instead.
         const nested =
           rowIndex > 0 &&
           rows[rowIndex - 1].length % 2 !== row.length % 2;

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { v2 as cloudinary } from "cloudinary";
 
-import { db, events, users } from "./db.js";
+import { db, events, photoRetention, users } from "./db.js";
 import { HttpError } from "./http.js";
 import { isEphemeralHost, resolvePhotoStorage } from "./photo-storage.js";
 
@@ -18,6 +18,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_THUMB_BYTES = 1.5 * 1024 * 1024;
 const CLOUDINARY_ROOT = "visionquest";
 const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
+const DELETED_EVENT_RETENTION_MS = 5 * 60 * 1000;
 
 let cloudinaryConfig = {};
 try {
@@ -36,9 +37,6 @@ if (process.env.CLOUDINARY_URL && !hasCloudinaryCredentials) {
   );
 }
 
-// Mongo is the default so photos survive redeploys on hosts with ephemeral
-// disks. Cloudinary takes over when configured; "local" (a disk folder) is
-// for development only and is ignored in production or on ephemeral hosts.
 export const PHOTO_STORAGE_RESOLUTION = resolvePhotoStorage({
  configured: process.env.PHOTO_STORAGE,
  cloudinaryReady: hasCloudinaryCredentials,
@@ -130,8 +128,6 @@ export function photoUrls(userId, eventId, photoId) {
   if (!isSafeSegment(photoId)) throw new HttpError(400, "Invalid photo.");
   if (PHOTO_STORAGE === "mongodb") {
     const id = fileId(userId, eventId, photoId);
-    // Full-size and thumbnail share one route because the verbatim
-    // public id is the only naming scheme that cannot collide.
     return {
       src: `/api/photos/${id}`,
       thumbSrc: `/api/photos/${id}-thumb`,
@@ -143,8 +139,6 @@ export function photoUrls(userId, eventId, photoId) {
   };
 }
 
-// Reads a stored JPEG. The URLs carry no per-file suffix, so the variant
-// (full photo or thumbnail) is what decides which file is returned.
 export async function readPhoto(userId, eventId, photoId, variant) {
   if (PHOTO_STORAGE === "mongodb") {
     const id = fileId(userId, eventId, photoId);
@@ -344,6 +338,33 @@ export async function removeEventUploads(userId, eventId) {
   }
 }
 
+export async function holdDeletedEventUploads(userId, eventId) {
+  const now = Date.now();
+  await photoRetention().updateOne(
+    { _id: eventId },
+    {
+      $set: {
+        userId,
+        deletedAt: new Date(now),
+        expiresAt: new Date(now + DELETED_EVENT_RETENTION_MS),
+      },
+    },
+    { upsert: true }
+  );
+}
+
+export async function releaseDeletedEventUploads(eventId) {
+  await photoRetention().deleteOne({ _id: eventId });
+}
+
+async function protectedEventIds() {
+  const docs = await photoRetention()
+    .find({ expiresAt: { $gt: new Date() } })
+    .project({ _id: 1 })
+    .toArray();
+  return new Set(docs.map((doc) => doc._id));
+}
+
 export async function removeUserUploads(userId, eventId = null) {
   if (!isSafeSegment(userId)) return;
   const scoped = eventId && isSafeSegment(eventId);
@@ -381,6 +402,7 @@ async function cloudinaryResources(prefix) {
 
 async function pruneCloudinaryUploads() {
   const cutoff = Date.now() - ORPHAN_AGE_MS;
+  const protectedIds = await protectedEventIds();
   let userFolders = [];
 
   try {
@@ -427,7 +449,7 @@ async function pruneCloudinaryUploads() {
       } catch {
         continue;
       }
-      if (eventExists) continue;
+      if (eventExists || protectedIds.has(eventId)) continue;
 
       let assets = [];
       try {
@@ -450,6 +472,7 @@ async function pruneCloudinaryUploads() {
 
 async function pruneLocalUploads() {
   const cutoff = Date.now() - ORPHAN_AGE_MS;
+  const protectedIds = await protectedEventIds();
   let userDirs = [];
   try {
     userDirs = await fs.readdir(UPLOAD_DIR, { withFileTypes: true });
@@ -476,7 +499,7 @@ async function pruneLocalUploads() {
           _id: eventDir.name,
           userId: userDir.name,
         });
-        if (!exists) {
+        if (!exists && !protectedIds.has(eventDir.name)) {
           await fs.rm(path.join(userPath, eventDir.name), { recursive: true, force: true });
         }
       } catch {
@@ -490,6 +513,7 @@ async function pruneMongoUploads() {
   const cutoff = new Date(Date.now() - ORPHAN_AGE_MS);
   const docs = await files().find({ savedAt: { $lt: cutoff } }).project({ _id: 1, userId: 1, eventId: 1 }).toArray();
   if (!docs.length) return;
+  const protectedIds = await protectedEventIds();
 
   const liveEvents = new Set(
     (await events().find({ userId: { $in: [...new Set(docs.map((doc) => doc.userId))] } })
@@ -497,14 +521,19 @@ async function pruneMongoUploads() {
       .toArray()).map((doc) => doc._id)
   );
 
-  const stale = [...new Set(docs.filter((doc) => !liveEvents.has(doc.eventId)).map((doc) => doc._id))];
+  const stale = [
+    ...new Set(
+      docs
+        .filter((doc) => !liveEvents.has(doc.eventId) && !protectedIds.has(doc.eventId))
+        .map((doc) => doc._id)
+    ),
+  ];
   if (stale.length) await files().deleteMany({ _id: { $in: stale } });
 
   const userIds = [...new Set(docs.map((doc) => doc.userId))];
   const liveUsers = new Set(
     (await users().find({ _id: { $in: userIds } }).project({ _id: 1 }).toArray()).map((doc) => doc._id)
   );
-  // Uploads belonging to a deleted account go too.
   const orphanUsers = userIds.filter((userId) => !liveUsers.has(userId));
   if (orphanUsers.length) await files().deleteMany({ userId: { $in: orphanUsers } });
 }

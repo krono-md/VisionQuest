@@ -1,7 +1,6 @@
 import { todayISO, weekKey } from "./date.js";
 
 export function isTaskDone(task, today = null) {
-  // Callers pass the user's local day; without one we fall back to this device's.
   if (typeof today !== "string") today = todayISO();
   const completedDates = task.completedDates ?? [];
 

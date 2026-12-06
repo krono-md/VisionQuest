@@ -15,18 +15,14 @@ export const DEMO_PASSWORD = "demo123";
 
 export function AppProvider({ children }) {
  const [state, setState] = useState({ user: null, tasks: [], events: [] });
- // The session cookie is httpOnly, so its CSRF twin is the only visible hint
- // that a browser could already be signed in.
  const [ready, setReady] = useState(() => !hasCsrfToken());
  const [bootstrapError, setBootstrapError] = useState(null);
  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
  const [lastAward, setLastAward] = useState(null);
- // Quest ids whose toggle is in flight, so one quest can never toggle twice.
  const [pendingTaskIds, setPendingTaskIds] = useState(() => new Set());
 
  useEffect(() => {
  if (!hasCsrfToken()) {
- // Drop a token left behind by the pre-cookie build.
  clearToken();
  setReady(true);
  return undefined;

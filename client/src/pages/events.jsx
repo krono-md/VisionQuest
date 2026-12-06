@@ -237,7 +237,6 @@ export default function Events() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [highlightedEventId, setHighlightedEventId] = useState(null);
   const [viewMode, setViewMode] = useState("list");
-  // Quest/event days follow the user's zone, projected by the server.
   const today = currentUser?.today || todayISO();
   const [selectedDate, setSelectedDate] = useState(today);
   const [addDate, setAddDate] = useState(null);
