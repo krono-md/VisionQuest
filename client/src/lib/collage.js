@@ -6,9 +6,7 @@ const HEIGHT = 1875;
 const PAD = 94;
 const BG = "#100C08";
 const PAPER = "#F7EFE1";
-const INK = "#2A2015";
 const CREAM = "#F4E8D2";
-const GOLD = "#D5B26A";
 const MUTED = "#A2927C";
 const SERIF = '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif';
 const MONO = '"Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -124,22 +122,6 @@ function drawCover(context, image, x, y, width, height, radius = 0, filter = "")
   context.restore();
 }
 
-function drawSparkle(context, x, y, size, color, alpha = 1) {
-  context.save();
-  context.translate(x, y);
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  context.beginPath();
-  context.moveTo(0, -size);
-  context.quadraticCurveTo(size * 0.12, -size * 0.12, size, 0);
-  context.quadraticCurveTo(size * 0.12, size * 0.12, 0, size);
-  context.quadraticCurveTo(-size * 0.12, size * 0.12, -size, 0);
-  context.quadraticCurveTo(-size * 0.12, -size * 0.12, 0, -size);
-  context.closePath();
-  context.fill();
-  context.restore();
-}
-
 function drawTape(context, width, height) {
   context.save();
   context.rotate(-0.035);
@@ -181,12 +163,11 @@ function drawTape(context, width, height) {
 
 function frameMetrics(width) {
   const inset = Math.max(16, Math.round(width * 0.052));
-  const caption = Math.max(48, Math.round(width * 0.17));
-  return { width, height: width + caption, inset, caption, photo: width - inset * 2 };
+  return { width, height: width, inset, photo: width - inset * 2 };
 }
 
 function drawPolaroid(context, image, frame) {
-  const { x, y, width, height, inset, caption, photo, rotation, index } = frame;
+  const { x, y, width, height, inset, photo, rotation } = frame;
   context.save();
   context.translate(x + width / 2, y + height / 2);
   context.rotate(rotation);
@@ -209,20 +190,6 @@ function drawPolaroid(context, image, frame) {
   context.strokeStyle = "rgba(30, 21, 12, 0.22)";
   context.lineWidth = 2;
   context.strokeRect(photoX, photoY, photo, photo);
-
-  const captionY = photoY + photo + caption * 0.55;
-  context.fillStyle = INK;
-  context.textAlign = "left";
-  context.font = `700 ${Math.max(17, Math.round(width * 0.056))}px ${MONO}`;
-  setLetterSpacing(context, "2px");
-  context.fillText("NO. " + String(index + 1).padStart(2, "0"), photoX, captionY);
-
-  context.textAlign = "right";
-  context.fillStyle = "rgba(42, 32, 21, 0.52)";
-  context.font = `600 ${Math.max(13, Math.round(width * 0.038))}px ${MONO}`;
-  setLetterSpacing(context, "1px");
-  context.fillText("VQ", -photoX, captionY);
-  drawSparkle(context, -photoX - 23, captionY - 3, Math.max(4, width * 0.015), GOLD, 0.9);
 
   context.save();
   context.translate(0, -height / 2 + height * 0.012);
@@ -285,7 +252,6 @@ function layoutFrames(count, area) {
         width,
         height: metrics.height,
         inset: metrics.inset,
-        caption: metrics.caption,
         photo: metrics.photo,
         rotation: ROTATIONS[index % ROTATIONS.length],
         index,
@@ -305,21 +271,14 @@ function dateLabel(event) {
   return text.includes(year) ? text : `${text}, ${year}`;
 }
 
-function drawHeader(context, event, count) {
+function drawHeader(context, event) {
   const maxWidth = WIDTH - PAD * 2;
   const { size, lines } = fitTitle(context, event.title, maxWidth);
   const lineHeight = Math.round(size * 1.02);
 
-  drawSparkle(context, PAD, 105, 7, GOLD, 0.95);
-  context.fillStyle = GOLD;
-  setLetterSpacing(context, "7px");
-  context.font = `600 21px ${MONO}`;
-  context.fillText("MEMORIES FROM", PAD + 24, 116);
-  setLetterSpacing(context, "0px");
-
   context.fillStyle = CREAM;
   context.font = `600 ${size}px ${SERIF}`;
-  let titleY = 244;
+  let titleY = 168;
   lines.forEach((line, index) => {
     if (index > 0) titleY += lineHeight;
     context.fillText(line, PAD, titleY);
@@ -331,12 +290,6 @@ function drawHeader(context, event, count) {
   setLetterSpacing(context, "4px");
   context.fillText(dateLabel(event).toUpperCase(), PAD, dateY);
 
-  context.textAlign = "right";
-  context.fillStyle = "rgba(213, 178, 106, 0.78)";
-  context.font = `600 20px ${MONO}`;
-  setLetterSpacing(context, "3px");
-  context.fillText(`${String(count).padStart(2, "0")} ${count === 1 ? "FRAME" : "FRAMES"}`, WIDTH - PAD, dateY);
-  context.textAlign = "left";
   setLetterSpacing(context, "0px");
 
   const ruleY = dateY + 30;
@@ -348,29 +301,6 @@ function drawHeader(context, event, count) {
   context.fillRect(PAD, ruleY, WIDTH - PAD * 2, 1);
 
   return ruleY + 34;
-}
-
-function drawFooter(context) {
-  const y = HEIGHT - 92;
-  const rule = context.createLinearGradient(PAD, 0, WIDTH - PAD, 0);
-  rule.addColorStop(0, "rgba(213, 178, 106, 0.32)");
-  rule.addColorStop(0.6, "rgba(213, 178, 106, 0.08)");
-  rule.addColorStop(1, "rgba(213, 178, 106, 0.02)");
-  context.fillStyle = rule;
-  context.fillRect(PAD, y, WIDTH - PAD * 2, 1);
-
-  context.fillStyle = GOLD;
-  context.font = `600 20px ${MONO}`;
-  setLetterSpacing(context, "5px");
-  context.fillText("VISIONQUEST", PAD, y + 38);
-
-  context.textAlign = "right";
-  context.fillStyle = MUTED;
-  context.font = `600 17px ${MONO}`;
-  setLetterSpacing(context, "3px");
-  context.fillText("MADE TO REMEMBER", WIDTH - PAD, y + 38);
-  context.textAlign = "left";
-  setLetterSpacing(context, "0px");
 }
 
 function addGrain(context) {
@@ -463,16 +393,15 @@ export async function renderEventCollage({ event, photos }) {
   context.textBaseline = "alphabetic";
 
   drawBackground(context, loaded[0] ?? null);
-  const headerBottom = drawHeader(context, event, selected.length);
+  const headerBottom = drawHeader(context, event);
   const area = {
     x: PAD,
     y: headerBottom + 24,
     width: WIDTH - PAD * 2,
-    height: HEIGHT - 150 - (headerBottom + 24),
+    height: HEIGHT - PAD - (headerBottom + 24),
   };
   const frames = layoutFrames(selected.length, area);
   frames.forEach((frame) => drawPolaroid(context, loaded[frame.index] ?? null, frame));
-  drawFooter(context);
 
   return canvas;
 }
