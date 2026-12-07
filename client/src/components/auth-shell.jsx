@@ -2,28 +2,23 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
-export default function AuthShell({ title, pageTitle, subtitle, children }) {
-  const resolvedPageTitle = pageTitle ?? title;
-
+export default function AuthShell({ title, subtitle, children }) {
   useEffect(() => {
     const { body, documentElement } = document;
     const prevBody = body.style.backgroundColor;
     const prevHtml = documentElement.style.backgroundColor;
     const prevScheme = documentElement.style.colorScheme;
-    const prevTitle = document.title;
 
     body.style.backgroundColor = "#0A0703";
     documentElement.style.backgroundColor = "#0A0703";
     documentElement.style.colorScheme = "dark";
-    document.title = `${resolvedPageTitle} · VisionQuest`;
 
     return () => {
       body.style.backgroundColor = prevBody;
       documentElement.style.backgroundColor = prevHtml;
       documentElement.style.colorScheme = prevScheme;
-      document.title = prevTitle;
     };
-  }, [resolvedPageTitle]);
+  }, []);
 
   return (
     <div

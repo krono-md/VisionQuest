@@ -27,14 +27,11 @@ export default function Landing() {
     const { body, documentElement } = document;
     const prevBody = body.style.backgroundColor;
     const prevScheme = documentElement.style.colorScheme;
-    const prevTitle = document.title;
     body.style.backgroundColor = "#0A0703";
     documentElement.style.colorScheme = "dark";
-    document.title = "Home · VisionQuest";
     return () => {
       body.style.backgroundColor = prevBody;
       documentElement.style.colorScheme = prevScheme;
-      document.title = prevTitle;
     };
   }, []);
 

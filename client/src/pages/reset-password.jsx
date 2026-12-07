@@ -51,7 +51,6 @@ export default function ResetPassword() {
     return (
       <AuthShell
         title="Link expired"
-        pageTitle="Reset password"
         subtitle="That reset link is missing its code. Request a fresh one and try again."
       >
         <Link
@@ -67,7 +66,6 @@ export default function ResetPassword() {
   return (
     <AuthShell
       title="New password"
-      pageTitle="Reset password"
       subtitle="Choose a new password for your account. This also signs you out everywhere else."
     >
       <form onSubmit={handleSubmit} noValidate className="vq-stagger grid gap-3">

@@ -46,7 +46,6 @@ export default function ForgotPassword() {
   return (
     <AuthShell
       title="Reset password"
-      pageTitle="Forgot password"
       subtitle="Tell us the email on your account and we'll send a link to set a new password."
     >
       {sent ? (

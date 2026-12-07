@@ -254,14 +254,6 @@ export default function Quests() {
   usePageAdd({ addLabel: "Add quest", onAdd: () => setAddOpen(true) });
 
   useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Quests · VisionQuest";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
-  useEffect(() => {
     if (!focusedTaskId) return undefined;
 
     setFilter("all");

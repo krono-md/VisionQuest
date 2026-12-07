@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 
 import AppLayout from "@/components/app-layout";
@@ -17,6 +17,21 @@ const Quests = lazy(() => import("@/pages/quests"));
 const Events = lazy(() => import("@/pages/events"));
 const EventAlbum = lazy(() => import("@/pages/event-album"));
 const Profile = lazy(() => import("@/pages/profile"));
+
+function DocumentTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title =
+      pathname === "/login" || pathname === "/register"
+        ? "VisionQuest - log in or sign up"
+        : pathname === "/forgot-password" || pathname === "/reset-password"
+          ? "Find your account | VisionQuest"
+          : "VisionQuest";
+  }, [pathname]);
+
+  return null;
+}
 
 function RouteFallback() {
   return (
@@ -60,6 +75,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <AppProvider>
+      <DocumentTitle />
       <ScrollToTop />
       <AppRoutes />
       <Toaster />

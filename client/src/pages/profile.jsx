@@ -330,14 +330,6 @@ export default function Profile() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Profile · VisionQuest";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
   if (!currentUser) return <Navigate to="/login" replace />;
 
   const level = levelFromXP(currentUser.totalXP ?? 0);

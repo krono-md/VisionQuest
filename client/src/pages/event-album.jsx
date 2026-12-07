@@ -45,10 +45,6 @@ export default function EventAlbum() {
   const viewer = viewerIndex >= 0 ? photos[viewerIndex] : null;
 
   useEffect(() => {
-    document.title = event ? `${event.title} · Album · VisionQuest` : "VisionQuest";
-  }, [event?.title]);
-
-  useEffect(() => {
     if (!confirmDelete) return undefined;
     const frame = requestAnimationFrame(() => confirmCancelRef.current?.focus());
     return () => cancelAnimationFrame(frame);

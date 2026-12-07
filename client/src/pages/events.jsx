@@ -257,14 +257,6 @@ export default function Events() {
   });
 
   useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Events · VisionQuest";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
-  useEffect(() => {
     if (!wantsNewEvent) return;
     openAdd(viewMode === "month" ? selectedDate : today);
     const next = new URLSearchParams(searchParams);
