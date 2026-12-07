@@ -2,7 +2,8 @@ import { formatEventDates } from "./events.js";
 import { eventCover, slugify } from "./photos.js";
 
 const WIDTH = 1500;
-const HEIGHT = 1875;
+const MIN_HEIGHT = 1180;
+const MAX_HEIGHT = 1875;
 const PAD = 94;
 const BG = "#100C08";
 const PAPER = "#F7EFE1";
@@ -73,6 +74,10 @@ function fitTitle(context, title, maxWidth) {
     lines[1] = clipLine(context, lines[1], maxWidth);
   }
   return { size, lines: lines.map((line) => clipLine(context, line, maxWidth)) };
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 function setLetterSpacing(context, value) {
@@ -214,30 +219,44 @@ function planRows(count) {
   return rows[count] ?? [3, 3, 3];
 }
 
-function layoutFrames(count, area) {
+function planSheet(count, headerBottom) {
+  const contentWidth = WIDTH - PAD * 2;
   const rows = planRows(count);
   const maxCols = Math.max(...rows);
   const overlapRatio = maxCols >= 3 ? 0.16 : 0.18;
+
   let width = count === 1
-    ? Math.min(900, Math.round(area.width * 0.7))
-    : Math.round(area.width / (maxCols - (maxCols - 1) * overlapRatio));
+    ? Math.min(900, Math.round(contentWidth * 0.62))
+    : Math.round(contentWidth / (maxCols - (maxCols - 1) * overlapRatio));
   let metrics = frameMetrics(width);
   let rowGap = Math.max(22, Math.round(width * 0.06));
-  let totalHeight = rows.length * metrics.height + (rows.length - 1) * rowGap;
+  let gap = clamp(Math.round(width * 0.14), 52, 118);
+  let bottomPad = Math.max(PAD, Math.round(width * 0.13));
+  let height = headerBottom + gap + rows.length * metrics.height + (rows.length - 1) * rowGap + bottomPad;
 
-  while (totalHeight > area.height && width > 250) {
-    width -= 4;
+  while (height > MAX_HEIGHT && width > 250) {
+    width -= 6;
     metrics = frameMetrics(width);
     rowGap = Math.max(20, Math.round(width * 0.06));
-    totalHeight = rows.length * metrics.height + (rows.length - 1) * rowGap;
+    gap = clamp(Math.round(width * 0.14), 52, 118);
+    bottomPad = Math.max(PAD, Math.round(width * 0.13));
+    height = headerBottom + gap + rows.length * metrics.height + (rows.length - 1) * rowGap + bottomPad;
   }
 
-  const startY = area.y + Math.max(0, (area.height - totalHeight) / 2);
+  height = Math.round(clamp(height, MIN_HEIGHT, MAX_HEIGHT));
+
+  const framesHeight = rows.length * metrics.height + (rows.length - 1) * rowGap;
+  const area = {
+    x: PAD,
+    y: headerBottom + gap,
+    width: contentWidth,
+    height: height - (headerBottom + gap) - bottomPad,
+  };
+  const startY = area.y + Math.max(0, (area.height - framesHeight) / 2);
   const frames = [];
   let index = 0;
   const nudgeX = [0, 7, -5, 4, -3];
   const nudgeY = [0, -5, 5, -2, 3];
-
   const overlap = Math.round(width * overlapRatio);
 
   rows.forEach((columns, rowIndex) => {
@@ -261,14 +280,20 @@ function layoutFrames(count, area) {
     }
   });
 
-  return frames;
+  return { frames, height };
 }
-
 function dateLabel(event) {
   const text = formatEventDates(event);
   if (!event?.startDate) return text;
   const year = String(event.startDate).slice(0, 4);
   return text.includes(year) ? text : `${text}, ${year}`;
+}
+
+function measureHeader(context, event) {
+  const { size, lines } = fitTitle(context, event.title, WIDTH - PAD * 2);
+  const lineHeight = Math.round(size * 1.02);
+  const dateY = 168 + (lines.length - 1) * lineHeight + 62;
+  return dateY + 30 + 34;
 }
 
 function drawHeader(context, event) {
@@ -303,7 +328,7 @@ function drawHeader(context, event) {
   return ruleY + 34;
 }
 
-function addGrain(context) {
+function addGrain(context, height) {
   const tile = 160;
   const noise = document.createElement("canvas");
   noise.width = tile;
@@ -325,46 +350,46 @@ function addGrain(context) {
   context.save();
   context.globalAlpha = 0.5;
   context.fillStyle = context.createPattern(noise, "repeat");
-  context.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillRect(0, 0, WIDTH, height);
   context.restore();
 }
 
-function drawBackground(context, coverImage) {
+function drawBackground(context, coverImage, height) {
   context.fillStyle = BG;
-  context.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillRect(0, 0, WIDTH, height);
 
   if (coverImage) {
     context.save();
     context.globalAlpha = 0.52;
-    drawCover(context, coverImage, 0, 0, WIDTH, HEIGHT, 0, "blur(18px) saturate(0.68) sepia(0.16)");
+    drawCover(context, coverImage, 0, 0, WIDTH, height, 0, "blur(18px) saturate(0.68) sepia(0.16)");
     context.restore();
   }
 
-  const shade = context.createLinearGradient(0, 0, 0, HEIGHT);
+  const shade = context.createLinearGradient(0, 0, 0, height);
   shade.addColorStop(0, "rgba(13, 9, 5, 0.3)");
   shade.addColorStop(0.5, "rgba(13, 9, 5, 0.58)");
   shade.addColorStop(1, "rgba(13, 9, 5, 0.9)");
   context.fillStyle = shade;
-  context.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillRect(0, 0, WIDTH, height);
 
   const glow = context.createRadialGradient(WIDTH * 0.12, -40, 0, WIDTH * 0.12, -40, WIDTH * 0.75);
   glow.addColorStop(0, "rgba(207, 158, 77, 0.2)");
   glow.addColorStop(0.55, "rgba(207, 158, 77, 0.05)");
   glow.addColorStop(1, "rgba(207, 158, 77, 0)");
   context.fillStyle = glow;
-  context.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillRect(0, 0, WIDTH, height);
 
-  addGrain(context);
+  addGrain(context, height);
 
-  const vignette = context.createRadialGradient(WIDTH / 2, HEIGHT * 0.45, WIDTH * 0.16, WIDTH / 2, HEIGHT * 0.45, WIDTH * 0.82);
+  const vignette = context.createRadialGradient(WIDTH / 2, height * 0.45, WIDTH * 0.16, WIDTH / 2, height * 0.45, WIDTH * 0.82);
   vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
   vignette.addColorStop(1, "rgba(0, 0, 0, 0.42)");
   context.fillStyle = vignette;
-  context.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillRect(0, 0, WIDTH, height);
 
   context.strokeStyle = "rgba(213, 178, 106, 0.16)";
   context.lineWidth = 1.5;
-  context.strokeRect(36.5, 36.5, WIDTH - 73, HEIGHT - 73);
+  context.strokeRect(36.5, 36.5, WIDTH - 73, height - 73);
 }
 
 export async function renderEventCollage({ event, photos }) {
@@ -381,7 +406,10 @@ export async function renderEventCollage({ event, photos }) {
 
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  const measure = canvas.getContext("2d");
+  const headerBottom = measureHeader(measure, event);
+  const { frames, height } = planSheet(selected.length, headerBottom);
+  canvas.height = height;
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
     "aria-label",
@@ -392,15 +420,8 @@ export async function renderEventCollage({ event, photos }) {
   context.imageSmoothingQuality = "high";
   context.textBaseline = "alphabetic";
 
-  drawBackground(context, loaded[0] ?? null);
-  const headerBottom = drawHeader(context, event);
-  const area = {
-    x: PAD,
-    y: headerBottom + 24,
-    width: WIDTH - PAD * 2,
-    height: HEIGHT - PAD - (headerBottom + 24),
-  };
-  const frames = layoutFrames(selected.length, area);
+  drawBackground(context, loaded[0] ?? null, height);
+  drawHeader(context, event);
   frames.forEach((frame) => drawPolaroid(context, loaded[frame.index] ?? null, frame));
 
   return canvas;
