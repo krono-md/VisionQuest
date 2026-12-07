@@ -59,7 +59,7 @@ export function DialogHeaderBlock({ eyebrow, title, description }) {
         <DialogClose asChild>
           <button
             type="button"
-            className="-mr-1 -mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-[#A99D88] transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+            className="-mr-1 -mt-0.5 grid size-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-[#A99D88] transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-[#F7EFDD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
           >
             <X className="size-[15px]" strokeWidth={2.2} />
             <span className="sr-only">Close</span>

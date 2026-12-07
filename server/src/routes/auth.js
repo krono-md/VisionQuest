@@ -136,7 +136,7 @@ authRouter.post("/password/forgot", resetLimit, route(async (req, res) => {
 
   res.json(reply);
 
-  const link = resetLink(token, user.email);
+  const link = resetLink(token);
   sendResetEmail(user.email, link)
     .then((sent) => {
       if (!sent && process.env.NODE_ENV !== "production") {
@@ -155,18 +155,16 @@ authRouter.post("/password/reset", resetLimit, route(async (req, res) => {
   if (!token) throw new HttpError(400, "That reset link is incomplete.");
   if (password.length < 6) throw new HttpError(400, "Use at least 6 characters for your password.");
 
-  const pending = await passwordResets().findOne({ _id: hashToken(token) });
+  // Consume the token before changing the password so concurrent submissions
+  // cannot both pass validation and reset the account.
+  const pending = await passwordResets().findOneAndDelete({ _id: hashToken(token) });
   if (!pending) throw new HttpError(400, "That reset link has expired. Request a new one.");
   if (pending.expiresAt && pending.expiresAt.getTime() <= Date.now()) {
-    await passwordResets().deleteOne({ _id: pending._id });
     throw new HttpError(400, "That reset link has expired. Request a new one.");
   }
 
   const user = await users().findOne({ _id: pending.userId });
-  if (!user) {
-    await passwordResets().deleteOne({ _id: pending._id });
-    throw new HttpError(400, "That reset link has expired. Request a new one.");
-  }
+  if (!user) throw new HttpError(400, "That reset link has expired. Request a new one.");
 
   await passwordResets().deleteMany({ userId: user._id });
   await users().updateOne(

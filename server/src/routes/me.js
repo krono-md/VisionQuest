@@ -110,7 +110,7 @@ meRouter.delete("/", route(async (req, res) => {
     passwordResets().deleteMany({ userId }),
   ]);
   await users().deleteOne({ _id: userId });
-  await removeUserUploads(userId, userId);
+  await removeUserUploads(userId);
   clearSession(req, res);
   res.json({ ok: true });
 }));

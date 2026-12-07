@@ -1,6 +1,7 @@
 import { newToken } from "./tokens.js";
 
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+const MAIL_REQUEST_TIMEOUT_MS = 10_000;
 
 function apiOrigin() {
   const candidates = [
@@ -51,9 +52,8 @@ function addressParts() {
   return { name: name || undefined, email: match[2].trim() };
 }
 
-export function resetLink(token, email) {
-  const query = `token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
-  return `${apiOrigin()}/reset-password?${query}`;
+export function resetLink(token) {
+  return `${apiOrigin()}/reset-password?token=${encodeURIComponent(token)}`;
 }
 
 export function mailConfigured() {
@@ -120,6 +120,7 @@ async function sendViaSendgrid({ to, subject, text, html }) {
   const sender = requireSender();
   const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
     method: "POST",
+    signal: AbortSignal.timeout(MAIL_REQUEST_TIMEOUT_MS),
     headers: {
       authorization: `Bearer ${process.env.SENDGRID_API_KEY}`,
       "content-type": "application/json",
@@ -146,6 +147,7 @@ async function sendViaBrevo({ to, subject, text, html }) {
   const sender = requireSender();
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
+    signal: AbortSignal.timeout(MAIL_REQUEST_TIMEOUT_MS),
     headers: {
       "api-key": process.env.BREVO_API_KEY,
       accept: "application/json",
@@ -192,6 +194,7 @@ export async function sendResetEmail(email, link) {
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
+    signal: AbortSignal.timeout(MAIL_REQUEST_TIMEOUT_MS),
     headers: {
       authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       "content-type": "application/json",

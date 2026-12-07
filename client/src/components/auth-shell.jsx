@@ -58,7 +58,7 @@ export default function AuthShell({ title, pageTitle, subtitle, children }) {
       <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-12 sm:py-20">
         <Link
           to="/"
-          className="vq-rise-sm group absolute left-5 top-5 z-20 inline-flex items-center gap-1.5 text-xs font-medium text-[#9A8248] transition-colors hover:text-[#D9B65C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703] sm:left-8 sm:top-8"
+          className="vq-rise-sm group absolute left-5 top-1 z-20 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[#9A8248] transition-colors hover:text-[#D9B65C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703] sm:left-8 sm:top-4"
           style={{ animationDelay: "20ms" }}
         >
           <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />

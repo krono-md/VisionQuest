@@ -207,6 +207,7 @@ export default function Dashboard() {
   const [addOpen, setAddOpen] = useState(false);
   const [eventAddOpen, setEventAddOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsTriggerRef = useRef(null);
   const [streakOpen, setStreakOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const [characterPickerOpen, setCharacterPickerOpen] = useState(false);
@@ -306,7 +307,10 @@ export default function Dashboard() {
 
         <button
           type="button"
-          onClick={() => setNotificationsOpen(true)}
+          onClick={(event) => {
+            notificationsTriggerRef.current = event.currentTarget;
+            setNotificationsOpen(true);
+          }}
           aria-label={hasAttention ? `Notifications, ${attentionCount} unread` : "Notifications"}
           className="relative -mr-2 mt-0.5 grid size-11 shrink-0 place-items-center rounded-full text-[#F0E6D2] transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50 md:hidden"
         >
@@ -563,6 +567,7 @@ export default function Dashboard() {
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         notifications={notifications}
+        returnFocusRef={notificationsTriggerRef}
       />
 
       <QuestDialog open={addOpen} onOpenChange={setAddOpen} />

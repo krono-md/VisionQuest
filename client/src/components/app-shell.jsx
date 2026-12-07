@@ -76,6 +76,7 @@ export default function AppShell({
       .join("")
       .toUpperCase() || "VQ";
   const addButtonRef = useRef(null);
+  const notificationsTriggerRef = useRef(null);
   const addMenuRef = useRef(null);
   const firstAddActionRef = useRef(null);
   const quickAddActions = (Array.isArray(addActions) ? addActions : []).filter(
@@ -418,7 +419,10 @@ export default function AppShell({
               <CommandTrigger />
               <button
                 type="button"
-                onClick={() => setNotificationsOpen(true)}
+                onClick={(event) => {
+                  notificationsTriggerRef.current = event.currentTarget;
+                  setNotificationsOpen(true);
+                }}
                 aria-label={
                   hasAttention
                     ? `Notifications, ${attentionCount} unread`
@@ -442,7 +446,7 @@ export default function AppShell({
                 onClick={() => onNavigate?.("profile")}
                 aria-label="Open profile"
                 title={currentUser?.name || "Profile"}
-                className="ml-0.5 grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[#E9B84A]/35 bg-[#171008] text-[0.68rem] font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
+                className="ml-0.5 grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-[#E9B84A]/35 bg-[#171008] text-[0.68rem] font-semibold text-[#E9C46A] transition-colors hover:border-[#E9B84A]/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A]/50"
               >
                 {currentUser?.avatar ? (
                   <img src={currentUser.avatar} alt="" className="size-full object-cover" />
@@ -530,6 +534,7 @@ export default function AppShell({
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         notifications={notifications}
+        returnFocusRef={notificationsTriggerRef}
       />
     </div>
   );

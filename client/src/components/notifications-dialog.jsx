@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlarmClock,
@@ -39,8 +40,30 @@ const KINDS = {
   },
 };
 
-export default function NotificationsDialog({ open, onOpenChange, notifications }) {
+export default function NotificationsDialog({
+  open,
+  onOpenChange,
+  notifications,
+  returnFocusRef,
+}) {
   const navigate = useNavigate();
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      return;
+    }
+    if (!wasOpenRef.current) return;
+    wasOpenRef.current = false;
+
+    const trigger = returnFocusRef?.current;
+    if (!trigger?.isConnected) return;
+    const frame = requestAnimationFrame(() =>
+      trigger.focus({ preventScroll: true })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [open, returnFocusRef]);
 
   function openItem(to) {
     onOpenChange(false);

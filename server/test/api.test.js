@@ -652,9 +652,10 @@ test("a password reset link works once and signs out every session", async () =>
   assert.equal(stillIn.status, 200, "requesting a link does not sign anyone out");
 
   jar = {};
-  const { newResetToken } = await import("../src/mail.js");
+  const { newResetToken, resetLink } = await import("../src/mail.js");
   const { hashToken } = await import("../src/tokens.js");
   const issued = newResetToken();
+  assert.equal(resetLink(issued).includes("email="), false, "reset links must not expose the email");
   await passwordResets().deleteMany({ email });
   await passwordResets().insertOne({
     _id: hashToken(issued),
@@ -701,6 +702,16 @@ test("closing an account needs the password and clears its data", async () => {
     body: { name: "Close Tester", email, password },
   });
   assert.equal(registered.status, 201);
+  const userId = registered.body.user.id;
+  const { db } = await import("../src/db.js");
+  const storedPhotos = db().collection("photo_files");
+  await storedPhotos.insertOne({
+    _id: `${userId}/album123/photo123`,
+    userId,
+    eventId: "album123",
+    data: Buffer.from([0xff]),
+    savedAt: new Date(),
+  });
 
   const created = await call("/tasks", {
     method: "POST",
@@ -713,6 +724,7 @@ test("closing an account needs the password and clears its data", async () => {
 
   const removed = await call("/me", { method: "DELETE", body: { password } });
   assert.equal(removed.status, 200);
+  assert.equal(await storedPhotos.countDocuments({ userId }), 0, "account deletion removes its photos");
 
   const gone = await call("/auth/session");
   assert.equal(gone.status, 401);
@@ -720,6 +732,35 @@ test("closing an account needs the password and clears its data", async () => {
   jar = {};
   const retry = await call("/auth/login", { method: "POST", body: { email, password } });
   assert.equal(retry.status, 401);
+});
+
+test("deleting a quest keeps the account completion total", async () => {
+  const email = `quest-delete-${Date.now()}@example.com`;
+  jar = {};
+  const registered = await call("/auth/register", {
+    method: "POST",
+    body: { name: "Quest Delete", email, password: "deletepass1" },
+  });
+  assert.equal(registered.status, 201);
+
+  const created = await call("/tasks", {
+    method: "POST",
+    body: { title: "Keep the count", frequency: "daily", taskType: "habit", xpReward: 10 },
+  });
+  assert.equal(created.status, 201);
+
+  const completed = await call(`/tasks/${created.body.task.id}/toggle`, { method: "POST", body: {} });
+  assert.equal(completed.status, 200);
+
+  const { users } = await import("../src/db.js");
+  const before = await users().findOne({ email });
+  assert.equal(before.completedCount, 1);
+
+  const deleted = await call(`/tasks/${created.body.task.id}`, { method: "DELETE" });
+  assert.equal(deleted.status, 200);
+
+  const after = await users().findOne({ email });
+  assert.equal(after.completedCount, 1, "deleting a quest must not erase completion history");
 });
 
 test("local photo storage is refused in production and on ephemeral hosts", async () => {

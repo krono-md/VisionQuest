@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import { requestTimeZone, userToday, withToday } from "../calendar.js";
 import { events, sessions, tasks, users } from "../db.js";
-import { toTask, toUser, toggleTask, undoTaskDeletion, undoneAwards } from "../domain.js";
+import { toTask, toUser, toggleTask, undoTaskDeletion } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
 import { requireAuth } from "../session.js";
 import { dayJumpedBy, nextSessionState, zoneOffsetMinutes } from "../session-meta.js";
@@ -163,12 +163,6 @@ tasksRouter.delete("/:id", route(async (req, res) => {
     { returnDocument: "after" }
   );
   if (!held) throw new HttpError(404, "Quest not found.");
-
-  const restored = undoneAwards(held);
-  await users().updateOne(
-    { _id: req.userDoc._id },
-    { $set: { completedCount: task.completedDatesBefore?.length ?? 0 } }
-  );
 
   res.json({ task: toTask(held), undoToken: undo.token });
 }));

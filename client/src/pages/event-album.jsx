@@ -34,6 +34,7 @@ export default function EventAlbum() {
   const [collageOpen, setCollageOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef(null);
+  const collageTriggerRef = useRef(null);
   const viewerTriggerRef = useRef(null);
   const backRef = useRef(null);
   const deleteTriggerRef = useRef(null);
@@ -151,6 +152,7 @@ export default function EventAlbum() {
         <div className="flex items-center gap-2">
           {photos.length > 0 && (
             <button
+              ref={collageTriggerRef}
               type="button"
               onClick={() => setCollageOpen(true)}
               className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E9B84A]/30 bg-[#E9B84A]/[0.08] px-4 text-[0.8125rem] font-semibold text-[#EBCB86] transition-colors hover:bg-[#E9B84A]/[0.13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
@@ -447,7 +449,12 @@ export default function EventAlbum() {
       </Dialog>
 
       {collageOpen && (
-        <EventCollage event={event} photos={photos} onClose={() => setCollageOpen(false)} />
+        <EventCollage
+          event={event}
+          photos={photos}
+          onClose={() => setCollageOpen(false)}
+          returnFocusRef={collageTriggerRef}
+        />
       )}
     </>
   );

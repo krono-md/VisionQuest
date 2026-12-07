@@ -502,6 +502,12 @@
   }
 }
 
+.vq-collage-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: #070503;
+}
+
 html[data-reduce-motion="true"] *,
 html[data-reduce-motion="true"] *::before,
 html[data-reduce-motion="true"] *::after {

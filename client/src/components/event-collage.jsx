@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Download, Loader2, X } from "lucide-react";
 
 import { downloadCollage, renderEventCollage } from "@/lib/collage";
 
-export default function EventCollage({ event, photos, onClose }) {
+export default function EventCollage({ event, photos, onClose, returnFocusRef }) {
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const onCloseRef = useRef(onClose);
   const hostRef = useRef(null);
   const canvasRef = useRef(null);
   const [ready, setReady] = useState(false);
@@ -35,17 +37,32 @@ export default function EventCollage({ event, photos, onClose }) {
   }, [event.id, event.title, event.coverPhotoId, photos.length]);
 
   useEffect(() => {
-    function handleKey(event_) {
-      if (event_.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = previous;
-    };
+    onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    dialog.showModal();
+    closeButtonRef.current?.focus({ preventScroll: true });
+
+    function handleClose() {
+      const trigger = returnFocusRef?.current;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      onCloseRef.current?.();
+    }
+
+    dialog.addEventListener("close", handleClose);
+    return () => {
+      dialog.removeEventListener("close", handleClose);
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  function closeDialog() {
+    dialogRef.current?.close();
+  }
 
   async function handleSave() {
     if (!canvasRef.current || saving) return;
@@ -57,17 +74,17 @@ export default function EventCollage({ event, photos, onClose }) {
     }
   }
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+  return (
+    <dialog
+      ref={dialogRef}
       aria-label="Event collage"
-      className="fixed inset-0 z-[80] flex flex-col bg-[#070503]"
+      className="vq-collage-dialog fixed inset-0 z-[80] m-0 h-svh w-screen max-h-none max-w-none flex-col border-0 bg-[#070503] p-0 text-[#F6EEDC] overscroll-contain [&[open]]:flex"
     >
       <div className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <button
+          ref={closeButtonRef}
           type="button"
-          onClick={onClose}
+          onClick={closeDialog}
           aria-label="Close collage"
           className="grid size-11 place-items-center rounded-full bg-white/[0.06] text-[#E9DFCC] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B84A]/45"
         >
@@ -91,7 +108,7 @@ export default function EventCollage({ event, photos, onClose }) {
       <div
         className="relative flex flex-1 items-center justify-center overflow-hidden px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
         onClick={(clickEvent) => {
-          if (clickEvent.target === clickEvent.currentTarget) onClose();
+          if (clickEvent.target === clickEvent.currentTarget) closeDialog();
         }}
       >
         <div
@@ -107,7 +124,6 @@ export default function EventCollage({ event, photos, onClose }) {
           <p className="text-[0.78rem] text-[#9D907B]">Couldn't build the collage.</p>
         )}
       </div>
-    </div>,
-    document.body
+    </dialog>
   );
 }
