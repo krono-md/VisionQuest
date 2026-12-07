@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { requestTimeZone, userToday, withToday } from "../calendar.js";
+import { MAX_ACTIVE_QUESTS } from "../config.js";
 import { events, sessions, tasks, users } from "../db.js";
 import { toTask, toUser, toggleTask, undoTaskDeletion } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
@@ -116,6 +117,18 @@ tasksRouter.post("/", route(async (req, res) => {
     });
     res.status(201).json(restored);
     return;
+  }
+
+  const activeCount = await tasks().countDocuments({
+    userId,
+    undo: { $exists: false },
+    completedDates: { $not: { $elemMatch: { $ne: null } } },
+  });
+  if (activeCount >= MAX_ACTIVE_QUESTS) {
+    throw new HttpError(
+      409,
+      `You already have ${MAX_ACTIVE_QUESTS} open quests. Finish or remove one to add another.`
+    );
   }
 
   const task = {

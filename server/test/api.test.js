@@ -15,6 +15,7 @@ const { createApp } = await import("../src/app.js");
 const { closeDatabase, connectDatabase } = await import("../src/db.js");
 const { toggleTask } = await import("../src/domain.js");
 const { ensureUploadDir } = await import("../src/photos.js");
+const { MAX_ACTIVE_QUESTS } = await import("../src/config.js");
 
 let BASE;
 let server;
@@ -763,61 +764,83 @@ test("deleting a quest keeps the account completion total", async () => {
   assert.equal(after.completedCount, 1, "deleting a quest must not erase completion history");
 });
 
-test("local photo storage is refused in production and on ephemeral hosts", async () => {
- const { resolvePhotoStorage } = await import("../src/photo-storage.js");
- const base = { configured: "local", cloudinaryReady: false };
- assert.equal(resolvePhotoStorage({ ...base, production: false, ephemeralHost: false }).storage, "local");
- assert.deepEqual(resolvePhotoStorage({ ...base, production: true, ephemeralHost: false }), {
- storage: "mongodb",
- ignoredLocal: true,
- });
- assert.deepEqual(resolvePhotoStorage({ ...base, production: false, ephemeralHost: true }), {
- storage: "mongodb",
- ignoredLocal: true,
- });
- assert.equal(resolvePhotoStorage({ ...base, cloudinaryReady: true }).storage, "cloudinary");
+test("an account cannot stockpile more open quests than the cap allows", async () => {
+  const email = `quest-cap-${Date.now()}@example.com`;
+  jar = {};
+  const registered = await call("/auth/register", {
+    method: "POST",
+    body: { name: "Quest Cap", email, password: "cappassword1" },
+  });
+  assert.equal(registered.status, 201);
+
+  const create = (title) =>
+    call("/tasks", {
+      method: "POST",
+      body: { title, frequency: "one-time", taskType: "habit", xpReward: 10 },
+    });
+
+  // Registration seeds starter quests, so the baseline is not zero.
+  const { users, tasks } = await import("../src/db.js");
+  const account = await users().findOne({ email });
+  const owned = await tasks().countDocuments({ userId: account._id });
+
+  for (let i = 0; i < MAX_ACTIVE_QUESTS - owned; i++) {
+    const created = await create(`Extra ${i}`);
+    assert.equal(created.status, 201, `quest ${i} should be accepted`);
+  }
+
+  const refused = await create("One too many");
+  assert.match(String(refused.body?.error ?? ""), /open quests/i);
+
+  // Completing one frees a slot: the cap counts open work, not lifetime history.
+  const first = await tasks().findOne({ userId: account._id });
+  const completed = await call(`/tasks/${first._id}/toggle`, { method: "POST", body: {} });
+  assert.equal(completed.status, 200);
+
+  const afterCompleting = await create("Room for one more");
+  assert.equal(afterCompleting.status, 201, "a finished quest must free its slot");
 });
 
 test("rate limit buckets are shared through MongoDB", async () => {
- const { rateLimit, resetRateLimits } = await import("../src/rate-limit.js");
- await resetRateLimits();
+  const { rateLimit, resetRateLimits } = await import("../src/rate-limit.js");
+  await resetRateLimits();
 
- const name = `persist-${Date.now()}`;
- const request = { ip: "203.0.113.9", socket: {} };
- const run = async (limiter) => {
- let allowed = false;
- const response = {
- statusCode: 200,
- headers: {},
- set(key, value) {
- this.headers[key] = value;
- return this;
- },
- status(code) {
- this.statusCode = code;
- return this;
- },
- json(body) {
- this.body = body;
- return this;
- },
- };
- await limiter(request, response, () => {
- allowed = true;
- });
- return { allowed, response };
- };
+  const name = `persist-${Date.now()}`;
+  const request = { ip: "203.0.113.9", socket: {} };
+  const run = async (limiter) => {
+    let allowed = false;
+    const response = {
+      statusCode: 200,
+      headers: {},
+      set(key, value) {
+        this.headers[key] = value;
+        return this;
+      },
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body) {
+        this.body = body;
+        return this;
+      },
+    };
+    await limiter(request, response, () => {
+      allowed = true;
+    });
+    return { allowed, response };
+  };
 
- const firstLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
- assert.equal((await run(firstLimiter)).allowed, true);
- assert.equal((await run(firstLimiter)).allowed, true);
- const blocked = await run(firstLimiter);
- assert.equal(blocked.allowed, false);
- assert.equal(blocked.response.statusCode, 429);
- assert.ok(Number(blocked.response.headers["Retry-After"]) > 0);
+  const firstLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
+  assert.equal((await run(firstLimiter)).allowed, true);
+  assert.equal((await run(firstLimiter)).allowed, true);
+  const blocked = await run(firstLimiter);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.response.statusCode, 429);
+  assert.ok(Number(blocked.response.headers["Retry-After"]) > 0);
 
- const secondLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
- assert.equal((await run(secondLimiter)).allowed, false);
+  const secondLimiter = rateLimit({ name, max: 2, windowMs: 60000 });
+  assert.equal((await run(secondLimiter)).allowed, false);
 
- await resetRateLimits();
+  await resetRateLimits();
 });

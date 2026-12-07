@@ -5,6 +5,8 @@ export const DB_NAME = process.env.MONGODB_DB ?? "visionquest";
 
 export const SESSION_TTL_DAYS = 30;
 
+export const MAX_ACTIVE_QUESTS = Number(process.env.MAX_ACTIVE_QUESTS ?? 40);
+
 export const TRUST_PROXY = process.env.TRUST_PROXY === undefined
   ? 1
   : process.env.TRUST_PROXY === "true"
