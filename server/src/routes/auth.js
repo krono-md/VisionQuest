@@ -1,14 +1,16 @@
 import { Router } from "express";
 
 import { withToday } from "../calendar.js";
-import { events, sessions, tasks, users } from "../db.js";
+import { events, passwordResets, sessions, tasks, users } from "../db.js";
 import { toEvent, toTask, toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
 import { DEFAULT_PREFERENCES, DEMO_EMAIL, starterTasks } from "../seed.js";
 import { demoFromTemplate, pruneDemoAccounts, removeLegacySharedDemo } from "../demo.js";
 import { rateLimit } from "../rate-limit.js";
 import { hashPassword, verifyPassword } from "../security.js";
+import { PASSWORD_RESET_TTL_MS, mailConfigured, newResetToken, resetLink, sendResetEmail } from "../mail.js";
 import { clearSession, createSession, destroySession, requireAuth } from "../session.js";
+import { hashToken } from "../tokens.js";
 import { createJourney } from "../../../client/src/lib/journey.js";
 import { uid } from "../../../client/src/lib/id.js";
 
@@ -25,11 +27,21 @@ const registerLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
   message: "Too many accounts created from here. Try again later.",
 });
+const resetLimit = rateLimit({
+  name: "password-reset",
+  max: 5,
+  windowMs: 60 * 60 * 1000,
+  message: "Too many reset requests. Try again in an hour.",
+});
 const demoLimit = rateLimit({
   name: "demo",
   max: 30,
   message: "Too many demo sessions. Try again later.",
 });
+
+function withResetCount(user) {
+  return user?.resetCount ? { resetCount: user.resetCount } : {};
+}
 
 async function payloadFor(req, userId) {
   const [user, taskDocs, eventDocs] = await Promise.all([
@@ -80,7 +92,7 @@ authRouter.post("/register", registerLimit, route(async (req, res) => {
   }
 
   await tasks().insertMany(starterTasks(user._id));
-  await createSession(req, res, user._id);
+  await createSession(req, res, user._id, withResetCount(user));
   res.status(201).json(await payloadFor(req, user._id));
 }));
 
@@ -93,8 +105,79 @@ authRouter.post("/login", loginLimit, route(async (req, res) => {
     throw new HttpError(401, "Incorrect email or password.");
   }
 
-  await createSession(req, res, user._id);
+  await createSession(req, res, user._id, withResetCount(user));
   res.json(await payloadFor(req, user._id));
+}));
+
+authRouter.post("/password/forgot", resetLimit, route(async (req, res) => {
+  const email = asText(req.body?.email).toLowerCase();
+  const reply = {
+    ok: true,
+    mailConfigured: mailConfigured(),
+    message: "If that email has an account, a reset link is on its way.",
+  };
+
+  const user = isEmail(email) ? await users().findOne({ email, passwordHash: { $exists: true } }) : null;
+  if (user?.passwordHash) {
+    const token = newResetToken();
+    const now = new Date();
+    await passwordResets().deleteMany({ userId: user._id });
+    await passwordResets().insertOne({
+      _id: hashToken(token),
+      userId: user._id,
+      email: user.email,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+    });
+
+    try {
+      const sent = await sendResetEmail(user.email, resetLink(token, user.email));
+      if (!sent && process.env.NODE_ENV !== "production") {
+        console.info(`Password reset link for ${user.email}: ${resetLink(token, user.email)}`);
+      }
+    } catch (error) {
+      console.error("Could not send the reset email:", error.message);
+      await passwordResets().deleteOne({ _id: hashToken(token) });
+    }
+  }
+
+  res.json(reply);
+}));
+
+authRouter.post("/password/reset", resetLimit, route(async (req, res) => {
+  const token = asText(req.body?.token);
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!token) throw new HttpError(400, "That reset link is incomplete.");
+  if (password.length < 6) throw new HttpError(400, "Use at least 6 characters for your password.");
+
+  const pending = await passwordResets().findOne({ _id: hashToken(token) });
+  if (!pending) throw new HttpError(400, "That reset link has expired. Request a new one.");
+  if (pending.expiresAt && pending.expiresAt.getTime() <= Date.now()) {
+    await passwordResets().deleteOne({ _id: pending._id });
+    throw new HttpError(400, "That reset link has expired. Request a new one.");
+  }
+
+  const user = await users().findOne({ _id: pending.userId });
+  if (!user) {
+    await passwordResets().deleteOne({ _id: pending._id });
+    throw new HttpError(400, "That reset link has expired. Request a new one.");
+  }
+
+  await passwordResets().deleteMany({ userId: user._id });
+  await users().updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        passwordHash: hashPassword(password),
+        passwordChangedAt: new Date(),
+        resetCount: 0,
+        resetAt: null,
+      },
+    }
+  );
+  await sessions().deleteMany({ userId: user._id });
+
+  res.json({ ok: true, email: user.email });
 }));
 
 authRouter.post("/demo", demoLimit, route(async (req, res) => {
@@ -105,7 +188,7 @@ authRouter.post("/demo", demoLimit, route(async (req, res) => {
   await tasks().insertMany(seeded.tasks);
   await events().insertMany(seeded.events);
 
-  await createSession(req, res, seeded.user._id);
+  await createSession(req, res, seeded.user._id, withResetCount(seeded.user));
   res.json(await payloadFor(req, seeded.user._id));
 }));
 

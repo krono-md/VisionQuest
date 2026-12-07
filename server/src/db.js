@@ -27,6 +27,7 @@ export const tasks = () => db().collection("tasks");
 export const events = () => db().collection("events");
 export const sessions = () => db().collection("sessions");
 export const photoRetention = () => db().collection("photo_retention");
+export const passwordResets = () => db().collection("password_resets");
 
 async function backfillXpAwards() {
   const docs = await tasks().find({ completedDates: { $ne: [] } }).toArray();
@@ -78,6 +79,7 @@ async function ensureIndexes() {
     sessions().createIndex({ token: 1 }, { unique: true }),
     sessions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     photoRetention().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    passwordResets().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     users().createIndex({ isDemo: 1, createdAt: 1 }),
   ]);
 }

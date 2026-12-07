@@ -1,6 +1,7 @@
 import { toISO } from "../../client/src/lib/date.js";
 
-const OFFSET_PATTERN = /^([+-])(\d{2}):?(\d{2})$/;
+export const OFFSET_PATTERN = /^([+-])(\d{2}):?(\d{2})$/;
+export const MAX_ZONE_DRIFT_MINUTES = 14 * 60;
 
 function parseOffset(value) {
   const match = OFFSET_PATTERN.exec(String(value ?? ""));

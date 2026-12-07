@@ -28,6 +28,8 @@ import {
   unlockedCharacterIdsFor,
 } from "../../client/src/lib/journey.js";
 import { isTaskDone } from "../../client/src/lib/tasks.js";
+import { tasks as tasksTable, users as usersTable } from "./db.js";
+import { HttpError } from "./http.js";
 
 export function toUser(doc) {
   if (!doc) return null;
@@ -133,7 +135,9 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
 
   if (alreadyDone) {
     const unlockedBefore = unlockedCharacterIdsFor(user, tasks);
-    const xpDelta = -removedXp;
+    const xpDelta =
+      -removedXp +
+      removedDates.reduce((sum, date) => sum + (task.xpAwardsBefore?.[date] ?? 0), 0);
     const nextTask = { ...task, completedDates, xpAwards };
     const allTasks = tasks.map((item) => (item._id === task._id ? nextTask : item));
     let nextUser = {
@@ -229,4 +233,124 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
     reopened: null,
     activityAfter,
   };
+}
+
+export function undoneAwards(task) {
+  const previous = task?.completedDates ?? [];
+  const earlier = task?.completedDatesBefore ?? [];
+  const awards = task?.xpAwardsBefore ?? {};
+  const xpAwards = {};
+
+  for (const date of earlier) {
+    const value = Number(awards[date] ?? 0);
+    if (Number.isFinite(value) && value > 0) xpAwards[date] = value;
+  }
+
+  return { completedDates: [...earlier], xpAwards };
+}
+
+function deletionDiff(task, today) {
+  const before = {
+    dates: task?.completedDatesBefore ?? [],
+    awards: task?.xpAwardsBefore ?? {},
+  };
+  const during = {
+    dates: task?.completedDates ?? [],
+    awards: task?.xpAwards ?? {},
+  };
+
+  const beforeXp = Object.values(before.awards).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  const duringXp = Object.values(during.awards).reduce((sum, n) => sum + (Number(n) || 0), 0);
+
+  return {
+    total: beforeXp - duringXp,
+    today: (before.awards[today] ?? 0) - (during.awards[today] ?? 0),
+    completed: before.dates.length - during.dates.length,
+  };
+}
+
+export async function undoTaskDeletion({ userId, deleted: task, today = todayISO() }) {
+  const { completedDates, xpAwards } = undoneAwards(task);
+  const base = { ...task, completedDates, xpAwards };
+  delete base.undo;
+  delete base.completedDatesBefore;
+  delete base.xpAwardsBefore;
+  delete base.collectiblesBefore;
+
+  const diff = deletionDiff(task, today);
+  const changed = ["completedDates", "xpAwards"]
+    .some((key) => JSON.stringify(task[key] ?? null) !== JSON.stringify(task[`${key}Before`] ?? null));
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const user = await usersTable().findOne({ _id: userId });
+    if (!user) throw new HttpError(401, "Your session expired. Sign in again.");
+
+    const earned = user.xpToday?.date === today ? Math.max(0, Number(user.xpToday.earned) || 0) : 0;
+    const state = toggleTask({
+      user,
+      tasks: [base],
+      events: [],
+      task: base,
+      today,
+    });
+
+    const lostItems = Object.keys(task.collectiblesBefore ?? {}).filter(
+      (itemId) => !user.collectibles?.[itemId] && !state.user.collectibles?.[itemId]
+    );
+
+    const patch = {
+      totalXP: Math.max(0, Number(user.totalXP) || 0),
+      xpToday: { date: today, earned },
+      unlockedBadges: state.user.unlockedBadges,
+      journey: state.user.journey,
+      collectibles: user.collectibles ?? {},
+      collectibleAwards: state.user.collectibleAwards,
+      collectibleHistory: state.user.collectibleHistory,
+      completedCount: Number(user.completedCount) || 0,
+    };
+    if (JSON.stringify(state.user.collectibles) !== JSON.stringify(user.collectibles ?? {})) {
+      patch.totalXP += diff.total;
+      patch.xpToday = { date: today, earned: Math.max(0, earned + diff.today) };
+      patch.completedCount += diff.completed;
+    }
+
+    const claim = await usersTable().findOneAndUpdate(
+      {
+        _id: userId,
+        totalXP: user.totalXP ?? 0,
+        xpToday: user.xpToday ?? null,
+        completedCount: user.completedCount,
+      },
+      { $set: patch },
+      { returnDocument: "after" }
+    );
+    if (!claim) continue;
+
+    const inserted = await tasksTable().findOneAndUpdate(
+      { _id: task._id, userId, undo: { $exists: true } },
+      {
+        $set: { completedDates, xpAwards },
+        $unset: {
+          undo: "",
+          completedDatesBefore: "",
+          xpAwardsBefore: "",
+          collectiblesBefore: "",
+          toggleLock: "",
+          toggleLockedAt: "",
+        },
+      },
+      { returnDocument: "after" }
+    );
+    if (!inserted) throw new HttpError(410, "That undo has expired.");
+
+    return {
+      task: toTask(inserted),
+      user: toUser(claim),
+      newBadges: [],
+      lastAward: null,
+      reopened: null,
+    };
+  }
+
+  throw new HttpError(409, "That quest is busy. Try again.");
 }

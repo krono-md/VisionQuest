@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import express from "express";
 
+import { TRUST_PROXY } from "./config.js";
 import { HttpError } from "./http.js";
 import { CSRF_COOKIE, cookieOptions, requireAuth } from "./session.js";
 import { authRouter } from "./routes/auth.js";
@@ -18,7 +19,7 @@ const clientDist = path.resolve(here, "../../client/dist");
 export function createApp() {
  const app = express();
  app.disable("x-powered-by");
- app.set("trust proxy", 1);
+ app.set("trust proxy", Number.isFinite(TRUST_PROXY) || TRUST_PROXY === true ? TRUST_PROXY : 1);
  app.use(express.json({ limit: "10mb" }));
  app.use(
  "/uploads",

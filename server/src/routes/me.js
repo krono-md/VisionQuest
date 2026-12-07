@@ -1,11 +1,12 @@
 import { Router } from "express";
 
 import { withToday } from "../calendar.js";
-import { events, sessions, tasks, users } from "../db.js";
+import { events, passwordResets, sessions, tasks, users } from "../db.js";
 import { toUser } from "../domain.js";
 import { HttpError, asText, isEmail, route } from "../http.js";
 import { removeUserUploads } from "../photos.js";
-import { requireAuth } from "../session.js";
+import { verifyPassword } from "../security.js";
+import { clearSession, destroyOtherSessions, requireAuth } from "../session.js";
 import { DEFAULT_PREFERENCES } from "../seed.js";
 import {
   journeyOf,
@@ -29,6 +30,7 @@ meRouter.patch("/", route(async (req, res) => {
   if (req.body?.email !== undefined) {
     const email = asText(req.body.email).toLowerCase();
     if (!isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
+    if (email === req.userDoc.email) throw new HttpError(409, "That is already your email address.");
     const clash = await users().findOne({ email, _id: { $ne: req.userDoc._id } });
     if (clash) throw new HttpError(409, "An account with that email already exists.");
     patch.email = email;
@@ -41,6 +43,7 @@ meRouter.patch("/", route(async (req, res) => {
     { $set: patch },
     { returnDocument: "after" }
   );
+  if (patch.email) await destroyOtherSessions(req.userDoc._id, req.authToken);
   res.json({ user: toUser(withToday(req, updated)) });
 }));
 
@@ -95,12 +98,19 @@ meRouter.patch("/avatar", route(async (req, res) => {
 
 meRouter.delete("/", route(async (req, res) => {
   const userId = req.userDoc._id;
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (req.userDoc.passwordHash && !verifyPassword(password, req.userDoc.passwordHash)) {
+    throw new HttpError(403, "Enter your password to delete your account.");
+  }
+
   await Promise.all([
     tasks().deleteMany({ userId }),
     events().deleteMany({ userId }),
     sessions().deleteMany({ userId }),
-    users().deleteOne({ _id: userId }),
+    passwordResets().deleteMany({ userId }),
   ]);
-  await removeUserUploads(userId);
+  await users().deleteOne({ _id: userId });
+  await removeUserUploads(userId, userId);
+  clearSession(req, res);
   res.json({ ok: true });
 }));

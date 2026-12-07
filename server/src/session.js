@@ -2,6 +2,7 @@ import { SESSION_TTL_DAYS } from "./config.js";
 import { sessions, users } from "./db.js";
 import { HttpError } from "./http.js";
 import { newSessionToken } from "./security.js";
+import { MAX_SESSIONS, SESSION_TOUCH_MS, clientIp, sessionMeta } from "./session-meta.js";
 
 export const SESSION_COOKIE = "vq_session";
 export const CSRF_COOKIE = "vq_csrf";
@@ -33,16 +34,26 @@ function readCookie(req, name) {
   return null;
 }
 
-export async function createSession(req, res, userId) {
+export async function createSession(req, res, userId, extra = {}) {
   const token = newSessionToken();
   const csrf = newSessionToken();
   const now = new Date();
   await sessions().insertOne({
     token,
     userId,
+    ...sessionMeta(req),
+    ...extra,
     createdAt: now.toISOString(),
+    lastSeenAt: now,
     expiresAt: new Date(now.getTime() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000),
   });
+
+  const stale = await sessions()
+    .find({ userId, token: { $ne: token } })
+    .sort({ lastSeenAt: -1, createdAt: -1 })
+    .toArray();
+  const drop = stale.slice(MAX_SESSIONS - 1).map((session) => session.token);
+  if (drop.length) await sessions().deleteMany({ userId, token: { $in: drop } });
 
   res.cookie(SESSION_COOKIE, token, cookieOptions(req));
   res.cookie(CSRF_COOKIE, csrf, { ...cookieOptions(req), httpOnly: false });
@@ -57,6 +68,10 @@ export function clearSession(req, res) {
 
 export async function destroySession(token) {
   if (token) await sessions().deleteOne({ token });
+}
+
+export async function destroyOtherSessions(userId, token) {
+  await sessions().deleteMany({ userId, token: { $ne: token } });
 }
 
 export async function requireAuth(req, res, next) {
@@ -87,7 +102,16 @@ export async function requireAuth(req, res, next) {
     if (!user) throw new HttpError(401, "Your session expired. Sign in again.");
 
     req.authToken = token;
+    req.sessionDoc = session;
     req.userDoc = user;
+
+    const seen = session.lastSeenAt instanceof Date ? session.lastSeenAt.getTime() : 0;
+    if (Date.now() - seen > SESSION_TOUCH_MS) {
+      sessions()
+        .updateOne({ token }, { $set: { lastSeenAt: new Date(), lastIp: clientIp(req) } })
+        .catch(() => {});
+    }
+
     next();
   } catch (error) {
     next(error);

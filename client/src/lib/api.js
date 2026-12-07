@@ -78,6 +78,9 @@ export const api = {
   register: (body) => request("/auth/register", { method: "POST", body, auth: false }),
   login: (body) => request("/auth/login", { method: "POST", body, auth: false }),
   loginDemo: () => request("/auth/demo", { method: "POST", body: {}, auth: false }),
+  requestPasswordReset: (email) =>
+    request("/auth/password/forgot", { method: "POST", body: { email }, auth: false }),
+  resetPassword: (body) => request("/auth/password/reset", { method: "POST", body, auth: false }),
   logout: () => request("/auth/logout", { method: "POST" }),
   session: () => request("/auth/session"),
 
@@ -102,6 +105,7 @@ export const api = {
   removeEventItem: (id, itemId) =>
     request(`/events/${id}/items/${itemId}`, { method: "DELETE" }),
   deleteEvent: (id) => request(`/events/${id}`, { method: "DELETE" }),
+  deleteAllEvents: () => request("/events", { method: "DELETE" }),
   addEventPhoto: (id, body) => request(`/events/${id}/photos`, { method: "POST", body }),
   deleteEventPhoto: (id, photoId) =>
     request(`/events/${id}/photos/${photoId}`, { method: "DELETE" }),

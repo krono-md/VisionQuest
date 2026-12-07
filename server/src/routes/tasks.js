@@ -1,10 +1,12 @@
 import { Router } from "express";
 
 import { requestTimeZone, userToday, withToday } from "../calendar.js";
-import { events, tasks, users } from "../db.js";
-import { toTask, toUser, toggleTask } from "../domain.js";
+import { events, sessions, tasks, users } from "../db.js";
+import { toTask, toUser, toggleTask, undoTaskDeletion, undoneAwards } from "../domain.js";
 import { HttpError, asText, route } from "../http.js";
 import { requireAuth } from "../session.js";
+import { dayJumpedBy, nextSessionState, zoneOffsetMinutes } from "../session-meta.js";
+import { createUndoToken, undoTokenMatches } from "../tokens.js";
 import { DEFAULT_XP, FREQUENCIES, TASK_TYPES, clampXpReward } from "../../../client/src/lib/gamification.js";
 import { uid } from "../../../client/src/lib/id.js";
 
@@ -13,6 +15,8 @@ export const tasksRouter = Router();
 tasksRouter.use(requireAuth);
 
 const TOGGLE_LOCK_MS = 10_000;
+const MAX_REWARD_MULTIPLE = 2;
+const MAX_DAY_RESETS = 6;
 
 async function acquireTaskToggleLock(taskId, userId) {
   const token = uid();
@@ -78,8 +82,10 @@ function validateTaskInput(body, { partial = false, existing = null } = {}) {
 
   if (!partial || has("xpReward") || has("frequency")) {
     const frequency = out.frequency ?? existing?.frequency ?? body?.frequency ?? "daily";
-    const fallback = DEFAULT_XP[frequency] ?? 10;
-    const xp = has("xpReward") ? body?.xpReward : existing?.xpReward ?? fallback;
+    const defaultValue = DEFAULT_XP[frequency] ?? 10;
+    const ceiling = Math.max(defaultValue, defaultValue * MAX_REWARD_MULTIPLE);
+    const requested = has("xpReward") ? Number(body?.xpReward) : existing?.xpReward ?? defaultValue;
+    const xp = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), ceiling) : defaultValue;
     out.xpReward = clampXpReward(frequency, xp);
   }
 
@@ -90,38 +96,36 @@ function validateTaskInput(body, { partial = false, existing = null } = {}) {
   return out;
 }
 
-function sanitizeXpAwards(raw, completedDates) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const dates = new Set(completedDates);
-
-  return Object.fromEntries(
-    Object.entries(raw)
-      .filter(([date, value]) => dates.has(date) && Number.isFinite(Number(value)) && Number(value) >= 0)
-      .map(([date, value]) => [date, Math.min(Math.round(Number(value)), 500)])
-  );
-}
-
 tasksRouter.post("/", route(async (req, res) => {
   const input = validateTaskInput(req.body);
-  const requestedId = asText(req.body?.id);
-  const completedDates = Array.isArray(req.body?.completedDates)
-    ? [...new Set(req.body.completedDates.filter((date) => typeof date === "string"))]
-    : [];
-  const task = {
-    _id: requestedId || uid(),
-    userId: req.userDoc._id,
-    ...input,
-    completedDates,
-    xpAwards: sanitizeXpAwards(req.body?.xpAwards, completedDates),
-    createdAt: req.body?.createdAt ? String(req.body.createdAt) : new Date().toISOString(),
-  };
+  const userId = req.userDoc._id;
 
-  const existing = await tasks().findOne({ _id: task._id });
-  if (existing) {
-    if (existing.userId !== req.userDoc._id) throw new HttpError(409, "That quest id is already taken.");
-    res.json({ task: toTask(existing) });
+  const requestedId = asText(req.body?.id);
+  const undoToken = asText(req.body?.undoToken);
+
+  if (requestedId) {
+    const deleted = await tasks().findOne({ _id: requestedId, userId, undo: { $exists: true } });
+    if (!deleted || !undoTokenMatches(userId, requestedId, undoToken, deleted.undo?.hash)) {
+      throw new HttpError(403, "That undo is no longer valid.");
+    }
+
+    const restored = await undoTaskDeletion({
+      userId,
+      deleted,
+      today: userToday(requestTimeZone(req)),
+    });
+    res.status(201).json(restored);
     return;
   }
+
+  const task = {
+    _id: uid(),
+    userId,
+    ...input,
+    completedDates: [],
+    xpAwards: {},
+    createdAt: new Date().toISOString(),
+  };
 
   await tasks().insertOne(task);
   res.status(201).json({ task: toTask(task) });
@@ -143,14 +147,44 @@ tasksRouter.patch("/:id", route(async (req, res) => {
 }));
 
 tasksRouter.delete("/:id", route(async (req, res) => {
-  const task = await tasks().findOneAndDelete({ _id: req.params.id, userId: req.userDoc._id });
+  const task = await tasks().findOne({ _id: req.params.id, userId: req.userDoc._id });
   if (!task) throw new HttpError(404, "Quest not found.");
-  res.json({ task: toTask(task) });
+
+  const undo = createUndoToken(req.userDoc._id, task._id);
+  const held = await tasks().findOneAndUpdate(
+    { _id: task._id, userId: req.userDoc._id },
+    {
+      $set: {
+        completedDatesBefore: task.completedDates ?? [],
+        xpAwardsBefore: task.xpAwards ?? {},
+        undo: { hash: undo.hash, at: new Date() },
+      },
+    },
+    { returnDocument: "after" }
+  );
+  if (!held) throw new HttpError(404, "Quest not found.");
+
+  const restored = undoneAwards(held);
+  await users().updateOne(
+    { _id: req.userDoc._id },
+    { $set: { completedCount: task.completedDatesBefore?.length ?? 0 } }
+  );
+
+  res.json({ task: toTask(held), undoToken: undo.token });
 }));
 
 tasksRouter.post("/:id/toggle", route(async (req, res) => {
   const userId = req.userDoc._id;
   const zone = requestTimeZone(req);
+
+  const offset = zoneOffsetMinutes(zone);
+  const sessionState = nextSessionState(req.sessionDoc ?? {}, offset);
+  if (dayJumpedBy(req.sessionDoc, offset) && req.sessionDoc.resets >= MAX_DAY_RESETS) {
+    throw new HttpError(
+      409,
+      "Your device's time zone keeps changing, so today's progress is paused. Set the correct time zone, then try again tomorrow."
+    );
+  }
 
   const lock = await acquireTaskToggleLock(req.params.id, userId);
   try {
@@ -175,7 +209,12 @@ tasksRouter.post("/:id/toggle", route(async (req, res) => {
       });
 
       const claim = await users().findOneAndUpdate(
-        { _id: userId, totalXP: userDoc.totalXP ?? 0, xpToday: userDoc.xpToday ?? null },
+        {
+          _id: userId,
+          totalXP: userDoc.totalXP ?? 0,
+          xpToday: userDoc.xpToday ?? null,
+          completedCount: userDoc.completedCount,
+        },
         {
           $set: {
             totalXP: result.user.totalXP,
@@ -185,6 +224,7 @@ tasksRouter.post("/:id/toggle", route(async (req, res) => {
             collectibles: result.user.collectibles,
             collectibleAwards: result.user.collectibleAwards,
             collectibleHistory: result.user.collectibleHistory,
+            completedCount: result.task.completedDates.length,
           },
         },
         { returnDocument: "after" }
@@ -199,6 +239,12 @@ tasksRouter.post("/:id/toggle", route(async (req, res) => {
         { _id: current._id, userId, completedDates: current.completedDates ?? [] },
         { $set: { completedDates: result.task.completedDates, xpAwards: result.task.xpAwards } }
       );
+
+      if (Object.keys(sessionState).length) {
+        await sessions()
+          .updateOne({ token: req.authToken }, { $set: sessionState })
+          .catch(() => {});
+      }
 
       res.json({
         task: toTask(result.task),

@@ -248,7 +248,7 @@ eventsRouter.delete("/:id/photos/:photoId", route(async (req, res) => {
     { returnDocument: "after" }
   );
   if (!updated) throw new HttpError(404, "Event not found.");
-  await removePhotoFiles(req.userDoc._id, event._id, req.params.photoId);
+  await removePhotoFiles(req.userDoc._id, event._id, req.params.photoId, { scoped: true });
   await respondWithUser(req, res, updated);
 }));
 
@@ -379,4 +379,17 @@ eventsRouter.delete("/:id", route(async (req, res) => {
   if (!event) throw new HttpError(404, "Event not found.");
   await holdDeletedEventUploads(req.userDoc._id, event._id);
   await respondWithUser(req, res, event);
+}));
+
+eventsRouter.delete("/", route(async (req, res) => {
+  const userId = req.userDoc._id;
+  const docs = await events().find({ userId }).toArray();
+  if (!docs.length) {
+    res.json({ deleted: 0 });
+    return;
+  }
+
+  await events().deleteMany({ userId });
+  await Promise.all(docs.map((event) => holdDeletedEventUploads(userId, event._id)));
+  res.json({ deleted: docs.length });
 }));

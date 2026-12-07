@@ -101,6 +101,15 @@ export default function Login() {
           </p>
         )}
 
+        <p className="px-1 text-right text-xs text-[#9A8248]">
+          <Link
+            to="/forgot-password"
+            className="underline decoration-[#9A8248]/30 underline-offset-4 transition-colors hover:text-[#D9B65C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E4B94A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0703]"
+          >
+            Forgot password?
+          </Link>
+        </p>
+
         <button
           type="submit"
           className="vq-gold-button mt-2 h-[3.5rem] w-full rounded-full text-base font-semibold sm:h-[3.75rem]"

@@ -538,6 +538,7 @@ export default function Profile() {
           />
           <span className="truncate">Log out</span>
         </button>
+
       </section>
 
       <section className="relative mt-7 overflow-hidden rounded-[2rem] border border-[#E9B84A]/20 bg-[#0C0905]/80 p-5 pb-10 shadow-[inset_0_1px_0_rgba(255,244,205,0.035)]">

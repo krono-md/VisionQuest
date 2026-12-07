@@ -288,15 +288,24 @@ test("a malformed body gets a JSON error instead of the SPA page", async () => {
 
 test("toggling a quest cannot reroll its collectible", async () => {
   jar = ownerJar;
-  const created = await call("/tasks", {
-    method: "POST",
-    body: { title: "Reroll check", description: "", taskType: "habit", frequency: "daily", xpReward: 10 },
-  });
-  assert.equal(created.status, 201);
-  const taskId = created.body.task.id;
 
-  const first = await call(`/tasks/${taskId}/toggle`, { method: "POST", body: {} });
-  assert.equal(first.status, 200);
+  let taskId = null;
+  let first = null;
+  for (let attempt = 0; attempt < 40 && !first; attempt++) {
+    const seeded = await call("/tasks", {
+      method: "POST",
+      body: { title: `Reroll check ${attempt}`, description: "", taskType: "habit", frequency: "daily", xpReward: 10 },
+    });
+    assert.equal(seeded.status, 201);
+    const toggled = await call(`/tasks/${seeded.body.task.id}/toggle`, { method: "POST", body: {} });
+    assert.equal(toggled.status, 200);
+    if (toggled.body.lastAward?.drop) {
+      taskId = seeded.body.task.id;
+      first = toggled;
+    }
+  }
+  assert.ok(first, "a collectible should drop within 40 toggles");
+
   const expectedItem = first.body.lastAward.drop.itemId;
   const expectedXP = first.body.user.totalXP;
   const countOf = (user) => Object.values(user.collectibles ?? {}).reduce((sum, n) => sum + n, 0);
@@ -378,19 +387,39 @@ test("undoing a completed quest cannot farm collectibles", async () => {
  const before = {
  xp: completed.body.user.totalXP,
  collectibles: Object.values(completed.body.user.collectibles ?? {}).reduce((sum, n) => sum + n, 0),
+ collectiblesMap: completed.body.user.collectibles ?? {},
  };
  const snapshot = completed.body.task;
 
  for (let round = 0; round < 3; round++) {
- assert.equal((await call(`/tasks/${taskId}`, { method: "DELETE" })).status, 200);
- const restored = await call("/tasks", { method: "POST", body: snapshot });
+ const removed = await call(`/tasks/${taskId}`, { method: "DELETE" });
+ assert.equal(removed.status, 200);
+ assert.equal(typeof removed.body.undoToken, "string");
+
+ const forged = await call("/tasks", { method: "POST", body: snapshot });
+ assert.equal(forged.status, 403);
+
+ const guessed = await call("/tasks", {
+ method: "POST",
+ body: { ...snapshot, undoToken: "not-the-token" },
+ });
+ assert.equal(guessed.status, 403);
+
+ const restored = await call("/tasks", {
+ method: "POST",
+ body: { ...snapshot, undoToken: removed.body.undoToken },
+ });
  assert.equal(restored.status, 201);
  assert.equal(restored.body.task.id, taskId);
+ assert.equal(restored.body.user.totalXP, before.xp, `restore round ${round} total XP`);
+ assert.deepEqual(restored.body.task.completedDates, snapshot.completedDates);
+ assert.deepEqual(restored.body.task.xpAwards, snapshot.xpAwards);
 
  const session = await call("/auth/session");
  const collectibles = Object.values(session.body.user.collectibles ?? {}).reduce((sum, n) => sum + n, 0);
- assert.equal(session.body.user.totalXP, before.xp);
- assert.equal(collectibles, before.collectibles);
+ assert.deepEqual(session.body.user.collectibles, before.collectiblesMap, `round ${round} map`);
+ assert.equal(session.body.user.totalXP, before.xp, `round ${round} total XP`);
+ assert.equal(collectibles, before.collectibles, `round ${round} collectibles`);
  }
 });
 
@@ -575,6 +604,124 @@ test("logout clears the session", async () => {
   const session = await call("/auth/session");
   assert.equal(session.status, 401);
 });
+test("a password reset link works once and signs out every session", async () => {
+  const email = `reset${Date.now()}@example.com`;
+  const password = "firstpass1";
+
+  jar = {};
+  const registered = await call("/auth/register", {
+    method: "POST",
+    body: { name: "Reset Tester", email, password },
+  });
+  assert.equal(registered.status, 201);
+  const firstSession = { ...jar };
+
+  const asked = await call("/auth/password/forgot", { method: "POST", body: { email } });
+  assert.equal(asked.status, 200);
+  assert.equal(asked.body.ok, true);
+  assert.match(asked.body.message, /reset link/i);
+
+  const unknown = await call("/auth/password/forgot", {
+    method: "POST",
+    body: { email: `nobody${Date.now()}@example.com` },
+  });
+  assert.equal(unknown.status, 200);
+  assert.deepEqual(unknown.body.message, asked.body.message);
+
+  const { passwordResets } = await import("../src/db.js");
+  const pending = await passwordResets().findOne({ email });
+  assert.ok(pending, "a reset token is stored hashed, not in the body");
+  assert.equal(typeof pending._id, "string");
+  assert.equal(pending._id.length, 64);
+
+  jar = {};
+  const weak = await call("/auth/password/reset", {
+    method: "POST",
+    body: { token: "nope", password: "short" },
+  });
+  assert.equal(weak.status, 400);
+
+  const forged = await call("/auth/password/reset", {
+    method: "POST",
+    body: { token: "0".repeat(64), password: "secondpass1" },
+  });
+  assert.equal(forged.status, 400);
+
+  jar = firstSession;
+  const stillIn = await call("/auth/session");
+  assert.equal(stillIn.status, 200, "requesting a link does not sign anyone out");
+
+  jar = {};
+  const { newResetToken } = await import("../src/mail.js");
+  const { hashToken } = await import("../src/tokens.js");
+  const issued = newResetToken();
+  await passwordResets().deleteMany({ email });
+  await passwordResets().insertOne({
+    _id: hashToken(issued),
+    userId: (await (await import("../src/db.js")).users().findOne({ email }))._id,
+    email,
+    createdAt: new Date(),
+    expiresAt: new Date(Date.now() + 60_000),
+  });
+
+  const accepted = await call("/auth/password/reset", {
+    method: "POST",
+    body: { token: issued, password: "secondpass1" },
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.body.email, email);
+
+  const reused = await call("/auth/password/reset", {
+    method: "POST",
+    body: { token: issued, password: "thirdpass1" },
+  });
+  assert.ok([400, 429].includes(reused.status), `a reset link works exactly once (${reused.status})`);
+
+  jar = firstSession;
+  const kicked = await call("/auth/session");
+  assert.equal(kicked.status, 401, "resetting signs out every device");
+
+  jar = {};
+  const oldPassword = await call("/auth/login", { method: "POST", body: { email, password } });
+  assert.equal(oldPassword.status, 401);
+  const newPassword = await call("/auth/login", {
+    method: "POST",
+    body: { email, password: "secondpass1" },
+  });
+  assert.equal(newPassword.status, 200);
+});
+
+test("closing an account needs the password and clears its data", async () => {
+  const email = `close${Date.now()}@example.com`;
+  const password = "closepass1";
+
+  jar = {};
+  const registered = await call("/auth/register", {
+    method: "POST",
+    body: { name: "Close Tester", email, password },
+  });
+  assert.equal(registered.status, 201);
+
+  const created = await call("/tasks", {
+    method: "POST",
+    body: { title: "Wash the van", frequency: "daily", taskType: "habit", xpReward: 10 },
+  });
+  assert.equal(created.status, 201);
+
+  const wrong = await call("/me", { method: "DELETE", body: { password: "not-the-password" } });
+  assert.equal(wrong.status, 403);
+
+  const removed = await call("/me", { method: "DELETE", body: { password } });
+  assert.equal(removed.status, 200);
+
+  const gone = await call("/auth/session");
+  assert.equal(gone.status, 401);
+
+  jar = {};
+  const retry = await call("/auth/login", { method: "POST", body: { email, password } });
+  assert.equal(retry.status, 401);
+});
+
 test("local photo storage is refused in production and on ephemeral hosts", async () => {
  const { resolvePhotoStorage } = await import("../src/photo-storage.js");
  const base = { configured: "local", cloudinaryReady: false };

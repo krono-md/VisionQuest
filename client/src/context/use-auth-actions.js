@@ -53,17 +53,6 @@ export function useAuthActions({ state, setState, setLastAward }) {
  setLastAward(null);
  }
 
- function resetAllData() {
- api
- .deleteAccount()
- .catch(() => {})
- .finally(() => {
- clearToken();
- setState({ user: null, tasks: [], events: [] });
- setLastAward(null);
- });
- }
-
  async function selectJourneyCharacter(characterId) {
  try {
  const { user } = await api.updateJourney(characterId);
@@ -136,7 +125,6 @@ export function useAuthActions({ state, setState, setLastAward }) {
  login,
  loginDemo,
  logout,
- resetAllData,
  updateAvatar,
  updateProfile,
  updatePreferences,

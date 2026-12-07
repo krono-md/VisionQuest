@@ -293,25 +293,24 @@ export async function photoFileExists(userId, eventId, photoId) {
   }
 }
 
-export async function removePhotoFiles(userId, eventId, photoId) {
+export async function removePhotoFiles(userId, eventId, photoId, { scoped = false } = {}) {
   if (PHOTO_STORAGE === "cloudinary") {
     const ids = cloudinaryIds(userId, eventId, photoId);
-    await deleteCloudinaryAssets([ids.photo, ids.thumb]);
+    await deleteCloudinaryAssets(scoped ? [ids.photo] : [ids.photo, ids.thumb]);
     return;
   }
 
   if (PHOTO_STORAGE === "mongodb") {
     const id = fileId(userId, eventId, photoId);
-    await files().deleteMany({ _id: { $in: [id, `${id}-thumb`] } }).catch(() => {});
+    const ids = scoped ? [id] : [id, `${id}-thumb`];
+    await files().deleteMany({ _id: { $in: ids } }).catch(() => {});
     return;
   }
 
   try {
     const dir = photoDir(userId, eventId);
-    await Promise.allSettled([
-      fs.rm(path.join(dir, `${photoId}.jpg`), { force: true }),
-      fs.rm(path.join(dir, `${photoId}-thumb.jpg`), { force: true }),
-    ]);
+    const names = scoped ? [`${photoId}.jpg`] : [`${photoId}.jpg`, `${photoId}-thumb.jpg`];
+    await Promise.allSettled(names.map((name) => fs.rm(path.join(dir, name), { force: true })));
     await fs.rmdir(dir).catch(() => {});
   } catch {
 
@@ -366,7 +365,11 @@ async function protectedEventIds() {
 }
 
 export async function removeUserUploads(userId, eventId = null) {
-  if (!isSafeSegment(userId)) return;
+  return removeUserAssetPrefix(isSafeSegment(userId) ? userId : null, eventId);
+}
+
+async function removeUserAssetPrefix(userId, eventId = null) {
+  if (!userId) return;
   const scoped = eventId && isSafeSegment(eventId);
 
   if (PHOTO_STORAGE === "cloudinary") {
