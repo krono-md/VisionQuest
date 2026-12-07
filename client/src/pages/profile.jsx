@@ -37,7 +37,7 @@ import {
   completionCounts,
   levelFromXP,
 } from "@/lib/gamification";
-import { collectibleIcon } from "@/lib/collectible-icons";
+import { CollectibleIcon } from "@/lib/collectible-icons";
 import {
   COLLECTIBLES,
   RARITIES,
@@ -595,7 +595,6 @@ export default function Profile() {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {items.map((item) => {
                   const count = collection[item.id] ?? 0;
-                  const Icon = collectibleIcon(item);
                   if (!count) {
                     return (
                       <span
@@ -613,9 +612,9 @@ export default function Profile() {
                       className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.75rem] font-medium text-[#EDE3CF]"
                       style={{ borderColor: `${rarity.color}66`, background: `${rarity.color}14` }}
                     >
-                      <Icon
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0"
+                      <CollectibleIcon
+                        item={item}
+                        className="size-[18px]"
                         style={{ color: rarity.color }}
                       />
                       {item.name}

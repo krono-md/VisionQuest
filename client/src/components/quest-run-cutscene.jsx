@@ -12,14 +12,13 @@ import {
 import { rarityById } from "@/lib/collectibles";
 import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { cn } from "@/lib/utils";
-import { collectibleIcon } from "@/lib/collectible-icons";
+import { CollectibleIcon } from "@/lib/collectible-icons";
 
 function LootIcon({ item }) {
-  const Icon = collectibleIcon(item);
   return (
-    <Icon
-      aria-hidden="true"
-      className="size-[1.05em] shrink-0"
+    <CollectibleIcon
+      item={item}
+      className="size-[1.3em]"
       style={{ color: "var(--loot-color)" }}
     />
   );

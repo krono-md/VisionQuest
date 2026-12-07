@@ -37,6 +37,8 @@ import {
   Trophy,
   Wind,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { COLLECTIBLE_SVGS } from "./collectible-svgs.js";
 
 export const COLLECTIBLE_ICONS = {
   "paperclip": Paperclip,
@@ -79,4 +81,21 @@ export const COLLECTIBLE_ICONS = {
 
 export function collectibleIcon(item) {
   return COLLECTIBLE_ICONS[item?.icon] ?? Package;
+}
+
+export function CollectibleIcon({ item, className, ...props }) {
+  const svg = item?.id ? COLLECTIBLE_SVGS[item.id] : null;
+  if (svg) {
+    return (
+      <span
+        {...props}
+        aria-hidden="true"
+        className={cn("inline-flex shrink-0 [&>svg]:block [&>svg]:size-full", className)}
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+    );
+  }
+
+  const Icon = COLLECTIBLE_ICONS[item?.icon] ?? Package;
+  return <Icon aria-hidden="true" className={className} {...props} />;
 }

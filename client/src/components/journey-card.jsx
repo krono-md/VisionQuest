@@ -21,7 +21,7 @@ import {
 } from "@/lib/journey";
 import { CELEBRATION_MS, runDurationForMeters } from "@/lib/journey-run";
 import { isTaskDone } from "@/lib/tasks";
-import { collectibleIcon } from "@/lib/collectible-icons";
+import { CollectibleIcon } from "@/lib/collectible-icons";
 import { rarityById } from "@/lib/collectibles";
 import { cn } from "@/lib/utils";
 
@@ -34,11 +34,10 @@ const FREQUENCY_LABEL = {
 const COLLECTIBLE_BANNER_MS = 3200;
 
 function LootIcon({ item }) {
-  const Icon = collectibleIcon(item);
   return (
-    <Icon
-      aria-hidden="true"
-      className="size-[1.05em] shrink-0"
+    <CollectibleIcon
+      item={item}
+      className="size-[1.3em]"
       style={{ color: "var(--loot-color)" }}
     />
   );

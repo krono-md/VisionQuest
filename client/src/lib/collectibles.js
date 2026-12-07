@@ -8,47 +8,47 @@ export const RARITIES = [
 ];
 
 export const COLLECTIBLES = [
-  { id: "bent-nail", name: "Bent Nail", rarity: "common", icon: "paperclip", flavor: "It had one job." },
-  { id: "lucky-pebble", name: "Lucky Pebble", rarity: "common", icon: "clover", flavor: "Warm from the trail." },
-  { id: "dusty-button", name: "Dusty Button", rarity: "common", icon: "circle-dot", flavor: "Fits nothing you own." },
-  { id: "old-shoelace", name: "Old Shoelace", rarity: "common", icon: "spline", flavor: "Retired with honor." },
-  { id: "chewed-pencil", name: "Chewed Pencil", rarity: "common", icon: "pencil", flavor: "Still writes. Barely." },
-  { id: "bottle-cap", name: "Bottle Cap", rarity: "common", icon: "disc-3", flavor: "Flat, shiny, worthless. A treasure." },
-  { id: "cracked-mug", name: "Cracked Mug", rarity: "common", icon: "coffee", flavor: "Holds optimism, not coffee." },
+  { id: 'hidden-leaf-headband', name: 'Hidden Leaf Headband', rarity: 'common', icon: 'circle-dot', source: 'Naruto', flavor: 'Standard shinobi identification, worn by nearly every village ninja.' },
+  { id: 'kunai', name: 'Kunai', rarity: 'common', icon: 'sword', source: 'Naruto', flavor: 'Mass-produced, endlessly recoverable, always in someone\'s back pocket.' },
+  { id: 'ramen-ichiraku-bowl', name: 'Ramen Ichiraku Bowl', rarity: 'common', icon: 'coffee', source: 'Naruto', flavor: 'The most reliable comfort food in the Hidden Leaf.' },
+  { id: 'straw-hat', name: 'Straw Hat', rarity: 'common', icon: 'crown', source: 'One Piece', flavor: 'Ordinary straw in function. Priceless in everything else.' },
+  { id: 'den-den-mushi', name: 'Den Den Mushi', rarity: 'common', icon: 'eye', source: 'One Piece', flavor: 'Telepathic snails used like phones across the whole world.' },
+  { id: 'log-pose', name: 'Log Pose', rarity: 'common', icon: 'compass', source: 'One Piece', flavor: 'Required navigation for anyone sailing the Grand Line.' },
+  { id: 'explosive-tags', name: 'Explosive Tags', rarity: 'common', icon: 'pencil', source: 'Naruto', flavor: 'Disposable paper slips with a basic blast of chakra inside.' },
 
-  { id: "trail-mix", name: "Trail Mix", rarity: "uncommon", icon: "nut", flavor: "Pocket-sized morale." },
-  { id: "smooth-stone", name: "Smooth Stone", rarity: "uncommon", icon: "circle", flavor: "Perfectly skippable." },
-  { id: "copper-compass", name: "Copper Compass", rarity: "uncommon", icon: "compass", flavor: "Points roughly forward." },
-  { id: "feather-charm", name: "Feather Charm", rarity: "uncommon", icon: "feather", flavor: "Weightless luck." },
-  { id: "wildflower-seeds", name: "Wildflower Seeds", rarity: "uncommon", icon: "flower-2", flavor: "Plant them anywhere." },
-  { id: "beeswax-candle", name: "Beeswax Candle", rarity: "uncommon", icon: "flame-kindling", flavor: "Light for late trails." },
-  { id: "cotton-bandana", name: "Cotton Bandana", rarity: "uncommon", icon: "shirt", flavor: "The runner's classic." },
+  { id: 'web-shooters', name: 'Web-Shooters', rarity: 'uncommon', icon: 'spline', source: 'MCU', flavor: 'Custom-engineered gadgets built purely for mobility.' },
+  { id: 'hawkeyes-arrows', name: 'Hawkeye\'s Arrows', rarity: 'uncommon', icon: 'navigation-2', source: 'MCU', flavor: 'Explosive, grappling, and electric payloads on demand.' },
+  { id: 'chitauri-blaster', name: 'Chitauri Blaster', rarity: 'uncommon', icon: 'flame-kindling', source: 'MCU', flavor: 'Salvaged alien energy weaponry. Far beyond human firearms.' },
+  { id: 'red-guardians-shield', name: 'Red Guardian\'s Shield', rarity: 'uncommon', icon: 'disc', source: 'MCU', flavor: 'A heavy, durable metal shield modeled on the original.' },
+  { id: 'quad-blasters', name: 'Star-Lord\'s Quad Blasters', rarity: 'uncommon', icon: 'disc-3', source: 'MCU', flavor: 'Elemental pistols, paired with a retractable space helmet.' },
+  { id: 'taskmasters-sword', name: 'Taskmaster\'s Sword', rarity: 'uncommon', icon: 'swords', source: 'MCU', flavor: 'Built to replicate the fighting style of the one holding it.' },
+  { id: 'clima-tact', name: 'Clima-Tact', rarity: 'uncommon', icon: 'wind', source: 'One Piece', flavor: 'A weather staff, upgraded with sky-island tech.' },
 
-  { id: "silver-compass", name: "Silver Compass", rarity: "rare", icon: "navigation", flavor: "Points to somewhere." },
-  { id: "moonlit-arrowhead", name: "Moonlit Arrowhead", rarity: "rare", icon: "navigation-2", flavor: "Cool to the touch." },
-  { id: "jade-whistle", name: "Jade Whistle", rarity: "rare", icon: "wind", flavor: "Only the wind answers." },
-  { id: "amber-lantern", name: "Amber Lantern", rarity: "rare", icon: "lamp", flavor: "A captured sunset." },
-  { id: "sapphire-marble", name: "Sapphire Marble", rarity: "rare", icon: "disc", flavor: "A whole sky, pocket-sized." },
-  { id: "puzzle-box", name: "Etched Puzzle Box", rarity: "rare", icon: "puzzle", flavor: "Still unsolved." },
-  { id: "star-chart", name: "Star Chart", rarity: "rare", icon: "map", flavor: "The old kind of GPS." },
+  { id: 'sling-ring', name: 'Sling Ring', rarity: 'rare', icon: 'circle', source: 'MCU', flavor: 'Two fingers and a motion. Interdimensional travel for the trained.' },
+  { id: 'exo-7-falcon', name: 'Falcon\'s EXO-7 Wing', rarity: 'rare', icon: 'feather', source: 'MCU', flavor: 'Military-grade flight rig with fully articulated wings.' },
+  { id: 'vibranium-arm', name: 'Winter Soldier\'s Vibranium Arm', rarity: 'rare', icon: 'hand', source: 'MCU', flavor: 'A Wakandan prosthetic granting superhuman strength.' },
+  { id: 'vibranium-shield', name: 'Captain America\'s Shield', rarity: 'rare', icon: 'disc', source: 'MCU', flavor: 'Nearly indestructible vibranium that soaks up kinetic impacts.' },
+  { id: 'flying-thunder-god-kunai', name: 'Flying Thunder God Kunai', rarity: 'rare', icon: 'navigation', source: 'Naruto', flavor: 'Three-pronged blades marked with space-time teleport seals.' },
+  { id: 'kubikiribocho', name: 'Kubikiribōchō', rarity: 'rare', icon: 'sword', source: 'Naruto', flavor: 'The Executioner\'s Blade. It regrows itself from iron in blood.' },
+  { id: 'yaka-arrow', name: 'Yaka Arrow', rarity: 'rare', icon: 'navigation-2', source: 'MCU', flavor: 'A whistle-controlled arrow that pierces armor at supersonic speed.' },
 
-  { id: "runed-gauntlet", name: "Runed Gauntlet", rarity: "epic", icon: "hand", flavor: "Old power, warm hum." },
-  { id: "stormglass", name: "Stormglass Vial", rarity: "epic", icon: "cloud-lightning", flavor: "Tomorrow's weather, bottled." },
-  { id: "ember-crown", name: "Ember Crown", rarity: "epic", icon: "crown", flavor: "Worn by someone fast." },
-  { id: "phoenix-quill", name: "Phoenix Quill", rarity: "epic", icon: "pen-tool", flavor: "Writes in firelight." },
-  { id: "skyforge-dagger", name: "Skyforge Dagger", rarity: "epic", icon: "sword", flavor: "Forged above the clouds." },
-  { id: "oracle-hourglass", name: "Oracle's Hourglass", rarity: "epic", icon: "hourglass", flavor: "The sand runs both ways." },
+  { id: 'cloak-of-levitation', name: 'Cloak of Levitation', rarity: 'epic', icon: 'shirt', source: 'MCU', flavor: 'A sentient relic that flies, and defends its wearer unprompted.' },
+  { id: 'pym-particles', name: 'Pym Particles', rarity: 'epic', icon: 'circle-dot', source: 'MCU', flavor: 'Subatomic shrinkage or gigantic growth, in one containment suit.' },
+  { id: 'arc-reactor', name: 'Arc Reactor', rarity: 'epic', icon: 'orbit', source: 'MCU', flavor: 'Clean, endless power driving nanotech exosuits.' },
+  { id: 'enma', name: 'Enma', rarity: 'epic', icon: 'swords', source: 'One Piece', flavor: 'A masterwork blade that forces out overwhelming Haki.' },
+  { id: 'samehada', name: 'Samehada', rarity: 'epic', icon: 'nut', source: 'Naruto', flavor: 'A sentient, scale-covered greatsword that devours enemy chakra.' },
+  { id: 'gunbai', name: 'Gunbai', rarity: 'epic', icon: 'wind', source: 'Naruto', flavor: 'An Uchiha war fan that eats chakra and answers with a wind blast.' },
 
-  { id: "phoenix-feather", name: "Phoenix Feather", rarity: "legendary", icon: "flame", flavor: "It will find you again." },
-  { id: "world-tree-sapling", name: "World Tree Sapling", rarity: "legendary", icon: "tree-deciduous", flavor: "An entire forest's patience." },
-  { id: "celestial-map", name: "Celestial Map", rarity: "legendary", icon: "orbit", flavor: "Every road, including yours." },
-  { id: "dragons-eye", name: "Dragon's Eye Gem", rarity: "legendary", icon: "eye", flavor: "It blinks once a century." },
-  { id: "sunfire-longsword", name: "Sunfire Longsword", rarity: "legendary", icon: "swords", flavor: "Forged at high noon." },
+  { id: 'mjolnir', name: 'Mjolnir', rarity: 'legendary', icon: 'hand', source: 'MCU', flavor: 'Uru enchanted to channel Thor\'s lightning and summon the Bifrost.' },
+  { id: 'gungnir', name: 'Gungnir', rarity: 'legendary', icon: 'navigation', source: 'MCU', flavor: 'Odin\'s spear, channeling the Odinforce.' },
+  { id: 'yoru', name: 'Yoru', rarity: 'legendary', icon: 'sword', source: 'One Piece', flavor: 'Mihawk\'s black blade. One of the Twelve Supreme Grade swords.' },
+  { id: 'gum-gum-fruit', name: 'Gum-Gum Devil Fruit', rarity: 'legendary', icon: 'circle', source: 'One Piece', flavor: 'Physics-defying power, at the cost of ever swimming again.' },
+  { id: 'ten-rings', name: 'The Ten Rings', rarity: 'legendary', icon: 'infinity', source: 'MCU', flavor: 'Ancient bangles granting energy projection and dimensional power.' },
 
-  { id: "worldheart-shard", name: "Worldheart Shard", rarity: "mythic", icon: "diamond", flavor: "The world remembers its first step." },
-  { id: "genesis-seed", name: "Genesis Seed", rarity: "mythic", icon: "sprout", flavor: "Everything starts somewhere." },
-  { id: "first-runner-crown", name: "Crown of the First Runner", rarity: "mythic", icon: "trophy", flavor: "Untouched by any finish line." },
-  { id: "infinity-lace", name: "Infinity Lace", rarity: "mythic", icon: "infinity", flavor: "One shoe. Every road." },
+  { id: 'infinity-gauntlet', name: 'Infinity Gauntlet', rarity: 'mythic', icon: 'hand', source: 'MCU', flavor: 'Six primordial singularities. Complete control over existence.' },
+  { id: 'darkhold', name: 'Darkhold', rarity: 'mythic', icon: 'pen-tool', source: 'MCU', flavor: 'The ultimate grimoire of dark chaos magic.' },
+  { id: 'sword-of-totsuka', name: 'Sword of Totsuka', rarity: 'mythic', icon: 'swords', source: 'Naruto', flavor: 'An ethereal blade that seals anything into a genjutsu world.' },
+  { id: 'poneglyphs', name: 'Poneglyphs', rarity: 'mythic', icon: 'puzzle', source: 'One Piece', flavor: 'Indestructible stone tablets holding the true history of the world.' },
 ];
 
 const COLLECTIBLE_LOOKUP = new Map(COLLECTIBLES.map((item) => [item.id, item]));
@@ -80,6 +80,7 @@ export function rollDrop(randomInt) {
   const pool = COLLECTIBLES.filter((item) => item.rarity === rarity.id);
   const item = pool[randomInt(pool.length)];
   return {
+    id: item.id,
     itemId: item.id,
     name: item.name,
     rarity: rarity.id,
@@ -108,7 +109,8 @@ export function collectiblesEarnedOn(user, date) {
 }
 
 export function totalCollected(user) {
-  return Object.values(collectiblesOf(user)).reduce((sum, count) => sum + (Number(count) || 0), 0);
+  const owned = collectiblesOf(user);
+  return COLLECTIBLES.reduce((sum, item) => sum + (Number(owned[item.id]) > 0 ? 1 : 0), 0);
 }
 
 function withItem(record) {
@@ -116,6 +118,7 @@ function withItem(record) {
   const item = collectibleById(record.itemId);
   if (!item) return record;
   return {
+    id: item.id,
     itemId: item.id,
     name: item.name,
     rarity: record.rarity ?? item.rarity,
