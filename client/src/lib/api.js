@@ -1,4 +1,5 @@
 const CSRF_COOKIE = "vq_csrf";
+const REQUEST_TIMEOUT_MS = 20000;
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -56,15 +57,23 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
   }
 
   let response;
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
   try {
     response = await fetch(`/api${path}`, {
       method,
       headers,
       credentials: "same-origin",
+      signal: abort.signal,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
+    if (abort.signal.aborted) {
+      throw new ApiError("The server took too long to answer. Try again.", 0);
+    }
     throw new ApiError("Cannot reach the VisionQuest server. Is it running?", 0);
+  } finally {
+    clearTimeout(timer);
   }
 
   const data = await response.json().catch(() => null);

@@ -118,30 +118,35 @@ authRouter.post("/password/forgot", resetLimit, route(async (req, res) => {
   };
 
   const user = isEmail(email) ? await users().findOne({ email, passwordHash: { $exists: true } }) : null;
-  if (user?.passwordHash) {
-    const token = newResetToken();
-    const now = new Date();
-    await passwordResets().deleteMany({ userId: user._id });
-    await passwordResets().insertOne({
-      _id: hashToken(token),
-      userId: user._id,
-      email: user.email,
-      createdAt: now,
-      expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
-    });
-
-    try {
-      const sent = await sendResetEmail(user.email, resetLink(token, user.email));
-      if (!sent && process.env.NODE_ENV !== "production") {
-        console.info(`Password reset link for ${user.email}: ${resetLink(token, user.email)}`);
-      }
-    } catch (error) {
-      console.error("Could not send the reset email:", error.message);
-      await passwordResets().deleteOne({ _id: hashToken(token) });
-    }
+  if (!user?.passwordHash) {
+    res.json(reply);
+    return;
   }
 
+  const token = newResetToken();
+  const now = new Date();
+  await passwordResets().deleteMany({ userId: user._id });
+  await passwordResets().insertOne({
+    _id: hashToken(token),
+    userId: user._id,
+    email: user.email,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+  });
+
   res.json(reply);
+
+  const link = resetLink(token, user.email);
+  sendResetEmail(user.email, link)
+    .then((sent) => {
+      if (!sent && process.env.NODE_ENV !== "production") {
+        console.info(`Password reset link for ${user.email}: ${link}`);
+      }
+    })
+    .catch(async (error) => {
+      console.error("Could not send the reset email:", error.message);
+      await passwordResets().deleteOne({ _id: hashToken(token) }).catch(() => {});
+    });
 }));
 
 authRouter.post("/password/reset", resetLimit, route(async (req, res) => {
