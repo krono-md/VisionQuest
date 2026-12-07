@@ -51,10 +51,6 @@ export function AppErrorScreen({
         className="relative z-10 flex flex-1 items-center justify-center px-6 py-12 sm:py-20"
       >
         <div className="w-full max-w-sm text-center">
-          <Emblem className="mx-auto size-20 sm:size-24" />
-          <p className="mt-6 text-[0.6rem] font-semibold uppercase tracking-[0.32em] text-[#C6A45E]">
-            VisionQuest
-          </p>
           <h1
             ref={headingRef}
             id="app-error-title"

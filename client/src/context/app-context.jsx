@@ -115,7 +115,7 @@ export function AppProvider({ children }) {
  description={
  offline
  ? "The server didn't respond. Check your connection, then try again."
- : "Something interrupted your session. Your data is safe—try again."
+ : "Something interrupted your session."
  }
  onRetry={retryBootstrap}
  />
