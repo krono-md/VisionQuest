@@ -227,7 +227,9 @@ export function buffedQuestAward({ task, earnedToday = 0, streakDays = 0, buff =
       ? { full: DAILY_XP_FULL_CAP + buff.capBoost, hard: DAILY_XP_HARD_CAP + buff.capBoost }
       : null
   );
-  const award = awardForTask({ ...task, xpReward: xpAwarded }, distanceMultiplier(streakDays));
+
+  const metersXp = Math.max(xpAwarded, Math.round(xpRequested * 0.25));
+  const award = awardForTask({ ...task, xpReward: metersXp }, distanceMultiplier(streakDays));
   return {
     xpAwarded,
     xpRequested,

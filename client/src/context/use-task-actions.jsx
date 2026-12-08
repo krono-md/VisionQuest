@@ -139,18 +139,18 @@ export function useTaskActions({
  ? `${current}-${result.task.frequency === "weekly" ? "week" : "day"} streak`
  : null;
 
- const awardedXP = result.lastAward?.xpAwarded ?? result.task.xpReward;
- const capNote = result.lastAward?.hardCapped
- ? " · daily XP cap reached, still counts"
- : result.lastAward?.softCapped
- ? " · daily soft cap applied"
- : "";
- const dropNote = result.lastAward?.collectibleCapped
-   ? " · daily collectible cap reached"
-   : "";
- const distanceNote = result.lastAward?.meters
- ? ` · ${formatDistanceGain(result.lastAward.meters)}`
- : "";
+  const awardedXP = result.lastAward?.xpAwarded ?? result.task.xpReward;
+  const capNote = result.lastAward?.hardCapped
+    ? " · daily XP cap reached, distance still counts"
+    : result.lastAward?.softCapped
+    ? ` · daily XP soft cap, +${awardedXP} of +${result.lastAward.xpRequested} XP`
+    : "";
+  const dropNote = result.lastAward?.collectibleCapped
+    ? " · daily collectible cap reached"
+    : "";
+  const distanceNote = result.lastAward?.meters
+    ? ` · ${formatDistanceGain(result.lastAward.meters)}`
+    : "";
 
  notify({
  title: awardedXP > 0 ? (

@@ -5,7 +5,7 @@ import RunScene from "@/components/run-scene";
 import { useApp } from "@/context/app-context";
 import { journeyOverride, nextBiome } from "@/lib/biomes";
 import { todayISO } from "@/lib/date";
-import { habitInfo, xpEarnedOn } from "@/lib/gamification";
+import { dailyXpEarned, habitInfo } from "@/lib/gamification";
 import {
   characterById,
   distanceForTask,
@@ -56,10 +56,7 @@ export default function JourneyCard({
   const today = currentUser?.today || todayISO();
   const totalMeters = totalDistanceForUser(currentUser);
   const todayMeters = todayDistanceForUser(currentUser);
-  const earnedToday =
-    currentUser?.xpToday?.date === today
-      ? Math.max(0, Number(currentUser.xpToday.earned) || 0)
-      : xpEarnedOn(userTasks ?? [], today);
+  const earnedToday = dailyXpEarned(currentUser, userTasks ?? [], today);
   const streakDays = streak?.current ?? 0;
   const activeToday = (userTasks ?? []).some((task) =>
     (task.completedDates ?? []).includes(today)

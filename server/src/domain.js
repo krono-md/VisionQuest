@@ -117,10 +117,7 @@ export function toggleTask({ user, tasks, events, task, today = todayISO() }) {
     delete xpAwards[date];
   });
 
-  const earnedToday =
-    user.xpToday?.date === today
-      ? Math.max(0, Number(user.xpToday.earned) || 0)
-      : xpEarnedOn(tasks, today);
+  const earnedToday = xpEarnedOn(tasks, today);
   const removedXp = removedDates.reduce((sum, date) => sum + xpAwardedOn(task, date), 0);
   const removedTodayXp = removedDates
     .filter((date) => date === today)

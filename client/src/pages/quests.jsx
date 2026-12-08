@@ -244,10 +244,9 @@ export default function Quests() {
     if (!pending || !lastAward || lastAward.id === pending.previousAwardId) return;
 
     pendingCutsceneRef.current = null;
-    if (!lastAward.meters) return;
     setCutscene({
       award: lastAward,
-      task: { ...pending.task, xpReward: lastAward.xpAwarded ?? pending.task.xpReward },
+      task: { ...pending.task, xpReward: lastAward.xpRequested ?? pending.task.xpReward },
     });
   }, [lastAward]);
 
