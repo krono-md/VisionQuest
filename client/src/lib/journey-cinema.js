@@ -82,6 +82,89 @@ export function cameraAt(value, variant = "cutscene", { idle = false, time = 0 }
   return cam;
 }
 
+const RUN_LEG_FRAMES = [
+  [32, 10, -6],
+  [24, 17, -4],
+  [12, 22, 2],
+  [-6, 15, 10],
+  [-32, 24, 16],
+  [-24, 62, 6],
+  [-12, 95, -4],
+  [6, 50, -12],
+];
+
+const RUN_ARM_FRAMES = [
+  [38, -62],
+  [30, -66],
+  [18, -70],
+  [2, -74],
+  [-38, -78],
+  [-30, -76],
+  [-18, -72],
+  [-2, -66],
+];
+
+const RUN_BODY_FRAMES = [
+  { bob: 0, lean: 15, head: -1 },
+  { bob: -5, lean: 16, head: -2 },
+  { bob: -7, lean: 16, head: -2 },
+  { bob: -4, lean: 17, head: 0 },
+  { bob: 0, lean: 15, head: 2 },
+  { bob: -5, lean: 15, head: 2 },
+  { bob: -7, lean: 15, head: 1 },
+  { bob: -4, lean: 15, head: -1 },
+];
+
+const DEG = Math.PI / 180;
+const RUN_LOOP = RUN_LEG_FRAMES.length;
+const RUN_HALF = RUN_LOOP / 2;
+
+function blendLeg(from, to, u, scale) {
+  return {
+    thigh: mix(from[0], to[0], u) * DEG * scale,
+    knee: mix(from[1], to[1], u) * DEG * scale,
+    foot: mix(from[2], to[2], u) * DEG,
+  };
+}
+
+// Elbows are negative: foreAngle = shoulder + elbow, so only a folded arm
+// clears the torso and reads as a pump.
+function blendArm(from, to, u, scale) {
+  return {
+    shoulder: mix(from[0], to[0], u) * DEG * scale,
+    elbow: mix(from[1], to[1], u) * DEG,
+  };
+}
+
+function runPoseAt(cycle, scale) {
+  const phase = (((cycle % 1) + 1) % 1) * RUN_LOOP;
+  const index = Math.floor(phase) % RUN_LOOP;
+  const u = smoothstep(phase - Math.floor(phase));
+  const next = (index + 1) % RUN_LOOP;
+
+  // The far leg and arm ride the same profile half a step out of phase, so
+  // the two sides can never fold together.
+  const flipped = (index + RUN_HALF) % RUN_LOOP;
+  const flippedNext = (flipped + 1) % RUN_LOOP;
+
+  const body = RUN_BODY_FRAMES[index];
+  const bodyNext = RUN_BODY_FRAMES[next];
+
+  return {
+    lean: mix(body.lean, bodyNext.lean, u) * DEG,
+    bobY: mix(body.bob, bodyNext.bob, u),
+    headTilt: mix(body.head, bodyNext.head, u) * DEG,
+    legs: [
+      blendLeg(RUN_LEG_FRAMES[index], RUN_LEG_FRAMES[next], u, scale),
+      blendLeg(RUN_LEG_FRAMES[flipped], RUN_LEG_FRAMES[flippedNext], u, scale),
+    ],
+    arms: [
+      blendArm(RUN_ARM_FRAMES[index], RUN_ARM_FRAMES[next], u, scale),
+      blendArm(RUN_ARM_FRAMES[flipped], RUN_ARM_FRAMES[flippedNext], u, scale),
+    ],
+  };
+}
+
 export function computePose({ mode = "run", cycle = 0, speed = 0.5, time = 0 }) {
   if (mode === "celebrate") {
     const bounce = Math.abs(Math.sin(time * 3.1));
@@ -117,32 +200,11 @@ export function computePose({ mode = "run", cycle = 0, speed = 0.5, time = 0 }) 
     };
   }
 
-  const c = cycle * TAU;
-  const swing = 0.58 + speed * 0.24;
-  const kneeMax = 1.25 + speed * 0.5;
-
-  const legs = [c, c + Math.PI].map((p) => {
-    const thigh = Math.sin(p) * swing - 0.08;
-
-    const lift = Math.max(0, Math.sin(p + 2.2));
-    const knee = 0.2 + kneeMax * Math.pow(lift, 1.4);
-
-    const foot = -0.18 + Math.sin(p) * 0.42;
-    return { thigh, knee, foot };
-  });
-
-  const arms = [c, c + Math.PI].map((p) => ({
-    shoulder: 0.12 - Math.sin(p) * (0.78 + speed * 0.28),
-    elbow: 1.05 + Math.max(0, Math.sin(p + 0.6)) * 0.44,
-  }));
-
-  return {
-    lean: 0.17 + speed * 0.16 + Math.sin(c) * 0.025,
-    bobY: -Math.abs(Math.sin(c)) * (3 + speed * 2.4),
-    headTilt: -0.06 + Math.sin(c * 2) * 0.03 - speed * 0.02,
-    legs,
-    arms,
-  };
+  const scale = clamp(0.58 + speed * 0.47, 0.55, 1);
+  const pose = runPoseAt(cycle, scale);
+  pose.bobY *= 0.55 + speed * 0.45;
+  pose.headTilt += Math.sin(cycle * TAU * 2) * 0.02;
+  return pose;
 }
 
 export function initTrail(count = 8, segment = 9) {
