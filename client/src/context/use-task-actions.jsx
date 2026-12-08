@@ -51,8 +51,11 @@ export function useTaskActions({
  const taskIndex = state.tasks.findIndex((item) => item.id === taskId);
  if (!task) return;
 
+ let undoToken = null;
+
  try {
- await api.deleteTask(taskId);
+ const deleted = await api.deleteTask(taskId);
+ undoToken = deleted?.undoToken ?? null;
  } catch (error) {
  showError(error);
  return;
@@ -70,7 +73,7 @@ export function useTaskActions({
  label: "Undo",
  onClick: async () => {
  try {
- const { task: restored } = await api.createTask(task);
+ const { task: restored } = await api.createTask({ ...task, undoToken });
  setState((prev) => {
  if (prev.tasks.some((item) => item.id === restored.id)) return prev;
  const tasks = [...prev.tasks];
