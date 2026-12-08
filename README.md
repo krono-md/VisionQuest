@@ -2,15 +2,15 @@
 
 Gamified task tracker. Quests replace the to-do list, completing them earns XP and moves an animated runner along a journey trail, and streaks keep the daily habit alive.
 
-## What it does
+## Features 
 
-- **Quests** — daily, weekly, and one-time tasks with XP rewards and a cap on open work.
-- **XP and levels** — rewards scale with task type and the active runner's buff, throttled by a daily soft and hard cap.
-- **Journey** — every completion pushes the runner forward on a metre-based trail.
-- **Streaks** — consecutive active days, shown on a heatmap.
-- **Collectibles** — rare drops from completed quests, capped per day.
-- **Events** — grouped quests with a checklist, a photo album, and per-item progress.
-- **Characters** — six unlockable runners, each with an XP, distance, or shield buff.
+- **Quests** - daily, weekly, and one-time tasks with XP rewards and a cap on open work.
+- **XP and levels** - rewards scale with task type and the active runner's buff, throttled by a daily soft and hard cap.
+- **Journey** - every completion pushes the runner forward on a metre-based trail.
+- **Streaks** - consecutive active days, shown on a heatmap.
+- **Collectibles** - rare drops from completed quests, capped per day.
+- **Events** - grouped quests with a checklist, a photo album, and per-item progress.
+- **Characters** - six unlockable runners, each with an XP, distance, or shield buff.
 
 ## Stack
 
@@ -23,7 +23,7 @@ Gamified task tracker. Quests replace the to-do list, completing them earns XP a
 ## Requirements
 
 - Node.js 20 or newer
-- MongoDB running on `mongodb://127.0.0.1:27017`
+- MongoDB
 
 ## Setup
 
@@ -48,8 +48,6 @@ npm run dev
 
 ## Configuration
 
-Both are optional; the defaults above apply.
-
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `4000` | API port |
@@ -57,8 +55,6 @@ Both are optional; the defaults above apply.
 | `MONGODB_DB` | `visionquest` | Database name |
 
 ## API
-
-All routes are under `/api`. Writes need the `x-vq-csrf` header, which the client sends automatically from the `vq_csrf` cookie.
 
 **Auth**
 
