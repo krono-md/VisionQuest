@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 
 import AppLayout from "@/components/app-layout";
@@ -17,6 +17,7 @@ const Quests = lazy(() => import("@/pages/quests"));
 const Events = lazy(() => import("@/pages/events"));
 const EventAlbum = lazy(() => import("@/pages/event-album"));
 const Profile = lazy(() => import("@/pages/profile"));
+const NotFound = lazy(() => import("@/pages/not-found"));
 
 function DocumentTitle() {
   const { pathname } = useLocation();
@@ -66,7 +67,7 @@ function AppRoutes() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );
