@@ -1,12 +1,12 @@
 # VisionQuest
 
-A gamified task tracker for university students. Quests replace the to-do list, completing them earns XP and moves an animated runner along a journey trail, and streaks keep the daily habit alive.
+Gamified task tracker. Quests replace the to-do list, completing them earns XP and moves an animated runner along a journey trail, and streaks keep the daily habit alive.
 
 ## What it does
 
 - **Quests** — daily, weekly, and one-time tasks with XP rewards and a cap on open work.
 - **XP and levels** — rewards scale with task type and the active runner's buff, throttled by a daily soft and hard cap.
-- **Journey** — every completion pushes the runner forward on a metre-based trail, with a keyframed run cycle.
+- **Journey** — every completion pushes the runner forward on a metre-based trail.
 - **Streaks** — consecutive active days, shown on a heatmap.
 - **Collectibles** — rare drops from completed quests, capped per day.
 - **Events** — grouped quests with a checklist, a photo album, and per-item progress.
@@ -34,8 +34,6 @@ cd ../server && npm install
 
 ## Run
 
-Two terminals. The API listens on port 4000 and the Vite dev server on 5173, which proxies `/api` to the API.
-
 ```bash
 # terminal 1
 cd server
@@ -47,8 +45,6 @@ npm run dev
 cd client
 npm run dev
 ```
-
-Open <http://127.0.0.1:5173>.
 
 ## Configuration
 
@@ -108,8 +104,6 @@ cd server
 npm test
 ```
 
-24 integration tests run against a real server and a throwaway `visionquest_test` database, which is dropped before and after the run. They cover registration and sessions, CSRF rejection, quest CRUD, the toggle lock, the daily XP cap, collectible rerolls, the open-quest limit, and event checklists.
-
 ## Layout
 
 ```
@@ -125,6 +119,3 @@ server/
   test/             integration suite
 ```
 
-## Notes
-
-Accounts are per-user and scoped by a cookie session. The demo account is disposable and pruned automatically. Photo uploads go to disk or MongoDB depending on `PHOTO_STORAGE`.
