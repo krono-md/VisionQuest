@@ -239,7 +239,7 @@ export default function Dashboard() {
     return Boolean(task.dueDate && task.dueDate >= weekStart && task.dueDate <= today);
   });
 
-  const weekCompletions = userTasks.reduce(
+  const weekCompletions = weekQuests.reduce(
     (sum, task) =>
       sum + (task.completedDates ?? []).filter((date) => date >= weekStart && date <= today).length,
     0
