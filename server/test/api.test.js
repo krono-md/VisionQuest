@@ -779,8 +779,7 @@ test("an account cannot stockpile more open quests than the cap allows", async (
       body: { title, frequency: "one-time", taskType: "habit", xpReward: 10 },
     });
 
-  // Registration seeds starter quests, so the baseline is not zero.
-  const { users, tasks } = await import("../src/db.js");
+    const { users, tasks } = await import("../src/db.js");
   const account = await users().findOne({ email });
   const owned = await tasks().countDocuments({ userId: account._id });
 
@@ -792,8 +791,7 @@ test("an account cannot stockpile more open quests than the cap allows", async (
   const refused = await create("One too many");
   assert.match(String(refused.body?.error ?? ""), /open quests/i);
 
-  // Completing one frees a slot: the cap counts open work, not lifetime history.
-  const first = await tasks().findOne({ userId: account._id });
+    const first = await tasks().findOne({ userId: account._id });
   const completed = await call(`/tasks/${first._id}/toggle`, { method: "POST", body: {} });
   assert.equal(completed.status, 200);
 

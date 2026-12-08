@@ -155,8 +155,6 @@ authRouter.post("/password/reset", resetLimit, route(async (req, res) => {
   if (!token) throw new HttpError(400, "That reset link is incomplete.");
   if (password.length < 6) throw new HttpError(400, "Use at least 6 characters for your password.");
 
-  // Consume the token before changing the password so concurrent submissions
-  // cannot both pass validation and reset the account.
   const pending = await passwordResets().findOneAndDelete({ _id: hashToken(token) });
   if (!pending) throw new HttpError(400, "That reset link has expired. Request a new one.");
   if (pending.expiresAt && pending.expiresAt.getTime() <= Date.now()) {

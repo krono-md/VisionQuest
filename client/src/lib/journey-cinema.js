@@ -127,8 +127,6 @@ function blendLeg(from, to, u, scale) {
   };
 }
 
-// Elbows are negative: foreAngle = shoulder + elbow, so only a folded arm
-// clears the torso and reads as a pump.
 function blendArm(from, to, u, scale) {
   return {
     shoulder: mix(from[0], to[0], u) * DEG * scale,
@@ -142,8 +140,6 @@ function runPoseAt(cycle, scale) {
   const u = smoothstep(phase - Math.floor(phase));
   const next = (index + 1) % RUN_LOOP;
 
-  // The far leg and arm ride the same profile half a step out of phase, so
-  // the two sides can never fold together.
   const flipped = (index + RUN_HALF) % RUN_LOOP;
   const flippedNext = (flipped + 1) % RUN_LOOP;
 
