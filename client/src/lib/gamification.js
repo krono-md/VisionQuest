@@ -17,7 +17,6 @@ export const XP_REWARD_BOUNDS = {
 
 export const DAILY_XP_FULL_CAP = 150;
 export const DAILY_XP_HARD_CAP = 300;
-export const HARD_CAP_FLOOR = 0.5;
 
 export function clampXpReward(frequency, value) {
   const fallback = DEFAULT_XP[frequency] ?? 10;
@@ -35,12 +34,10 @@ export function dailyXpAward(baseXp, earnedToday = 0, caps = null) {
   const earned = Math.max(0, Number(earnedToday) || 0);
   if (!base || earned >= hardCap) return 0;
 
-
   const full = Math.max(0, Math.min(base, fullCap - earned));
   const remaining = base - full;
-  const minimum = Math.min(base, Math.round(base * HARD_CAP_FLOOR));
   const softRoom = Math.max(0, hardCap - (earned + full));
-  const soft = Math.min(Math.max(remaining, minimum), softRoom);
+  const soft = Math.min(remaining * 0.5, softRoom);
 
   return Math.min(
     hardCap,
