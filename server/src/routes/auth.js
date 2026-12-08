@@ -201,7 +201,7 @@ authRouter.post("/logout", requireAuth, route(async (req, res) => {
 
 authRouter.get("/session", requireAuth, route(async (req, res) => {
   const [taskDocs, eventDocs] = await Promise.all([
-    tasks().find({ userId: req.userDoc._id }).sort({ createdAt: 1 }).toArray(),
+    tasks().find({ userId: req.userDoc._id, undo: { $exists: false } }).sort({ createdAt: 1 }).toArray(),
     events().find({ userId: req.userDoc._id }).sort({ createdAt: 1 }).toArray(),
   ]);
   res.json({
