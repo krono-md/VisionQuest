@@ -42,6 +42,8 @@ export function toUser(doc) {
     preferences: doc.preferences ?? {},
     journey: doc.journey ?? journeyOf({}),
     collectibles: doc.collectibles ?? {},
+    collectibleAwards: doc.collectibleAwards ?? {},
+    collectibleHistory: doc.collectibleHistory ?? {},
     avatar: doc.avatar ?? null,
     today: doc.today ?? null,
     createdAt: doc.createdAt,
