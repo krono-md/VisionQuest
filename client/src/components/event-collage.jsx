@@ -44,19 +44,31 @@ export default function EventCollage({ event, photos, onClose, returnFocusRef })
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    dialog.showModal();
-    closeButtonRef.current?.focus({ preventScroll: true });
+    // StrictMode runs effects twice in dev: mount -> cleanup -> mount.
+    // The cleanup must not treat a remount as a user close, and the
+    // remount must not call showModal() on an already-open dialog
+    // (it throws InvalidStateError). Track ownership explicitly:
+    // only the final unmount closes, and only an unopened dialog opens.
+    let closedByUser = false;
 
     function handleClose() {
+      closedByUser = true;
       const trigger = returnFocusRef?.current;
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
       onCloseRef.current?.();
     }
 
     dialog.addEventListener("close", handleClose);
+    if (!dialog.open) dialog.showModal();
+    closeButtonRef.current?.focus({ preventScroll: true });
+
     return () => {
       dialog.removeEventListener("close", handleClose);
-      if (dialog.open) dialog.close();
+      // Only close (without firing handleClose) if this dialog is
+      // actually leaving the tree, not on a StrictMode remount.
+      if (!closedByUser && !dialog.isConnected) {
+        try { dialog.close(); } catch { /* already closed */ }
+      }
     };
   }, []);
 

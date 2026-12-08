@@ -1,12 +1,13 @@
 import { uid } from "../../client/src/lib/id.js";
 import { isoDaysAgo, isoDaysFromNow, todayISO } from "../../client/src/lib/date.js";
-import { DEFAULT_XP } from "../../client/src/lib/gamification.js";
-import { awardForTask } from "../../client/src/lib/journey.js";
+import { BADGES, DEFAULT_XP } from "../../client/src/lib/gamification.js";
+import { COLLECTIBLES, collectibleById } from "../../client/src/lib/collectibles.js";
+import { CHARACTERS, awardForTask } from "../../client/src/lib/journey.js";
 import { hashPassword } from "./security.js";
 
 export const DEMO_EMAIL = "demo@visionquest.app";
 export const DEMO_PASSWORD = "demo123";
-export const DEMO_VERSION = 2;
+export const DEMO_VERSION = 3;
 export const DEMO_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const DEFAULT_PREFERENCES = {
@@ -143,7 +144,20 @@ export function demoSeed({ asTemplate = false } = {}) {
   });
   const events = [sprint, coast, inspection, defense, wedding, birthday];
 
-  const oldRun = Array.from({ length: 30 }, (_, index) => isoDaysAgo(47 - index));
+  const coastPhotoId = uid();
+  coast.photos = [
+    {
+      id: coastPhotoId,
+      src: "/biomes/dunes/sky.png",
+      thumbSrc: "/biomes/dunes/sky.png",
+      width: 1600,
+      height: 900,
+      createdAt: isoDaysAgo(7) + "T12:00:00.000Z",
+    },
+  ];
+  coast.coverPhotoId = coastPhotoId;
+
+  const oldRun = Array.from({ length: 31 }, (_, index) => isoDaysAgo(47 - index));
   const currentRun = Array.from({ length: 12 }, (_, index) => isoDaysAgo(11 - index));
 
   const renew = makeTask(id, {
@@ -260,6 +274,57 @@ export function demoSeed({ asTemplate = false } = {}) {
     );
   });
 
+  // Park the demo runner just before the Frostfield biome transition
+  // (unlockAt 50000 m; the blend starts at 49750 m) so the next completed
+  // quest visibly crosses into the new biome during a presentation.
+  const DEMO_DISTANCE_TARGET_M = 49740;
+  const awardEntries = Object.values(awards).flatMap((days) => Object.values(days ?? {}));
+  const currentDistance = awardEntries.reduce((sum, award) => sum + (Number(award?.meters) || 0), 0);
+  if (currentDistance > 0) {
+    const factor = DEMO_DISTANCE_TARGET_M / currentDistance;
+    awardEntries.forEach((award) => {
+      award.meters = Math.max(10, Math.round(((Number(award.meters) || 0) * factor) / 10) * 10);
+    });
+    let scaledDistance = awardEntries.reduce((sum, award) => sum + award.meters, 0);
+    const largestFirst = [...awardEntries].sort((a, b) => b.meters - a.meters);
+    let cursor = 0;
+    while (scaledDistance !== DEMO_DISTANCE_TARGET_M && largestFirst.length) {
+      const award = largestFirst[cursor % largestFirst.length];
+      const step = scaledDistance < DEMO_DISTANCE_TARGET_M ? 10 : -10;
+      if (step > 0 || award.meters > 10) {
+        award.meters += step;
+        scaledDistance += step;
+      }
+      cursor += 1;
+      if (cursor > 10000) break;
+    }
+  }
+
+  const completionPairs = tasks
+    .flatMap((task) => [...new Set(task.completedDates ?? [])].map((date) => ({ taskId: task._id, date })))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.taskId.localeCompare(b.taskId));
+
+  const collectibles = {};
+  const collectibleAwards = {};
+  const collectibleHistory = {};
+  COLLECTIBLES.forEach((item, index) => {
+    const full = collectibleById(item.id) ?? item;
+    collectibles[item.id] = (collectibles[item.id] ?? 0) + 1;
+    const pair = completionPairs[index % completionPairs.length];
+    if (!pair) return;
+    const record = {
+      id: full.id,
+      itemId: full.id,
+      name: full.name,
+      rarity: full.rarity,
+      icon: full.icon,
+      flavor: full.flavor,
+      at: new Date(pair.date + "T12:00:00").getTime(),
+    };
+    (collectibleAwards[pair.taskId] ??= {})[pair.date] = { ...record };
+    (collectibleHistory[pair.taskId] ??= {})[pair.date] = { ...record };
+  });
+
   const totalXP = tasks.reduce(
     (sum, task) => sum + task.xpReward * (task.completedDates?.length ?? 0),
     0
@@ -271,19 +336,17 @@ export function demoSeed({ asTemplate = false } = {}) {
     email: asTemplate ? "demo-template@visionquest.invalid" : DEMO_EMAIL,
     passwordHash: asTemplate ? null : hashPassword(DEMO_PASSWORD),
     totalXP,
-    unlockedBadges: [
-      "first-task",
-      "streak-3",
-      "streak-7",
-      "streak-30",
-      "level-5",
-      "level-10",
-      "tasks-10",
-      "first-event",
-      "event-ready",
-    ],
+    unlockedBadges: BADGES.map((badge) => badge.id),
     preferences: { ...DEFAULT_PREFERENCES },
-    journey: { characterId: "totem", awards, initialized: true },
+    journey: {
+      characterId: "totem",
+      awards,
+      initialized: true,
+      unlocked: CHARACTERS.map((character) => character.id),
+    },
+    collectibles,
+    collectibleAwards,
+    collectibleHistory,
     createdAt: new Date(Date.now() - 96 * 24 * 60 * 60 * 1000).toISOString(),
     demoVersion: DEMO_VERSION,
   };

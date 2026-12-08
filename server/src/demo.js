@@ -16,8 +16,8 @@ export function demoFromTemplate(template = demoSeed({ asTemplate: true })) {
       _id: id,
       userId,
       items: (source.items ?? []).map((item) => ({ ...structuredClone(item), id: uid() })),
-      photos: [],
-      coverPhotoId: null,
+      photos: structuredClone(source.photos ?? []),
+      coverPhotoId: source.coverPhotoId ?? null,
       createdAt: now,
     };
   });
@@ -35,11 +35,16 @@ export function demoFromTemplate(template = demoSeed({ asTemplate: true })) {
     };
   });
 
-  const awards = {};
-  for (const [sourceId, days] of Object.entries(template.user.journey?.awards ?? {})) {
-    const id = taskIdMap.get(sourceId);
-    if (id) awards[id] = structuredClone(days);
-  }
+  const remapByTask = (source) => {
+    const remapped = {};
+    for (const [sourceId, days] of Object.entries(source ?? {})) {
+      const id = taskIdMap.get(sourceId);
+      if (id) remapped[id] = structuredClone(days);
+    }
+    return remapped;
+  };
+
+  const awards = remapByTask(template.user.journey?.awards);
 
   const user = {
     ...structuredClone(template.user),
@@ -49,6 +54,8 @@ export function demoFromTemplate(template = demoSeed({ asTemplate: true })) {
     isDemo: true,
     createdAt: now,
     journey: { ...structuredClone(template.user.journey), awards },
+    collectibleAwards: remapByTask(template.user.collectibleAwards),
+    collectibleHistory: remapByTask(template.user.collectibleHistory),
   };
 
   return { user, tasks: tasksClone, events: eventsClone };
